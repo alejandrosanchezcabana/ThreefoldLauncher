@@ -7,6 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 class YobiTest {
     @Test
@@ -16,6 +19,18 @@ class YobiTest {
         // 13 December 2026 is a Sunday.
         assertEquals(YobiDay.Sunday, YobiDay.of(LocalDate.of(2026, 12, 13)))
         assertEquals(YobiDay.Tuesday, YobiDay.of(LocalDate.of(2026, 12, 15)))
+    }
+
+    /** The kanji, name, reading and date are read on the ground, so their ink keeps 4.5:1 in both versions. */
+    @Test
+    fun inkReadsOnItsGround() {
+        for (day in YobiDay.entries) {
+            for (night in listOf(true, false)) {
+                val p = day.palette(night)
+                val ratio = contrast(p.ink, p.ground)
+                assertTrue("$day night=$night: ink on ground is only $ratio:1", ratio >= 4.5)
+            }
+        }
     }
 
     @Test
@@ -88,5 +103,20 @@ class YobiTest {
         val narrow = YobiParts.on(Stage(30f, 700f, 450f, 1500f), side, dp, dateGlyphs = 6)
         assertNotNull(narrow.name)
         assertNull(narrow.date)
+    }
+
+    private fun contrast(a: Int, b: Int): Double {
+        val la = luminance(a)
+        val lb = luminance(b)
+        return (max(la, lb) + .05) / (min(la, lb) + .05)
+    }
+
+    /** WCAG relative luminance of an ARGB colour. */
+    private fun luminance(argb: Int): Double {
+        fun channel(shift: Int): Double {
+            val c = (argb shr shift and 0xFF) / 255.0
+            return if (c <= .04045) c / 12.92 else ((c + .055) / 1.055).pow(2.4)
+        }
+        return .2126 * channel(16) + .7152 * channel(8) + .0722 * channel(0)
     }
 }

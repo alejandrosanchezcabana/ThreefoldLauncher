@@ -11,7 +11,8 @@ import kotlin.math.min
  * its reading, what it means, and its colours.
  *
  * - [dark] and [light] follow the readability rule like every design's palette (`DesignWallpaperTest`).
- *   Their ink is the kanji and its text, which stay on the stage, away from launcher text.
+ *   Their ink is the kanji and its text, which stay on the stage, away from launcher text, and read at
+ *   4.5:1 or better on the ground (`YobiTest`).
  * - [darkDisc] and [lightDisc] are the one accent mark, the disc beside the kanji.
  */
 enum class YobiDay(
@@ -28,9 +29,9 @@ enum class YobiDay(
     Tuesday(DayOfWeek.TUESDAY, "火", "Ka", R.string.yobi_fire, Palette(0xFF17110E.toInt(), 0xFFF1E6D2.toInt()), Palette(0xFFFDEBDD.toInt(), 0xFF1C120C.toInt()), ORANGE, ORANGE),
     Wednesday(DayOfWeek.WEDNESDAY, "水", "Sui", R.string.yobi_water, Palette(0xFF123A57.toInt(), 0xFFDDEFF8.toInt()), Palette(0xFFE4F2FA.toInt(), 0xFF10222F.toInt()), RED, RED),
     Thursday(DayOfWeek.THURSDAY, "木", "Moku", R.string.yobi_wood, Palette(0xFF1F5233.toInt(), 0xFFE6F2E8.toInt()), Palette(0xFFE5F4EA.toInt(), 0xFF0F1A13.toInt()), RED, RED),
-    Friday(DayOfWeek.FRIDAY, "金", "Kin", R.string.yobi_gold, Palette(0xFF6E5310.toInt(), 0xFF141005.toInt()), Palette(0xFFFBF2D2.toInt(), 0xFF1A1608.toInt()), 0xFFF8EFCF.toInt(), 0xFFE0B92E.toInt()),
-    Saturday(DayOfWeek.SATURDAY, "土", "Do", R.string.yobi_earth, Palette(0xFF7A3C22.toInt(), 0xFF140C08.toInt()), Palette(0xFFF8EADF.toInt(), 0xFF1A110C.toInt()), 0xFFF6E6D6.toInt(), 0xFFC8643C.toInt()),
-    Sunday(DayOfWeek.SUNDAY, "日", "Nichi", R.string.yobi_sun, Palette(0xFFA8331F.toInt(), 0xFF160E0C.toInt()), Palette(0xFFFBE7E2.toInt(), 0xFF1A1210.toInt()), 0xFFF1E6D2.toInt(), 0xFFD8402B.toInt());
+    Friday(DayOfWeek.FRIDAY, "金", "Kin", R.string.yobi_gold, Palette(0xFF6E5310.toInt(), 0xFFF8EFCF.toInt()), Palette(0xFFFBF2D2.toInt(), 0xFF1A1608.toInt()), 0xFFE0B92E.toInt(), 0xFFE0B92E.toInt()),
+    Saturday(DayOfWeek.SATURDAY, "土", "Do", R.string.yobi_earth, Palette(0xFF7A3C22.toInt(), 0xFFF6E6D6.toInt()), Palette(0xFFF8EADF.toInt(), 0xFF1A110C.toInt()), 0xFFE8875A.toInt(), 0xFFC8643C.toInt()),
+    Sunday(DayOfWeek.SUNDAY, "日", "Nichi", R.string.yobi_sun, Palette(0xFFA8331F.toInt(), 0xFFF1E6D2.toInt()), Palette(0xFFFBE7E2.toInt(), 0xFF1A1210.toInt()), 0xFFF7A58A.toInt(), 0xFFD8402B.toInt());
 
     fun palette(night: Boolean): Palette = if (night) dark else light
 

@@ -5,6 +5,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.threefoldlauncher.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +32,7 @@ class YobiDrawTest {
                 val palette = yobi.palette(night)
                 assertEquals("$yobi ground", palette.ground, bitmap[2, 2])
                 assertEquals("$yobi ground by the rail", palette.ground, bitmap[width - 2, height / 2])
-                // The kanji's box holds ink: the font loaded and the glyph is drawn.
+                // The kanji's box holds ink: the glyph is drawn (bundledKanjiFontLoads checks which font).
                 val parts = YobiParts.on(band.stage(width.toFloat(), height.toFloat())!!, width.toFloat(), 1.3f, YobiDay.kanjiDate(date).length)
                 val k = parts.kanji
                 var inked = 0
@@ -44,6 +45,12 @@ class YobiDrawTest {
                 bitmap.recycle()
             }
         }
+    }
+
+    /** The bundled subset is packaged and readable; without it Yōbi would fall back to the system's sans. */
+    @Test
+    fun bundledKanjiFontLoads() {
+        context.resources.getFont(R.font.yobi_kanji)
     }
 
     @Test
