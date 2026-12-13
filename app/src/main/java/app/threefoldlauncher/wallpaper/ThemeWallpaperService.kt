@@ -1,6 +1,10 @@
 package app.threefoldlauncher.wallpaper
 
 import android.app.WallpaperColors
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
@@ -11,18 +15,43 @@ import android.view.View
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /**
  * A live wallpaper that shows one bundled design (chosen in the style sheet, kept in [WallpaperStore])
  * in its dark version in dark mode and its light version in light mode, switching as the theme changes.
  * It tells Android which version is showing, so launcher text and bar icons flip with it.
  * The launcher sends it the home screen's free band ([FreeBand.COMMAND]), where bold designs draw their shape.
+ * Daily designs ([DesignWallpaper.daily]) redraw when the date changes: at midnight, when the clock or the
+ * time zone is set, and when the wallpaper comes back into view after a day has passed unseen.
  */
 class ThemeWallpaperService : WallpaperService() {
 
     private val engines = mutableSetOf<ThemeEngine>()
 
     override fun onCreateEngine(): Engine = ThemeEngine()
+
+    /** Midnight, and the clock or time zone being set, can each change the date. */
+    private val dateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            engines.forEach { it.dateChanged() }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        registerReceiver(dateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(dateReceiver)
+        super.onDestroy()
+    }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -36,6 +65,7 @@ class ThemeWallpaperService : WallpaperService() {
         private val scope = MainScope()
         private var design: DesignWallpaper? = null
         private var night = isNight()
+        private var date = LocalDate.now()
 
         /** The latest band the launcher sent; null until it sends one, as in Android's preview. */
         private var band: FreeBand? = null
@@ -46,6 +76,7 @@ class ThemeWallpaperService : WallpaperService() {
             scope.launch {
                 WallpaperStore(this@ThemeWallpaperService).themeDesign.collect {
                     design = it
+                    date = LocalDate.now()
                     notifyColorsChanged()
                     draw()
                 }
@@ -69,8 +100,11 @@ class ThemeWallpaperService : WallpaperService() {
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
-            // The theme may have changed while another wallpaper or app covered this one.
-            if (visible) themeChanged()
+            // The theme or the date may have changed while another wallpaper or app covered this one.
+            if (visible) {
+                themeChanged()
+                dateChanged()
+            }
         }
 
         override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
@@ -86,7 +120,7 @@ class ThemeWallpaperService : WallpaperService() {
         }
 
         override fun onComputeColors(): WallpaperColors? {
-            val palette = design?.palette(night) ?: return null
+            val palette = design?.palette(night, date) ?: return null
             val hints = if (night) WallpaperColors.HINT_SUPPORTS_DARK_THEME else WallpaperColors.HINT_SUPPORTS_DARK_TEXT
             return WallpaperColors(
                 Color.valueOf(palette.ground),
@@ -100,6 +134,16 @@ class ThemeWallpaperService : WallpaperService() {
             val now = isNight()
             if (now == night) return
             night = now
+            notifyColorsChanged()
+            draw()
+        }
+
+        fun dateChanged() {
+            val today = LocalDate.now()
+            if (today == date) return
+            date = today
+            // Only daily designs change with the date; the others' colours and drawing stay the same.
+            if (design?.daily != true) return
             notifyColorsChanged()
             draw()
         }
@@ -121,7 +165,8 @@ class ThemeWallpaperService : WallpaperService() {
                 // A band from the other orientation doesn't fit; the typical one stands in until the
                 // launcher's new band and the resized surface both arrive, in either order.
                 val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-                current.draw(canvas, width, height, night, resources.displayMetrics.density, band?.takeIf { it.fits(width, height) }, rtl)
+                val day = Day.of(this@ThemeWallpaperService, date, rtl)
+                current.draw(canvas, width, height, night, resources.displayMetrics.density, day, band?.takeIf { it.fits(width, height) })
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }

@@ -189,7 +189,8 @@ class WallpaperRepository(context: Context) {
 
     private fun render(design: DesignWallpaper, width: Int, height: Int, night: Boolean, dp: Float): Bitmap {
         val bitmap = createBitmap(width, height)
-        design.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), night, dp)
+        val rtl = appContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        design.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), night, dp, Day.of(appContext, rtl = rtl))
         return bitmap
     }
 

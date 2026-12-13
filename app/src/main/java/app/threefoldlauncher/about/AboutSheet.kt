@@ -267,9 +267,10 @@ private const val MIME_JSON = "application/json"
 @Composable
 private fun Licenses(onBack: () -> Unit) {
     val resources = LocalResources.current
-    val licenseText by produceState<String?>(null, resources) {
+    val licenseTexts by produceState<Pair<String, String>?>(null, resources) {
         value = withContext(Dispatchers.IO) {
-            resources.openRawResource(R.raw.apache_license_2_0).bufferedReader().use { it.readText() }
+            fun read(id: Int) = resources.openRawResource(id).bufferedReader().use { it.readText() }
+            read(R.raw.apache_license_2_0) to read(R.raw.ofl_1_1)
         }
     }
     QuietButton(onClick = onBack, modifier = Modifier.padding(horizontal = 12.dp)) {
@@ -279,13 +280,20 @@ private fun Licenses(onBack: () -> Unit) {
     Note(stringResource(R.string.about_licenses_intro))
     LIBRARIES.forEach { Note("• $it") }
     Note(stringResource(R.string.about_mpl_note))
-    licenseText?.let {
-        Text(
-            text = it.trimIndent().trim(),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-        )
+    licenseTexts?.let { (apache, ofl) ->
+        LicenseText(apache)
+        Note(stringResource(R.string.about_ofl_note))
+        LicenseText(ofl)
     }
+}
+
+@Composable
+private fun LicenseText(text: String) {
+    Text(
+        text = text.trimIndent().trim(),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+    )
 }
 
 /** "5 minutes ago" style ("Just now" under a minute, not "0 minutes ago"), or [none] when it hasn't happened. */
