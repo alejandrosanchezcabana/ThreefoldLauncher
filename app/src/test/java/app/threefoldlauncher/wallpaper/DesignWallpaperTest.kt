@@ -42,8 +42,10 @@ class DesignWallpaperTest {
 
     @Test
     fun yobiHasAVersionForEachDay() {
-        assertEquals(7, DesignWallpaper.Yobi.palettes(night = true).distinct().size)
-        assertEquals(7, DesignWallpaper.Yobi.palettes(night = false).distinct().size)
+        // Compared by colour, since Palette has no equals of its own.
+        fun colours(night: Boolean) = DesignWallpaper.Yobi.palettes(night).map { listOf(it.ground, it.ink) + it.fills.toList() }
+        assertEquals(7, colours(night = true).distinct().size)
+        assertEquals(7, colours(night = false).distinct().size)
         val wednesday = java.time.LocalDate.of(2026, 12, 16)
         assertEquals(YobiDay.Wednesday.dark, DesignWallpaper.Yobi.palette(night = true, date = wednesday))
         assertEquals(YobiDay.Wednesday.light, DesignWallpaper.Yobi.palette(night = false, date = wednesday))
