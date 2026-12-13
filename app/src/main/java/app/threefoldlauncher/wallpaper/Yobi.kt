@@ -75,7 +75,7 @@ data class YobiParts(val kanji: Stage, val disc: Stage, val name: Stage?, val re
         fun on(stage: Stage, side: Float, dp: Float, dateGlyphs: Int): YobiParts {
             fun size(tall: Float) = min(min(side * MAX_K, stage.height / tall), stage.width * WIDE_K)
             val textK = size(TALL_WITH_TEXT)
-            val text = textK * NAME >= MIN_NAME_DP * dp
+            val text = textK * NAME >= MIN_NAME_DP * dp && textK * READING >= MIN_READING_DP * dp
             val k = if (text) textK else size(TALL_BARE)
             val top = stage.centerY - k * (if (text) TALL_WITH_TEXT else TALL_BARE) / 2
             val kTop = top + k * DISC_RISE
@@ -130,6 +130,7 @@ data class YobiParts(val kanji: Stage, val disc: Stage, val name: Stage?, val re
 
         /** Below these sizes the text would be too small to read, so it leaves. */
         const val MIN_NAME_DP = 11f
+        const val MIN_READING_DP = 8f
         const val MIN_DATE_DP = 8f
 
         /** The whole group's height, in k, with and without the text. */

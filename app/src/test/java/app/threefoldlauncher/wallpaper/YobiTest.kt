@@ -21,7 +21,10 @@ class YobiTest {
         assertEquals(YobiDay.Tuesday, YobiDay.of(LocalDate.of(2026, 12, 15)))
     }
 
-    /** The kanji, name, reading and date are read on the ground, so their ink keeps 4.5:1 in both versions. */
+    /**
+     * The kanji, name, reading and date are all drawn in the full ink (no alpha) and read on the ground,
+     * so the ink keeps 4.5:1 in both versions.
+     */
     @Test
     fun inkReadsOnItsGround() {
         for (day in YobiDay.entries) {
@@ -99,10 +102,30 @@ class YobiTest {
         assertNull(short.reading)
         assertNull(short.date)
         assertTrue(short.kanji.width > 0f)
-        // A narrow stage shrinks the kanji so the disc fits; the name stays, but the date gets too small and leaves.
-        val narrow = YobiParts.on(Stage(30f, 700f, 450f, 1500f), side, dp, dateGlyphs = 6)
+        // A narrow stage shrinks the kanji so the disc stays on it.
+        val narrowStage = Stage(30f, 700f, 530f, 1500f)
+        val narrow = YobiParts.on(narrowStage, side, dp, dateGlyphs = 6)
+        assertEquals(narrowStage.width * YobiParts.WIDE_K, narrow.kanji.width, .01f)
+        assertTrue(narrow.disc.right <= narrowStage.right)
         assertNotNull(narrow.name)
-        assertNull(narrow.date)
+    }
+
+    /** Regression: the name alone decided, so a 6dp reading stayed on a stage just big enough for an 11dp name. */
+    @Test
+    fun textLeavesTogetherOnceTheReadingIsTooSmall() {
+        val side = 1080f
+        val dp = 2.625f
+        // k ≈ 100dp: the name (13dp) would fit, the reading (7dp) wouldn't.
+        val k = 100f * dp
+        val stage = Stage(0f, 0f, side, k * YobiParts.TALL_WITH_TEXT)
+        val parts = YobiParts.on(stage, side, dp, dateGlyphs = 6)
+        assertNull(parts.name)
+        assertNull(parts.reading)
+        assertNull(parts.date)
+        // Every text that does show is at least its minimum.
+        val roomy = YobiParts.on(Stage(0f, 0f, side, 800f), side, dp, dateGlyphs = 6)
+        assertTrue(roomy.reading!!.height >= YobiParts.MIN_READING_DP * dp)
+        assertTrue(roomy.name!!.height >= YobiParts.MIN_NAME_DP * dp)
     }
 
     private fun contrast(a: Int, b: Int): Double {

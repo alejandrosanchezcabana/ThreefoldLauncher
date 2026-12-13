@@ -55,7 +55,7 @@ class ThemeWallpaperService : WallpaperService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        engines.forEach { it.themeChanged() }
+        engines.forEach { it.configurationChanged() }
     }
 
     private fun isNight(): Boolean =
@@ -66,6 +66,10 @@ class ThemeWallpaperService : WallpaperService() {
         private var design: DesignWallpaper? = null
         private var night = isNight()
         private var date = LocalDate.now()
+
+        /** The language and direction last drawn in: Yōbi writes the weekday, and the typical band follows the rail's side. */
+        private var locale = resources.configuration.locales[0]
+        private var layoutDirection = resources.configuration.layoutDirection
 
         /** The latest band the launcher sent; null until it sends one, as in Android's preview. */
         private var band: FreeBand? = null
@@ -128,6 +132,15 @@ class ThemeWallpaperService : WallpaperService() {
                 null,
                 hints,
             )
+        }
+
+        fun configurationChanged() {
+            themeChanged()
+            val config = resources.configuration
+            if (config.locales[0] == locale && config.layoutDirection == layoutDirection) return
+            locale = config.locales[0]
+            layoutDirection = config.layoutDirection
+            draw()
         }
 
         fun themeChanged() {

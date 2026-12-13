@@ -303,12 +303,12 @@ enum class DesignWallpaper(
                 glyph(yobi.kanji, parts.kanji, day.kanji, p.ink)
                 dot(parts.disc.centerX, parts.disc.centerY, parts.disc.width / 2, yobi.disc(night))
                 parts.name?.let { text(day.weekday, it, day.name, p.ink, spacing = -.01f) }
-                parts.reading?.let { text(day.reading, it, day.mono, p.ink.withAlpha(.8f), spacing = .16f) }
+                parts.reading?.let { text(day.reading, it, day.mono, p.ink, spacing = .16f) }
                 parts.date?.let { box ->
                     val pitch = box.height / date.length
                     for ((i, c) in date.withIndex()) {
                         val top = box.top + i * pitch
-                        glyph(c.toString(), Stage(box.left, top, box.right, top + box.width), day.kanji, p.ink.withAlpha(.85f))
+                        glyph(c.toString(), Stage(box.left, top, box.right, top + box.width), day.kanji, p.ink)
                     }
                 }
             }
