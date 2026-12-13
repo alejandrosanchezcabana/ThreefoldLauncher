@@ -135,7 +135,11 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Do and don't
 
-These are the rules a change is checked against. Many come from the December 2026 design review (#201); its finding number is given as F1–F23. Where the app doesn't meet a rule yet, the rule is listed under [Known gaps](#known-gaps).
+These are the rules every change to the UI is written and reviewed against (see [WORKFLOW.md](WORKFLOW.md)). Many come from the December 2026 design review (#201); its finding number is given as F1–F23. Where the app doesn't meet a rule yet, the rule is listed under [Known gaps](#known-gaps).
+
+- **No new breaks.** A change never adds a new break of a rule, not even one listed as a gap elsewhere. Copying an existing gap (another `OutlinedTextField`, another stock `Switch`) is a new break.
+- **Gaps close, they don't grow.** A change that fixes a gap removes its line. A new line is added only for a break found in code that's already on `main`, with an issue.
+- **Bending a rule** means editing the rule here, with the reason, in the same PR, so the next change follows the new rule rather than the old one.
 
 **Wallpaper and legibility**
 
