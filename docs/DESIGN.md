@@ -180,9 +180,9 @@ These are the rules a change is checked against. Many come from the December 202
 
 | Do | Don't |
 | --- | --- |
-| Use hairlines and ticks, and 2dp corners outside widgets | Use shadows, glows, gradients, or rounder corners (thumbnails included) (F8) |
+| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp) and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (F8) |
 | Check the app icon at 24, 48 and 72dp, in colour and themed modes (F13) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
-| Show the mark and THREEFOLD where the app speaks for itself, as in About (F16) | Ship a screen about the app that carries no brand |
+| Show the mark and THREEFOLD where the app speaks for itself, such as About (F16) | Ship a screen about the app that carries no brand |
 | Give every app a crisp icon in Mono (F12) | Show an app as a grey disc: it reads as disabled |
 
 **Layout, size and touch**
@@ -214,12 +214,12 @@ These are the rules a change is checked against. Many come from the December 202
 Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
 
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
-- New scene, New tag and Feed URL use `OutlinedTextField` (#182).
+- New scene, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
 - Weekday chips and the Classic, Centered and Compact clocks' date escape `cased()` (#183).
 - News headlines are monospace, and their thumbnails have rounder corners (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
-- The style sheet lists clocks, looks and icon modes as text radios, and wallpaper names truncate (#187).
-- Menus have no edge or dividers, and Remove widget follows a routine action (#188).
+- The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
+- Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
 - Mono greys out apps with no monochrome layer (#189).
 - The icon's mark and red dot are smaller than the 48dp check needs (#190).
 - First run shows a tall empty widget box and centred capital tips (#191).
@@ -227,7 +227,8 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - About shows no mark or name (#193).
 - The scene line doesn't look tappable, and the Favorites sheet's "Default" checkbox needs the model explained (#194).
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
-- The widget picker isn't grouped by app, and its sticky headers let text show through (#196).
+- The widget picker isn't grouped by app, shows sizes for only some widgets, and its sticky headers let text show through (#196).
+- A widget that can't load shows a centred title and a hint at about 27% alpha (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
