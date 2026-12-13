@@ -87,7 +87,7 @@ data class YobiParts(val kanji: Stage, val disc: Stage, val name: Stage?, val re
             val cy = kTop + k * DISC_DY
             val disc = Stage(cx - r, cy - r, cx + r, cy + r)
             if (!text) return YobiParts(kanji, disc, null, null, null)
-            // With k ≤ WIDE_K × width the side gap is over 0.27k, and seven glyphs are under 0.6k tall.
+            // With k ≤ WIDE_K × width the side gap is at least 0.26k, and seven glyphs are under 0.6k tall.
             val dateSize = k * DATE
             val date = Stage(stage.left, kTop, stage.left + dateSize, kTop + dateGlyphs * dateSize * DATE_PITCH)
             // The name and reading are centred under the kanji, kept clear of the date on both sides.
