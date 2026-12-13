@@ -163,11 +163,11 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Do | Don't |
 | --- | --- |
 | Build every surface from the brand: navy or paper tones, hairlines, tick rules (F5) | Leave a stock Material look: a grey slab, a pill drag handle, a floating label |
-| Use one text field everywhere: the underline with end ticks, red only while focused (F6) | Use `OutlinedTextField` or a second field style |
+| Use one text-field style per look, the same as its search field (in Industrial, the underline with end ticks), red only while focused (F6) | Use `OutlinedTextField`, or a field style the look's search field doesn't use |
 | Keep switches in the industrial language, with one small red mark at most when on (F9) | Use the stock Material switch, whose filled red pill breaks the one-red-mark rule |
 | Give menus a 1dp hairline edge, group items, and put a destructive item last after a divider (F11) | Let a menu float with no edge over the wallpaper, or put Remove right after a routine action |
 | Show a visual choice (a clock, a look, a wallpaper) as a preview of itself (F10) | Offer visual choices as a list of text radios, truncate their names, or open a picker over the row it came from |
-| Group the widget picker by app, show every widget's size, and give sticky headers an opaque surface (F19) | Let text scroll visibly under a sticky header |
+| Group the widget picker by app, with the app's icon, and show every widget's size (F19) | Let headers or rows clip or show through under the search field |
 
 **Type, copy and casing**
 
@@ -178,13 +178,13 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Keep monospace for labels, figures, sources and times (F8) | Set long reading (headlines, notes) in monospace |
 | Left-align text, including empty states and hints (F14, F18) | Centre paragraphs, or set them in capitals |
 | Label a control with a verb or a question that says what it does (F17) | Show a control as a plain label, or a checkbox whose name only makes sense if you know the model |
-| Keep the top of the screen for reading (F23) | Put a settings prompt ("Show weather") in the clock header for good; offer it once, then leave it in the style sheet |
+| Keep the top of the screen for reading (F23) | Put a settings prompt ("Show weather") in the clock header for good |
 
 **Shape, line and brand**
 
 | Do | Don't |
 | --- | --- |
-| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp) and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (F8) |
+| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (F8) |
 | Check the app icon at 24, 48 and 72dp, in colour and themed modes (F13) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
 | Show the mark and THREEFOLD where the app speaks for itself, such as About (F16) | Ship a screen about the app that carries no brand |
 | Give every app a crisp icon in Mono (F12) | Show an app as a grey disc: it reads as disabled |
@@ -219,8 +219,8 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
 - New scene, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
-- Weekday chips and the Classic, Centered and Compact clocks' date escape `cased()` (#183).
-- News headlines are monospace, and their thumbnails have rounder corners (#184).
+- Weekday chips and the Classic, Centered and Compact clocks' date and weather escape `cased()` (#183).
+- News headlines and notes (scene notes, About's notes) are monospace, and their thumbnails have rounder corners (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
 - Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
@@ -231,9 +231,10 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - About shows no mark or name (#193).
 - The scene line doesn't look tappable, and the Favorites sheet's "Default" checkbox needs the model explained (#194).
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
-- The widget picker isn't grouped by app, shows sizes for only some widgets, and its sticky headers let text show through (#196).
+- The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
+- News's empty hint is centred two-line prose in capitals (#219).
 - A widget that can't load shows a centred title and a hint at about 27% alpha (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
-- "Show weather" stays in the clock header until weather is on (#200).
+- "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).
