@@ -29,7 +29,7 @@ enum class YobiDay(
     Tuesday(DayOfWeek.TUESDAY, "火", "Ka", R.string.yobi_fire, Palette(0xFF17110E.toInt(), 0xFFF1E6D2.toInt()), Palette(0xFFFDEBDD.toInt(), 0xFF1C120C.toInt()), ORANGE, ORANGE),
     Wednesday(DayOfWeek.WEDNESDAY, "水", "Sui", R.string.yobi_water, Palette(0xFF123A57.toInt(), 0xFFDDEFF8.toInt()), Palette(0xFFE4F2FA.toInt(), 0xFF10222F.toInt()), RED, RED),
     Thursday(DayOfWeek.THURSDAY, "木", "Moku", R.string.yobi_wood, Palette(0xFF1F5233.toInt(), 0xFFE6F2E8.toInt()), Palette(0xFFE5F4EA.toInt(), 0xFF0F1A13.toInt()), RED, RED),
-    Friday(DayOfWeek.FRIDAY, "金", "Kin", R.string.yobi_gold, Palette(0xFF6E5310.toInt(), 0xFFF8EFCF.toInt()), Palette(0xFFFBF2D2.toInt(), 0xFF1A1608.toInt()), 0xFFE0B92E.toInt(), 0xFFE0B92E.toInt()),
+    Friday(DayOfWeek.FRIDAY, "金", "Kin", R.string.yobi_gold, Palette(0xFF6E5310.toInt(), 0xFFF8EFCF.toInt()), Palette(0xFFFBF2D2.toInt(), 0xFF1A1608.toInt()), 0xFFE0B92E.toInt(), 0xFFA8820C.toInt()),
     Saturday(DayOfWeek.SATURDAY, "土", "Do", R.string.yobi_earth, Palette(0xFF7A3C22.toInt(), 0xFFF6E6D6.toInt()), Palette(0xFFF8EADF.toInt(), 0xFF1A110C.toInt()), 0xFFE8875A.toInt(), 0xFFC8643C.toInt()),
     Sunday(DayOfWeek.SUNDAY, "日", "Nichi", R.string.yobi_sun, Palette(0xFFA8331F.toInt(), 0xFFF1E6D2.toInt()), Palette(0xFFFBE7E2.toInt(), 0xFF1A1210.toInt()), 0xFFF7A58A.toInt(), 0xFFD8402B.toInt());
 
@@ -63,8 +63,10 @@ enum class YobiDay(
  * Where Yōbi's parts go on a [Stage]: the kanji in a square box, the disc at its top right, and under it
  * the weekday's name and its reading, with the date in kanji running down the left, the side away from
  * the disc, in every language (vertical Japanese doesn't follow the layout's direction). Text sizes are
- * the boxes' heights. The parts that don't fit leave, date first, then the name and reading, and the
- * kanji and disc shrink with the stage. Everything stays inside the stage.
+ * the boxes' heights. The kanji and disc shrink with the stage; once the reading or the name would be
+ * too small to read, the name, reading and date leave together and the kanji grows back into their room.
+ * The date is always smaller than the kanji's side gap and shorter than the group, so it needs no
+ * checks of its own. Everything stays inside the stage.
  */
 data class YobiParts(val kanji: Stage, val disc: Stage, val name: Stage?, val reading: Stage?, val date: Stage?) {
     companion object {
@@ -85,17 +87,11 @@ data class YobiParts(val kanji: Stage, val disc: Stage, val name: Stage?, val re
             val cy = kTop + k * DISC_DY
             val disc = Stage(cx - r, cy - r, cx + r, cy + r)
             if (!text) return YobiParts(kanji, disc, null, null, null)
-            val readingBottom = kanji.bottom + k * (GAP_NAME + NAME + GAP_READING + READING)
+            // With k ≤ WIDE_K × width the side gap is over 0.27k, and seven glyphs are under 0.6k tall.
             val dateSize = k * DATE
-            val dateRoom = (stage.width - k) / 2 >= dateSize + k * DATE_GAP
-            val dateTall = dateGlyphs * dateSize * DATE_PITCH
-            val date = if (dateSize >= MIN_DATE_DP * dp && dateRoom && dateTall <= readingBottom - kTop) {
-                Stage(stage.left, kTop, stage.left + dateSize, kTop + dateTall)
-            } else {
-                null
-            }
+            val date = Stage(stage.left, kTop, stage.left + dateSize, kTop + dateGlyphs * dateSize * DATE_PITCH)
             // The name and reading are centred under the kanji, kept clear of the date on both sides.
-            val inset = if (date != null) dateSize + k * DATE_GAP else 0f
+            val inset = dateSize + k * DATE_GAP
             val nameTop = kanji.bottom + k * GAP_NAME
             val name = Stage(stage.left + inset, nameTop, stage.right - inset, nameTop + k * NAME)
             val readingTop = name.bottom + k * GAP_READING
@@ -131,7 +127,6 @@ data class YobiParts(val kanji: Stage, val disc: Stage, val name: Stage?, val re
         /** Below these sizes the text would be too small to read, so it leaves. */
         const val MIN_NAME_DP = 11f
         const val MIN_READING_DP = 8f
-        const val MIN_DATE_DP = 8f
 
         /** The whole group's height, in k, with and without the text. */
         const val TALL_BARE = DISC_RISE + 1f

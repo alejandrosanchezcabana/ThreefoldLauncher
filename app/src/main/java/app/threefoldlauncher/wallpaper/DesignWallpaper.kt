@@ -413,8 +413,9 @@ class Day(
             return Day(
                 date = date,
                 weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) },
-                // Romaji is spelled the same everywhere (no Turkish dotted İ); only the meaning is localised.
-                reading = "${yobi.reading.uppercase(Locale.ROOT)} · ${meaning.uppercase(locale)}",
+                // The romaji and the meanings (English only for now) are capitalised as English is, so a
+                // Turkish phone doesn't write NİCHİ or FİRE. A translated meaning will need its own locale.
+                reading = "${yobi.reading} · $meaning".uppercase(Locale.ROOT),
                 kanji = kanjiFont(context),
                 name = Typeface.create(Typeface.SANS_SERIF, 800, false),
                 mono = Typeface.MONOSPACE,

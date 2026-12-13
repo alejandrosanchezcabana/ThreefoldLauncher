@@ -84,6 +84,7 @@ class YobiTest {
             }
             parts.date?.let { assertTrue("the date crosses the kanji", it.right < parts.kanji.left) }
             parts.date?.let { assertTrue("the date crosses the name", it.right <= parts.name!!.left) }
+            parts.date?.let { assertTrue("the date runs past the reading", it.bottom <= parts.reading!!.bottom) }
         }
     }
 

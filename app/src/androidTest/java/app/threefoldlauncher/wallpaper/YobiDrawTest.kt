@@ -59,4 +59,15 @@ class YobiDrawTest {
         assertTrue(day.reading, day.reading.startsWith("NICHI · "))
         assertTrue(day.weekday.isNotBlank())
     }
+
+    /** Regression: on a Turkish phone the English meaning and the romaji were capitalised with a dotted İ. */
+    @Test
+    fun readingHasNoTurkishCapitals() {
+        val config = android.content.res.Configuration(context.resources.configuration).apply {
+            setLocale(java.util.Locale.forLanguageTag("tr"))
+        }
+        val turkish = context.createConfigurationContext(config)
+        assertEquals("NICHI · SUN", Day.of(turkish, LocalDate.of(2026, 12, 13)).reading)
+        assertEquals("KA · FIRE", Day.of(turkish, LocalDate.of(2026, 12, 15)).reading)
+    }
 }
