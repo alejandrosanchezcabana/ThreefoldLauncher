@@ -60,6 +60,16 @@ class YobiDrawTest {
         assertTrue(day.weekday.isNotBlank())
     }
 
+    /** Regression: the weekday is a label, so Finnish gets "Sunnuntai", not the in-a-date "sunnuntaina". */
+    @Test
+    fun weekdayIsTheStandaloneName() {
+        val config = android.content.res.Configuration(context.resources.configuration).apply {
+            setLocale(java.util.Locale.forLanguageTag("fi"))
+        }
+        val finnish = context.createConfigurationContext(config)
+        assertEquals("Sunnuntai", Day.of(finnish, LocalDate.of(2026, 12, 13)).weekday)
+    }
+
     /** Regression: on a Turkish phone the English meaning and the romaji were capitalised with a dotted İ. */
     @Test
     fun readingHasNoTurkishCapitals() {
