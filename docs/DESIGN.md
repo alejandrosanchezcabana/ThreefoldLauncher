@@ -130,7 +130,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 - Copy is short, plain and specific. Labels are verbs: "Add beside", "Make wide", "Widget settings".
 - Write sentence case in `strings.xml`. Capitalisation is the look's job.
-- **What gets cased:** it goes by the kind of text, not its length. Titles, labels, controls (chips, buttons, menu items), values and short status lines ("No widgets match", "Widget unavailable") go through `cased()`. Prose stays in sentence case, which reads faster: notes, explanations, error messages, tips and News headlines, even when one fits on a line. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them.
+- **What gets cased:** it goes by the kind of text, not its length. Titles, labels, controls (chips, buttons, menu items), values and short status lines ("No widgets match", "Widget unavailable") go through `cased()`. Prose stays in sentence case, which reads faster: notes that explain something, error messages, tips and News headlines, even when one fits on a line. A note that only reports a state ("No places") is a status line. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them.
 - Avoid "please", exclamation marks, "successfully" and filler. Errors say what happened: "Can't open Calendar".
 
 ## Do and don't
