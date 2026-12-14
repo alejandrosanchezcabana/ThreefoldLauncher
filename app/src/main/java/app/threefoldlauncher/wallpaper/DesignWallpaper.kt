@@ -42,9 +42,11 @@ class Palette(val ground: Int, val ink: Int, vararg val fills: Int)
  *
  * [bold] designs put one big shape in the home screen's free band ([FreeBand]) and draw nothing else
  * outside it except a faint texture. They only make sense as the live wallpaper, which the launcher
- * tells where the band is, so they're offered for Follow theme only.
+ * tells where the band is, so on the home screen they're offered for Follow theme only.
  *
- * [daily] designs change with the date ([Day]), so the live wallpaper redraws them when it changes.
+ * [daily] designs change with the date ([Day]), so the live wallpaper redraws them when it changes. They
+ * can also go on the lock screen as a still the launcher redraws each day ([DailyLock]), laid out on a
+ * fixed stage there ([FreeBand.lock]).
  */
 enum class DesignWallpaper(
     @param:StringRes val label: Int,

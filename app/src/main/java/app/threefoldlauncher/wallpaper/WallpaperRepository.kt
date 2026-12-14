@@ -20,6 +20,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import app.threefoldlauncher.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -98,31 +99,39 @@ class WallpaperRepository(context: Context) {
      * draws it now and sets the alarm for midnight. Returns whether it worked.
      */
     suspend fun dailyLock(design: DesignWallpaper): Boolean {
-        val done = store.setDailyLock(design) && refreshDailyLock()
+        // Under the lock, so a refresh that's about to stop the old choice can't wipe this one.
+        val done = dailyLockMutex.withLock {
+            store.setDailyLock(design) && store.dailyLock.first() != null && refreshDailyLockLocked()
+        }
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
     }
 
     /**
-     * Brings the daily lock picture up to date, if it's on: draws the day again when the date or the theme
-     * has changed, turns it off when another picture has taken the lock screen, and sets the next alarm.
-     * Cheap when there's nothing to do. Returns false only when drawing or setting the picture failed.
+     * Brings the daily lock picture up to date, if it's on: draws the day again when the date, the theme or
+     * the language has changed, turns it off when another picture has taken the lock screen, and sets the
+     * next alarm. Cheap when there's nothing to do. Returns false only when drawing or setting the picture
+     * failed.
      */
-    suspend fun refreshDailyLock(): Boolean = dailyLockMutex.withLock {
+    suspend fun refreshDailyLock(): Boolean = dailyLockMutex.withLock { refreshDailyLockLocked() }
+
+    /** [refreshDailyLock], with [dailyLockMutex] held. */
+    private suspend fun refreshDailyLockLocked(): Boolean {
         val state = store.dailyLock.first()
         if (state == null) {
             DailyLockReceiver.cancel(appContext)
-            return@withLock true
+            return true
         }
         val lockId = try {
             manager.getWallpaperId(WallpaperManager.FLAG_LOCK)
         } catch (e: SecurityException) {
             Log.w(TAG, "Can't read the lock wallpaper id", e)
-            return@withLock firstDrawFailed(state)
+            return firstDrawFailed(state)
         }
         val today = LocalDate.now()
         val night = isNight()
-        when (DailyLock.next(state, lockId, today, night)) {
+        val locale = appContext.resources.configuration.locales[0].toLanguageTag()
+        return when (DailyLock.next(state, lockId, today, night, locale)) {
             DailyLock.Action.Stop -> {
                 store.setDailyLock(null)
                 DailyLockReceiver.cancel(appContext)
@@ -137,25 +146,29 @@ class WallpaperRepository(context: Context) {
                     val (width, height) = screenSize()
                     renderLock(state.design, width, height, night, today)
                 }
-                val id = withContext(Dispatchers.IO) {
-                    try {
-                        manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
-                    } catch (e: IOException) {
-                        Log.w(TAG, "Couldn't set the lock wallpaper", e)
-                        0
-                    } catch (e: SecurityException) {
-                        Log.w(TAG, "Not allowed to set the lock wallpaper", e)
-                        0
-                    } finally {
-                        bitmap.recycle()
+                // Not cancellable: once the picture is set, an unrecorded id would read as another picture
+                // taking the lock screen next time and turn it off.
+                withContext(NonCancellable) {
+                    val id = withContext(Dispatchers.IO) {
+                        try {
+                            manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+                        } catch (e: IOException) {
+                            Log.w(TAG, "Couldn't set the lock wallpaper", e)
+                            0
+                        } catch (e: SecurityException) {
+                            Log.w(TAG, "Not allowed to set the lock wallpaper", e)
+                            0
+                        } finally {
+                            bitmap.recycle()
+                        }
                     }
+                    if (id == 0) return@withContext firstDrawFailed(state)
+                    // Unsaved, the old id would turn it off the same way; forgetting what's drawn makes the next
+                    // run draw it again instead.
+                    if (!store.setDailyLockDrawn(DailyLock.Drawn(id, today, night, locale))) store.setDailyLock(state.design)
+                    DailyLockReceiver.schedule(appContext)
+                    true
                 }
-                if (id == 0) return@withLock firstDrawFailed(state)
-                // Unsaved, the old id would read as another picture taking the lock screen and turn it off;
-                // forgetting what's drawn makes the next run draw it again instead.
-                if (!store.setDailyLockDrawn(DailyLock.Drawn(id, today, night))) store.setDailyLock(state.design)
-                DailyLockReceiver.schedule(appContext)
-                true
             }
         }
     }

@@ -97,7 +97,9 @@ class WallpaperStore(context: Context) {
                 }
             }
             val night = prefs[DAILY_LOCK_NIGHT]
-            DailyLock.State(design, if (id != null && date != null && night != null) DailyLock.Drawn(id, date, night) else null)
+            val locale = prefs[DAILY_LOCK_LOCALE]
+            val drawn = if (id != null && date != null && night != null && locale != null) DailyLock.Drawn(id, date, night, locale) else null
+            DailyLock.State(design, drawn)
         }
         .distinctUntilChanged()
 
@@ -108,6 +110,7 @@ class WallpaperStore(context: Context) {
             it.remove(DAILY_LOCK_ID)
             it.remove(DAILY_LOCK_DATE)
             it.remove(DAILY_LOCK_NIGHT)
+            it.remove(DAILY_LOCK_LOCALE)
         }
         true
     } catch (e: IOException) {
@@ -121,6 +124,7 @@ class WallpaperStore(context: Context) {
             it[DAILY_LOCK_ID] = drawn.id
             it[DAILY_LOCK_DATE] = drawn.date.toString()
             it[DAILY_LOCK_NIGHT] = drawn.night
+            it[DAILY_LOCK_LOCALE] = drawn.locale
         }
         true
     } catch (e: IOException) {
@@ -147,6 +151,7 @@ class WallpaperStore(context: Context) {
         val DAILY_LOCK_ID = intPreferencesKey("daily_lock_id")
         val DAILY_LOCK_DATE = stringPreferencesKey("daily_lock_date")
         val DAILY_LOCK_NIGHT = booleanPreferencesKey("daily_lock_night")
+        val DAILY_LOCK_LOCALE = stringPreferencesKey("daily_lock_locale")
         val DEFAULT = DesignWallpaper.Horizon
     }
 }

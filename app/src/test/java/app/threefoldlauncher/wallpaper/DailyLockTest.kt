@@ -10,30 +10,35 @@ import java.time.ZonedDateTime
 
 class DailyLockTest {
     private val monday = LocalDate.of(2026, 12, 14)
-    private val drawn = DailyLock.Drawn(id = 7, date = monday, night = true)
+    private val drawn = DailyLock.Drawn(id = 7, date = monday, night = true, locale = "en-GB")
     private val state = DailyLock.State(DesignWallpaper.Yobi, drawn)
 
     @Test
     fun drawsTheFirstTime() {
-        assertEquals(Action.Draw, DailyLock.next(state.copy(drawn = null), lockId = 3, today = monday, night = false))
+        assertEquals(Action.Draw, DailyLock.next(state.copy(drawn = null), lockId = 3, today = monday, night = false, locale = "en-GB"))
     }
 
     @Test
     fun keepsTodaysPicture() {
-        assertEquals(Action.Keep, DailyLock.next(state, lockId = 7, today = monday, night = true))
+        assertEquals(Action.Keep, DailyLock.next(state, lockId = 7, today = monday, night = true, locale = "en-GB"))
     }
 
     @Test
     fun drawsAgainOnANewDayOrTheme() {
-        assertEquals(Action.Draw, DailyLock.next(state, lockId = 7, today = monday.plusDays(1), night = true))
-        assertEquals(Action.Draw, DailyLock.next(state, lockId = 7, today = monday, night = false))
+        assertEquals(Action.Draw, DailyLock.next(state, lockId = 7, today = monday.plusDays(1), night = true, locale = "en-GB"))
+        assertEquals(Action.Draw, DailyLock.next(state, lockId = 7, today = monday, night = false, locale = "en-GB"))
+    }
+
+    @Test
+    fun drawsAgainInAnotherLanguage() {
+        assertEquals(Action.Draw, DailyLock.next(state, lockId = 7, today = monday, night = true, locale = "fi-FI"))
     }
 
     /** Another picture on the lock screen, set here or anywhere else, gets a new id: the daily one stops. */
     @Test
     fun stopsWhenAnotherPictureTookTheLockScreen() {
-        assertEquals(Action.Stop, DailyLock.next(state, lockId = 8, today = monday, night = true))
-        assertEquals(Action.Stop, DailyLock.next(state, lockId = 8, today = monday.plusDays(1), night = false))
+        assertEquals(Action.Stop, DailyLock.next(state, lockId = 8, today = monday, night = true, locale = "en-GB"))
+        assertEquals(Action.Stop, DailyLock.next(state, lockId = 8, today = monday.plusDays(1), night = false, locale = "en-GB"))
     }
 
     @Test

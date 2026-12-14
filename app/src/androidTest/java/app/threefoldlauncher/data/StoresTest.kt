@@ -166,7 +166,7 @@ class StoresTest {
 
         assertEquals(true, store.setDailyLock(DesignWallpaper.Yobi))
         assertEquals(DailyLock.State(DesignWallpaper.Yobi, null), WallpaperStore(context).dailyLock.first())
-        val drawn = DailyLock.Drawn(id = 12, date = LocalDate.of(2026, 12, 14), night = true)
+        val drawn = DailyLock.Drawn(id = 12, date = LocalDate.of(2026, 12, 14), night = true, locale = "fi-FI")
         assertTrue(store.setDailyLockDrawn(drawn))
         assertEquals(DailyLock.State(DesignWallpaper.Yobi, drawn), WallpaperStore(context).dailyLock.first())
 
