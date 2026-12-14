@@ -148,7 +148,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
 | Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (F1) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
 | Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA) | Let "wallpaper first" win over legibility |
-| Keep a still design's accents and labels out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (F2) | Draw text, dimension labels or bold strokes where favorites, the list or search sit |
+| Keep a still design's accents out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (F2) | Draw text or labels in a wallpaper, or accents or bold strokes where favorites, the list or search sit |
 
 **Colour and red**
 
@@ -175,7 +175,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | --- | --- |
 | Route every label, chip, control and single-line value through `cased()` (F7) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
 | Use dot matrix for digits | Use a "digital" font to imitate it |
-| Keep monospace for labels, figures, sources and times (F8) | Set long reading (headlines, notes) in monospace |
+| In the Industrial look, keep monospace for labels, figures, sources and times (F8) | Set long reading (headlines, notes) in monospace |
 | Left-align text, including empty states and hints (F14, F18) | Centre paragraphs, or set them in capitals |
 | Label a control with a verb or a question that says what it does (F17) | Show a control as a plain label, or a checkbox whose name only makes sense if you know the model |
 | Keep the top of the screen for reading (F23) | Put a settings prompt ("Show weather") in the clock header for good |
@@ -186,7 +186,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | --- | --- |
 | Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (F8) |
 | Check the app icon at 24, 48 and 72dp, in colour and themed modes (F13) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
-| Show the mark and THREEFOLD where the app speaks for itself, such as About (F16) | Ship a screen about the app that carries no brand |
+| Show the mark and the name (THREEFOLD in Industrial) where the app speaks for itself, such as About (F16) | Ship a screen about the app that carries no brand |
 | Give every app a crisp icon in Mono (F12) | Show an app as a grey disc: it reads as disabled |
 
 **Layout, size and touch**
@@ -194,7 +194,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Do | Don't |
 | --- | --- |
 | Keep the layout still under a finger | Hide or resize content mid-gesture, or let focusing a field hide a favorite (F18) |
-| Hide a control that does nothing in the current state, such as the rail during search (F18) | Leave an inactive control on screen |
+| Hide a control that does nothing in the current state, such as the rail during search (F18) | Leave a control on screen that does nothing, unless a hint says why |
 | Keep empty placeholders small, a hairline line at most (F14) | Let an empty slot be the largest thing on the screen |
 | Design for any window size with window size classes (F15) | Pin a phone column to one edge on a tablet or unfolded screen, or assume portrait |
 | Let information wrap at 200% font scale, and scale icons with their labels (F20) | Truncate a date or a value at large font scale |
@@ -220,7 +220,7 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
 - New scene, a scene's name, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
 - Weekday chips and the Classic, Centered and Compact clocks' date and weather escape `cased()` (#183).
-- News headlines and notes (scene notes, About's notes) are monospace, and their thumbnails have rounder corners (#184).
+- News headlines and notes (scene notes, About's notes) are monospace, and their thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
 - Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
@@ -233,7 +233,7 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
 - News's empty hint is centred two-line prose in capitals (#219).
-- Inline error messages (Add place's location errors, a feed that failed to load) are red (#220).
+- Inline error messages (Add place's location errors, a feed that failed to load, and the Feed URL field's invalid-URL error, which stays red when unfocused) are red (#220).
 - A widget that can't load shows a centred title and a hint at 45% alpha, below secondary text's 60–85% (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
