@@ -26,7 +26,7 @@ Every step here is required. The only exception: a docs-only change, one that to
 
 **Order.** The emulator suite is the slow step, and CI runs it too, so start CI as early as possible:
 
-1. Make the change and update the docs it affects (§ 4). Build, unit tests and lint locally.
+1. Make the change and update the docs it affects (§ 4). If it touches the UI, check it against [DESIGN.md § Do and don't](DESIGN.md#do-and-dont) as you go, before review does. Build, unit tests and lint locally.
 2. Once they pass, commit, push and open the PR (§ 4), with the checks still running left unticked. CI's emulator job starts now if the change touches the app or the build.
 3. Run the instrumented suite locally and check on the phone (§ 3) while CI runs.
 4. Tick each check in the PR body as it passes. The PR is ready to merge when the local run is green, every CI job that runs is green, the phone check is done (where a phone is available), and the § 5 review says "No findings."
@@ -108,7 +108,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   | Agent rules | [AGENTS.md](../AGENTS.md) |
   | Contributor setup or requirements | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
-  Docs describe how things work now, not plans; keep plans in issues. The one exception is [SCENES.md § Later](SCENES.md#later), a short list of rule ideas.
+  Docs describe how things work now, not plans; keep plans in issues. There are two exceptions: [SCENES.md § Later](SCENES.md#later), a short list of rule ideas, and [DESIGN.md § Known gaps](DESIGN.md#known-gaps), the rules of Do and don't the app doesn't meet yet, each with its open issue.
 - **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N` when there's an issue.
 - **Maintainer: no AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
 - **Push and open the PR** as soon as the change and its docs are done and, unless only docs changed, the build, unit tests and lint pass (§ 2), without waiting for the emulator run or the phone check:
@@ -120,14 +120,14 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   ```bash
   gh pr create -R alejandrosanchezcabana/ThreefoldLauncher -B main -H <your-user>:<branch> -t "…" -b "…"
   ```
-  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. Checks still running are left unticked and ticked when they pass. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
+  The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. Checks still running are left unticked and ticked when they pass. For a change to the UI, it also names the Do and don't rules the change touches and says it keeps them, and lists any [known gap](DESIGN.md#known-gaps) it closes. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
 - **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ThreefoldLauncher` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI", except on a docs-only PR, which gets no checks. Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
 
 ## 5. Review loop
 
 The maintainer reviews outside contributors' PRs. **Maintainer:** every PR from an agent session is also reviewed by a **fresh subagent**, not from memory of why the code was written.
 
-- **Prompt:** give it the branch and `git -C ~/dev/ThreefoldLauncher fetch -q origin && git -C ~/dev/ThreefoldLauncher diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4), and that a bug fix has a regression test that fails without the fix (§ 2). Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
+- **Prompt:** give it the branch and `git -C ~/dev/ThreefoldLauncher fetch -q origin && git -C ~/dev/ThreefoldLauncher diff origin/main...origin/<branch>` (the local `main` in the shared checkout may be stale), describe what the PR does, and list the risky areas to check. Ask it to check that the docs match the change (§ 4), and that a bug fix has a regression test that fails without the fix (§ 2). For a change to the UI, ask it to check every changed line against [DESIGN.md § Do and don't](DESIGN.md#do-and-dont) and report each break as a finding, including one that copies a known gap. Also ask it to check that a gap the change fixes has its line removed, and that no gap line was added to excuse the change itself. Ask it to scope strictly to the changed files and lines and to modify nothing. Ask for only real problems as `file:line` + scenario + fix, or exactly "No findings."
 - **Fix and repeat:** fix what it finds, run the tests again (§ 2), push, and run **another** fresh review on the updated diff. Repeat until a pass says "No findings."
 - **Re-test:** if the fixes change behaviour on the phone, install and look again.
 - **Outside the diff:** if something outside the diff looks wrong, ask the maintainer whether to fold it in, split it out or leave it. Don't fix it silently.
@@ -154,7 +154,7 @@ git -C ~/dev/ThreefoldLauncher worktree remove --force <scratch-dir>/wt-main
 
 ## Conventions
 
-- **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy.
+- **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy. Its Do and don't is checked twice, while writing the change and in review (§ 2, § 5), with the same rules both times.
 - **Pure logic in plain Kotlin objects with JVM unit tests.** Examples: `AppIndex`, `FavoritesOrder`, `WidgetIds`, `DotMatrix`, `TemperatureUnit`, `OpenMeteo` parsing, `FeedParser`, `News`, `Backup`. `org.json`, `kxml2` (XmlPullParser) and `kotlinx-coroutines-test` are available in tests.
 - **Bugs get a regression test** that fails without the fix; for a bug fix it stands in for the instrumented test below. See [TESTING.md](TESTING.md#regression-tests).
 - **Behaviour a user would notice gets an instrumented test.** A new store gets a case in `StoresTest`; a new home-screen flow gets one in `HomeScreenTest`. See [TESTING.md](TESTING.md).

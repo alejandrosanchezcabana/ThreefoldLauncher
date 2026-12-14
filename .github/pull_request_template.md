@@ -16,3 +16,4 @@ App or build changes only (skip these for a docs-only change):
 - [ ] New behaviour a user would notice has an instrumented test (a bug fix's regression test can stand in)
 - [ ] A bug fix has a regression test that fails without the fix, or the body says why none can
 - [ ] Checked on a real device (which one?), or not needed
+- [ ] A UI change names the [Do and don't](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/blob/main/docs/DESIGN.md#do-and-dont) rules it touches, keeps them, and lists any known gap it closes (or not a UI change)

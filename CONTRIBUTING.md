@@ -22,7 +22,7 @@ You need:
 [docs/WORKFLOW.md](docs/WORKFLOW.md) is the full process. In short:
 
 1. Work on a branch of your fork, off `main`.
-2. Keep pure logic in plain Kotlin objects with JVM unit tests, and follow the [conventions](docs/WORKFLOW.md#conventions) and the [design guidelines](docs/DESIGN.md).
+2. Keep pure logic in plain Kotlin objects with JVM unit tests, and follow the [conventions](docs/WORKFLOW.md#conventions) and the [design guidelines](docs/DESIGN.md). Check a UI change against the guidelines' [Do and don't](docs/DESIGN.md#do-and-dont): the review checks every change against it, and a change may not add a new break of a rule.
 3. Update the docs your change affects: the README's feature list, [docs/DESIGN.md](docs/DESIGN.md), [docs/SCENES.md](docs/SCENES.md), [docs/TESTING.md](docs/TESTING.md) or [docs/WORKFLOW.md](docs/WORKFLOW.md).
 4. Build and test. All of these must pass for any change to the app or the build; a change to docs only skips them:
    ```bash

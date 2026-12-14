@@ -13,7 +13,7 @@ A minimalist Android launcher (Kotlin + Compose) for any Android 15+ phone. Side
 5. Meanwhile run the instrumented tests on an emulator (`scripts/emulator.sh test`) and check on a real phone if one is available. Never run the instrumented tests on a phone.
 6. Tick each check in the PR as it passes. Build, unit tests, lint and instrumented tests are all required for any change to the app or build; only docs-only changes skip them.
 
-Never push to `main` directly. For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). Open work is in the GitHub issues.
+Never push to `main` directly. For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). Check every UI change against its **Do and don't** while you write it, and have the review check it again: no new breaks, not even a copy of a known gap. Open work is in the GitHub issues.
 
 ## Outside contributors' agents
 

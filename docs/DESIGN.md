@@ -6,7 +6,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 ## Principles
 
-1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. There are three exceptions. The Default, Compact and Large looks tint a pill behind the search field (`SearchStyle.Pill`); Light, Serif and Industrial use an underline instead (Industrial's has end ticks). The News page blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. On a wallpaper the launcher can't see, the clock header sits on a plate (see **Text colour** under Wallpapers). Otherwise text is light on dark wallpapers, dark on light ones: the wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`), or stretch by stretch when the launcher set the picture itself.
+1. **Wallpaper first.** The launcher draws no background of its own. Text and marks sit directly on the wallpaper. There are three exceptions. The Default, Compact and Large looks tint a pill behind the search field (`SearchStyle.Pill`); Light, Serif and Industrial use an underline instead (Industrial's has end ticks). The News page blurs the wallpaper behind its headlines and lays a contrasting scrim over it (dark under light text, light under dark text) as it swipes in (`wallpaper/WallpaperBlur.kt`), so long text stays readable. On a wallpaper the launcher can't see, the clock header sits on a plate (see **Text colour** under Wallpapers). Otherwise text is light on dark wallpapers, dark on light ones: the wallpaper decides, through its own colour hint (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`), or stretch by stretch when the launcher set the picture itself. When the wallpaper and legibility conflict, legibility wins.
 2. **One accent.** Red is the only colour the launcher's interface adds. It marks what's live (the clock's dot, or its colon or current hour in the Transit, HUD and Departure board styles, an app's notification dot), what's selected (the current stack dot, the touched letter, radio buttons) and the one main action on a screen (its primary button, a focused text field, which come from Material `primary`). Each control has at most one red mark, and each sheet or dialog at most one red button. Back, secondary actions and a Delete that asks first are ink, not red. Red is never decoration in the interface. The bundled wallpapers are artwork, not interface, and follow their own rule (see Wallpapers).
 3. **Instrument, not app.** Information looks measured: dot-matrix digits, tick-marked rules, aligned columns, no ornament.
 4. **Less, but better.** Each element earns its place. When in doubt, leave it out or make it smaller.
@@ -130,15 +130,112 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 - Copy is short, plain and specific. Labels are verbs: "Add beside", "Make wide", "Widget settings".
 - Write sentence case in `strings.xml`. Capitalisation is the look's job.
+- **What gets cased:** it goes by the kind of text, not its length. Titles, labels, controls (chips, buttons, menu items), values and short status lines ("No widgets match", "Widget unavailable") go through `cased()`. Prose stays in sentence case, which reads faster: notes that explain something, error messages, tips and News headlines, even when one fits on a line. A note that only reports a state ("No places") is a status line. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them.
 - Avoid "please", exclamation marks, "successfully" and filler. Errors say what happened: "Can't open Calendar".
 
 ## Do and don't
 
+These are the rules every change to the UI is written and reviewed against (see [WORKFLOW.md](WORKFLOW.md)). Many come from the December 2026 design review (#201); each such rule cites the issue for its finding. Where the app doesn't meet a rule yet, the rule is listed under [Known gaps](#known-gaps).
+
+- **No new breaks.** A change never adds a new break of a rule, not even one listed as a gap elsewhere. Copying an existing gap (another `OutlinedTextField`, another stock `Switch`) is a new break.
+- **Gaps close, they don't grow.** A change that fixes a gap removes its line. A new line is added only for a break found in code that's already on `main`, with an issue.
+- **Bending a rule** means editing the rule here, with the reason, in the same PR, so the next change follows the new rule rather than the old one.
+
+**Wallpaper and legibility**
+
 | Do | Don't |
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
-| Use red for live, selected or actionable, one per control | Use red for decoration or emphasis |
+| Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (#177) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
+| Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA), on the launcher's own designs. On a still it measured, text takes the ink with the better worst-case contrast, in portrait only, which a busy photo can still defeat. On a wallpaper it can't see, text follows the wallpaper's hint and only the header gets a plate | Let "wallpaper first" win over legibility |
+| Keep a still design's accents out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (#178) | Draw text or labels in a wallpaper, or accents or bold strokes where favorites, the list or search sit |
+
+**Colour and red**
+
+| Do | Don't |
+| --- | --- |
+| Use red for live, selected or actionable, one per control and one red button per sheet or dialog (#179) | Use red for decoration or emphasis, or for Back, Cancel, secondary actions, a Delete that hasn't asked yet, or error messages (`error` is for destructive confirmations) |
+| Set every Material role in `brandColorScheme` (#180) | Turn on dynamic colour, or leave any role (`secondaryContainer`, `surfaceContainer*`, `outline`, `tertiary`…) at a Material default |
+| Fill selected chips with ink. A selected radio, a checked checkbox's box, or a slider's thumb with its filled track counts as one red mark | Fill a chip, switch track or whole control with red |
+
+**Components**
+
+| Do | Don't |
+| --- | --- |
+| Build every surface from the brand: navy or paper tones, hairlines, tick rules (#181) | Leave a stock Material look: a grey slab, a pill drag handle, a floating label |
+| Use one text-field style per look, the same as its search field (in Industrial, the underline with end ticks), red only while focused (#182) | Use `OutlinedTextField`, or a field style the look's search field doesn't use |
+| Keep switches in the industrial language, with one small red mark at most when on (#185) | Use the stock Material switch, whose filled red pill breaks the one-red-mark rule |
+| Give menus a 1dp hairline edge, group items, and put a destructive item last after a divider (#188) | Let a menu float with no edge over the wallpaper, or put Remove right after a routine action |
+| Show a visual choice (a clock, a look, a wallpaper) as a preview of itself (#187) | Offer visual choices as a list of text radios, truncate their names, or open a picker over the row it came from |
+| Group the widget picker by app, with the app's icon, and show every widget's size (#196) | Let headers or rows clip or show through under the search field |
+
+**Type, copy and casing**
+
+| Do | Don't |
+| --- | --- |
+| Route every title, label, chip, control, value and short status line through `cased()` (#183) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
 | Use dot matrix for digits | Use a "digital" font to imitate it |
-| Use hairlines and ticks | Use shadows, glows or gradients |
-| Keep the layout still under a finger | Hide or resize content mid-gesture |
+| In the Industrial look, keep monospace for labels, figures, sources and times (#184) | Set long reading (headlines, notes) in monospace |
+| Left-align blocks of text: paragraphs, empty states, hints and tips. A button or tile label, a rail letter and the Centered clock style may be centred (#191, #195) | Centre paragraphs, or set them in capitals |
+| Label a control with a verb or a question that says what it does (#194) | Show a control as a plain label, or a checkbox whose name only makes sense if you know the model |
+| Keep the top of the screen for reading (#200) | Put a settings prompt ("Show weather") in the clock header for good |
+
+**Shape, line and brand**
+
+| Do | Don't |
+| --- | --- |
+| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), app icons (the system's mask), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (#184) |
+| Check the app icon at 24, 48 and 72dp, in colour and themed modes (#190) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
+| Show the mark and the name (THREEFOLD in Industrial) where the app speaks for itself, such as About (#193) | Ship a screen about the app that carries no brand |
+| Give every app a crisp icon in Mono (#189) | Show an app as a grey disc: it reads as disabled |
+
+**Layout, size and touch**
+
+| Do | Don't |
+| --- | --- |
+| Keep the layout still under a finger | Hide or resize content mid-gesture, or let focusing a field hide a favorite (#195) |
+| Hide a control that does nothing in the current state, such as the rail during search (#195) | Leave a control on screen that does nothing, unless a hint says why |
+| Keep empty placeholders small, a hairline line at most (#191) | Let an empty slot be the largest thing on the screen |
+| Design for any window size with window size classes (#192) | Pin a phone column to one edge on a tablet or unfolded screen, or assume portrait |
+| Let information wrap at 200% font scale, and scale icons with their labels (#197) | Truncate a date or a value at large font scale |
+| Give every action a 48dp target; show a disabled action only with a hint that says why (#198) | Ship small or faint targets |
+
+**Motion and Back**
+
+| Do | Don't |
+| --- | --- |
+| Use critically damped springs (no overshoot), and follow the predictive back gesture (#199) | Add bounces, parallax or decorative motion |
+| Close a sheet or menu with one Back (#181, #199) | Step an expanded sheet down to half height on Back |
+
+**Widgets**
+
+| Do | Don't |
+| --- | --- |
 | Match widgets through their own settings | Paint over a widget's background |
+
+## Known gaps
+
+Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
+
+- Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
+- New scene, a scene's name, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
+- Weekday chips and the Classic, Centered and Compact clocks' date and weather, and the sheets' status notes (No times, No places, Finding your location, Settings exported or imported, all through `Note`), escape `cased()` (#183).
+- News headlines and notes (scene notes, About's notes) are monospace, News thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
+- Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
+- The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
+- Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
+- Mono greys out apps with no monochrome layer (#189).
+- The icon's mark and red dot are smaller than the 48dp check needs (#190).
+- First run shows a tall empty widget box and centred capital tips (#191).
+- Wide windows keep a phone column at the left edge (#192).
+- About shows no mark or name (#193).
+- The scene line doesn't look tappable, and the Favorites sheet's "Default" checkbox needs the model explained (#194).
+- Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
+- The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
+- News's empty hint is centred two-line prose in capitals (#219).
+- Inline error messages (Add place's location errors, a feed that failed to load, and the Feed URL field's invalid-URL error, which stays red when unfocused) are red (#220).
+- A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
+- At 200% font scale the date truncates and icons don't scale (#197).
+- Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
+- Sheets and menus use stock timing and don't follow predictive back (#199).
+- "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).
