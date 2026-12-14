@@ -234,7 +234,7 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
 - News's empty hint is centred two-line prose in capitals (#219).
 - Inline error messages (Add place's location errors, a feed that failed to load, and the Feed URL field's invalid-URL error, which stays red when unfocused) are red (#220).
-- A widget that can't load shows a centred title and a hint in capitals at 45% alpha, below secondary text's 60–85% (#218).
+- A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
