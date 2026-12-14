@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -415,8 +416,12 @@ class HomeScreenTest {
         tap(item(string(R.string.menu_tags)))
         val newTag = hasSetTextAction() and !hasTestTag(TestTags.SEARCH_FIELD)
         waitFor(newTag)
+        // Add shows only once there's a name; the keyboard's Done submits it too.
+        val add = item(string(R.string.tags_add))
+        waitGone(add)
         compose.onNode(newTag).performTextInput(TAG)
-        tap(item(string(R.string.tags_add)))
+        waitFor(add)
+        compose.onNode(newTag).performImeAction()
         // The new tag is listed, ticked, in the sheet.
         val sheetRow = item(TAG) and isToggleable()
         waitFor(sheetRow and isOn())

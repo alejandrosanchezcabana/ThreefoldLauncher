@@ -435,6 +435,7 @@ fun HomeScreen(
                                         null -> viewModel.searchWeb()
                                     }
                                 },
+                                onWallpaper = true,
                             )
                         }
                     }

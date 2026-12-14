@@ -29,8 +29,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -43,7 +44,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Slider
@@ -72,7 +72,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -80,6 +79,7 @@ import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.DestructiveButton
+import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.TestTags
 import java.time.DayOfWeek
@@ -460,7 +460,7 @@ private fun AddPlaceDialog(
         if (off) off = !locationOn()
         onPauseOrDispose {}
     }
-    var name by rememberSaveable { mutableStateOf("") }
+    val name = rememberTextFieldState()
     var radius by rememberSaveable { mutableIntStateOf(Places.DEFAULT_RADIUS_METERS) }
     val radiusSlider = remember {
         SliderState(radius.toFloat(), 0, Places.MIN_RADIUS_METERS.toFloat()..Places.MAX_RADIUS_METERS.toFloat())
@@ -474,13 +474,7 @@ private fun AddPlaceDialog(
         title = { Text(cased(stringResource(R.string.scenes_add_place)), letterSpacing = spacing) },
         text = {
             Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    label = { Text(cased(stringResource(R.string.scenes_place_name)), letterSpacing = spacing) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                LookTextField(state = name, onSubmit = null, label = stringResource(R.string.scenes_place_name))
                 Text(
                     text = cased(stringResource(R.string.scenes_radius, radiusText(radius))),
                     letterSpacing = spacing,
@@ -508,7 +502,7 @@ private fun AddPlaceDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && !locating, onClick = {
+            TextButton(enabled = name.text.isNotBlank() && !locating, onClick = {
                 failed = false
                 off = !locationOn()
                 if (!off) {
@@ -519,7 +513,7 @@ private fun AddPlaceDialog(
                         if (fix == null) {
                             failed = true
                         } else {
-                            onAdd(Place(UUID.randomUUID().toString(), name.trim(), fix.lat, fix.lon, radius))
+                            onAdd(Place(UUID.randomUUID().toString(), name.text.toString().trim(), fix.lat, fix.lon, radius))
                         }
                     }
                 }
@@ -855,6 +849,7 @@ private fun MenuItem(label: String, onClick: () -> Unit) {
     )
 }
 
+/** A name to add or save: the IME action submits it, and [button] shows once there's something new. */
 @Composable
 internal fun NameField(
     label: String,
@@ -864,30 +859,25 @@ internal fun NameField(
     initial: String = "",
     clearOnSubmit: Boolean = true,
 ) {
-    var text by rememberSaveable(initial) { mutableStateOf(initial) }
-    val spacing = LocalLook.current.letterSpacing
+    val state = rememberSaveable(initial, saver = TextFieldState.Saver) { TextFieldState(initial) }
+    val text = state.text.toString().trim()
+    val ready = enabled && text.isNotEmpty() && text != initial
     val submit = {
-        if (text.isNotBlank()) {
-            onSubmit(text.trim())
-            if (clearOnSubmit) text = ""
+        if (ready) {
+            onSubmit(text)
+            if (clearOnSubmit) state.clearText()
         }
     }
-    Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            enabled = enabled,
-            singleLine = true,
-            label = { Text(cased(label), letterSpacing = spacing) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = submit, enabled = enabled && text.isNotBlank() && text.trim() != initial) {
-            Text(cased(button), letterSpacing = spacing)
-        }
-    }
+    LookTextField(
+        state = state,
+        onSubmit = submit,
+        label = label,
+        enabled = enabled,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        trailing = if (ready) {
+            { QuietButton(onClick = submit) { Text(cased(button), letterSpacing = LocalLook.current.letterSpacing) } }
+        } else {
+            null
+        },
+    )
 }
