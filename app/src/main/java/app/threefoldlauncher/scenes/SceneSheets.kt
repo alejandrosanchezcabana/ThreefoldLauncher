@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.threefoldlauncher.R
@@ -299,7 +300,7 @@ private fun SceneDetail(scene: Scene, today: LocalDate, labels: Map<String, Stri
             }
         }
         header("times", R.string.scenes_times)
-        if (scene.times.isEmpty()) item(key = "no-times") { Note(stringResource(R.string.scenes_no_times)) }
+        if (scene.times.isEmpty()) item(key = "no-times") { Note(stringResource(R.string.scenes_no_times), status = true) }
         itemsIndexed(scene.times, key = { index, _ -> "time:$index" }) { index, window ->
             MenuRow(
                 title = windowText(window),
@@ -314,7 +315,7 @@ private fun SceneDetail(scene: Scene, today: LocalDate, labels: Map<String, Stri
             }
         }
         header("places", R.string.scenes_places)
-        if (scene.places.isEmpty()) item(key = "no-places") { Note(stringResource(R.string.scenes_no_places)) }
+        if (scene.places.isEmpty()) item(key = "no-places") { Note(stringResource(R.string.scenes_no_places), status = true) }
         itemsIndexed(scene.places, key = { _, place -> "place:${place.id}" }) { _, place ->
             MenuRow(
                 title = stringResource(R.string.scenes_place_summary, place.name, radiusText(place.radiusMeters)),
@@ -489,7 +490,7 @@ private fun AddPlaceDialog(
                 )
                 Note(stringResource(R.string.scenes_place_here))
                 when {
-                    locating -> Note(stringResource(R.string.scenes_locating))
+                    locating -> Note(stringResource(R.string.scenes_locating), status = true)
                     off -> {
                         Text(stringResource(R.string.scenes_location_off), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         QuietButton(onClick = {
@@ -556,7 +557,7 @@ private fun TimeWindowDialog(onDismiss: () -> Unit, onAdd: (TimeWindow) -> Unit)
                         FilterChip(
                             selected = day.value in days,
                             onClick = { days = if (day.value in days) days - day.value else days + day.value },
-                            label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
+                            label = { Text(cased(day.getDisplayName(TextStyle.SHORT, locale)), letterSpacing = spacing) },
                             // Selected days are filled with the ink colour, text in the surface colour: a choice, not the red signal.
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.inverseSurface,
@@ -707,11 +708,13 @@ internal fun Title(text: String) {
     )
 }
 
+/** A note in sentence case; a [status] line (one that only reports a state) is cased like a label. */
 @Composable
-private fun Note(text: String) {
+private fun Note(text: String, status: Boolean = false) {
     Text(
-        text = text,
+        text = if (status) cased(text) else text,
         style = MaterialTheme.typography.bodySmall,
+        letterSpacing = if (status) LocalLook.current.letterSpacing else TextUnit.Unspecified,
         color = LocalContentColor.current.copy(alpha = 0.6f),
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
     )

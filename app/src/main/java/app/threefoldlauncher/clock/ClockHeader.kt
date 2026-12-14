@@ -41,11 +41,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.ClockStyle
+import app.threefoldlauncher.style.LocalLook
+import app.threefoldlauncher.style.cased
 import java.util.Locale
 
 /** What the header shows for weather. */
@@ -410,11 +413,12 @@ private fun Part(
 ) {
     val color = LocalContentColor.current
     Text(
-        text = text,
+        // The look cases the header like any label; styles that draw their own capitals pass them in.
+        text = cased(text),
         fontSize = fontSize,
         fontFamily = fontFamily,
         fontWeight = weight,
-        letterSpacing = letterSpacing,
+        letterSpacing = if (letterSpacing.isSpecified) letterSpacing else LocalLook.current.letterSpacing,
         lineHeight = lineHeight,
         textAlign = if (center) TextAlign.Center else null,
         color = color.copy(alpha = color.alpha * alpha),

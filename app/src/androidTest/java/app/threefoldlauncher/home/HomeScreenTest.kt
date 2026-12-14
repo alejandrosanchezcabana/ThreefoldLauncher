@@ -55,6 +55,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
@@ -383,6 +386,12 @@ class HomeScreenTest {
         waitFor(hasText(string(R.string.scenes_always_note), ignoreCase = true))
         tap(item(SCENE))
         waitFor(hasText(string(R.string.scenes_rules_note)))
+        // #183: the weekday chips are labels, so the Industrial look sets them in capitals.
+        tap(item(string(R.string.scenes_add_time)))
+        val monday = DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+        waitFor(hasText(monday.uppercase(Locale.getDefault())))
+        tap(item(string(R.string.scenes_cancel)))
+        waitGone(hasText(monday.uppercase(Locale.getDefault())))
         val paused = item(string(R.string.scenes_paused)) and isToggleable()
         tap(paused)
         waitFor(paused and isOn())

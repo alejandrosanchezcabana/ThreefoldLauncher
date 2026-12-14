@@ -145,7 +145,7 @@
     <string name="scenes_apps">Apps</string>
     <string name="scenes_no_apps">No apps yet. Long-press an app and pick Favorites….</string>
     <string name="scenes_times">Times</string>
-    <string name="scenes_no_times">No times.</string>
+    <string name="scenes_no_times">No times</string>
     <string name="scenes_rules">Rules</string>
     <string name="scenes_paused">Paused</string>
     <string name="scenes_paused_until_summary">Paused until %1$s</string>
@@ -155,7 +155,7 @@
     <string name="scenes_paused_note">Never turns on by itself while paused. Its rules are kept, and you can still pick it by hand. A pause until a date ends as that day starts.</string>
     <string name="scenes_android_auto">Android Auto</string>
     <string name="scenes_places">Places</string>
-    <string name="scenes_no_places">No places.</string>
+    <string name="scenes_no_places">No places</string>
     <string name="scenes_add_place">Add place</string>
     <string name="scenes_place_name">Place name</string>
     <string name="scenes_place_summary">%1$s · %2$s</string>
@@ -206,9 +206,9 @@
     <string name="backup_export">Export settings</string>
     <string name="backup_import">Import settings</string>
     <string name="backup_note">Favorites, scenes, tags, feeds, style and wallpaper design, in one file. Widgets aren\'t included: add them again after an import.</string>
-    <string name="backup_exported">Settings exported.</string>
+    <string name="backup_exported">Settings exported</string>
     <string name="backup_export_failed">Couldn\'t save the file. Try again.</string>
-    <string name="backup_imported">Settings imported.</string>
+    <string name="backup_imported">Settings imported</string>
     <string name="backup_import_failed">Couldn\'t read the file. Try again.</string>
     <string name="backup_apply_failed">Couldn\'t apply all the settings. Try again.</string>
     <string name="backup_not_a_backup">That file isn\'t a Threefold settings file.</string>

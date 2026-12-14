@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.BuildConfig
 import app.threefoldlauncher.R
@@ -234,7 +235,7 @@ private fun Backup() {
         }
     }
     Note(stringResource(R.string.backup_note))
-    message?.let { Note(stringResource(it)) }
+    message?.let { Note(stringResource(it), status = it == R.string.backup_exported || it == R.string.backup_imported) }
 
     pending?.let { read ->
         AlertDialog(
@@ -362,11 +363,13 @@ private fun Link(text: String, onClick: () -> Unit) {
     )
 }
 
+/** A note in sentence case; a [status] line (one that only reports a state) is cased like a label. */
 @Composable
-private fun Note(text: String) {
+private fun Note(text: String, status: Boolean = false) {
     Text(
-        text = text,
+        text = if (status) cased(text) else text,
         style = MaterialTheme.typography.bodySmall,
+        letterSpacing = if (status) LocalLook.current.letterSpacing else TextUnit.Unspecified,
         color = LocalContentColor.current.copy(alpha = 0.6f),
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
     )
