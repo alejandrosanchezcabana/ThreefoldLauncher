@@ -156,7 +156,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | --- | --- |
 | Use red for live, selected or actionable, one per control and one red button per sheet or dialog (#179) | Use red for decoration or emphasis, or for Back, Cancel, secondary actions, a Delete that hasn't asked yet, or error messages (`error` is for destructive confirmations) |
 | Set every Material role in `brandColorScheme` (#180) | Turn on dynamic colour, or leave any role (`secondaryContainer`, `surfaceContainer*`, `outline`, `tertiary`…) at a Material default |
-| Fill selected chips with ink | Fill a chip, switch track or whole control with red |
+| Fill selected chips with ink. A selected radio, a checked checkbox's box, or a slider's thumb with its filled track counts as one red mark | Fill a chip, switch track or whole control with red |
 
 **Components**
 
