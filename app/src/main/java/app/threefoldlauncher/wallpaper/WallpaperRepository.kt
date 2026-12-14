@@ -210,25 +210,38 @@ class WallpaperRepository(context: Context) {
      */
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
-        // A picture chosen for the lock screen replaces the daily one there.
-        if (target.flags and WallpaperManager.FLAG_LOCK != 0 && store.dailyLock.first() != null) {
-            store.setDailyLock(null)
-            DailyLockReceiver.cancel(appContext)
-        }
+        val lock = target.flags and WallpaperManager.FLAG_LOCK != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
         if (home) WallpaperBands.measuring.update { it + 1 }
         val done = try {
-            val id = withContext(Dispatchers.IO) {
-                try {
-                    manager.setBitmap(bitmap, null, true, target.flags)
-                } catch (e: IOException) {
-                    Log.w(TAG, "Couldn't set the wallpaper", e)
-                    0
-                } catch (e: SecurityException) {
-                    Log.w(TAG, "Not allowed to set the wallpaper", e)
-                    0
-                } finally {
-                    bitmap.recycle()
+            val setBitmap: suspend () -> Int = {
+                withContext(Dispatchers.IO) {
+                    try {
+                        manager.setBitmap(bitmap, null, true, target.flags)
+                    } catch (e: IOException) {
+                        Log.w(TAG, "Couldn't set the wallpaper", e)
+                        0
+                    } catch (e: SecurityException) {
+                        Log.w(TAG, "Not allowed to set the wallpaper", e)
+                        0
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+            }
+            // A picture for the lock screen replaces the daily one there. Under the daily lock's mutex, so a
+            // refresh drawing at the same moment can't land on top of it; and only once it's set, so a
+            // failure leaves the daily picture changing.
+            val id = if (!lock) {
+                setBitmap()
+            } else {
+                dailyLockMutex.withLock {
+                    setBitmap().also { id ->
+                        if (id != 0 && store.dailyLock.first() != null) {
+                            store.setDailyLock(null)
+                            DailyLockReceiver.cancel(appContext)
+                        }
+                    }
                 }
             }
             if (id != 0 && home) {
