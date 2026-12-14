@@ -130,7 +130,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 - Copy is short, plain and specific. Labels are verbs: "Add beside", "Make wide", "Widget settings".
 - Write sentence case in `strings.xml`. Capitalisation is the look's job.
-- **What gets cased:** labels, controls (chips, buttons, menu items) and single-line values go through `cased()`. Prose of two lines or more (notes, explanations, News headlines) stays in sentence case, which reads faster.
+- **What gets cased:** labels, controls (chips, buttons, menu items) and single-line values go through `cased()`. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them. Prose of two lines or more (notes, explanations, News headlines) stays in sentence case, which reads faster.
 - Avoid "please", exclamation marks, "successfully" and filler. Errors say what happened: "Can't open Calendar".
 
 ## Do and don't
@@ -146,7 +146,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Do | Don't |
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
-| Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture (F1) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
+| Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (F1) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
 | Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA) | Let "wallpaper first" win over legibility |
 | Keep a still design's accents and labels out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (F2) | Draw text, dimension labels or bold strokes where favorites, the list or search sit |
 
@@ -173,7 +173,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 
 | Do | Don't |
 | --- | --- |
-| Route every label, chip, control and single-line value through `cased()` (F7) | Leave a label in sentence case under the Industrial look, or uppercase prose |
+| Route every label, chip, control and single-line value through `cased()` (F7) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
 | Use dot matrix for digits | Use a "digital" font to imitate it |
 | Keep monospace for labels, figures, sources and times (F8) | Set long reading (headlines, notes) in monospace |
 | Left-align text, including empty states and hints (F14, F18) | Centre paragraphs, or set them in capitals |
@@ -233,6 +233,7 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
 - News's empty hint is centred two-line prose in capitals (#219).
+- Inline error messages (Add place's location errors, a feed that failed to load) are red (#220).
 - A widget that can't load shows a centred title and a hint at 45% alpha, below secondary text's 60–85% (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
