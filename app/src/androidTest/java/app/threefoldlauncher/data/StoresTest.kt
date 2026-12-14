@@ -16,6 +16,7 @@ import app.threefoldlauncher.style.StyleSettings
 import app.threefoldlauncher.style.StyleStore
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagStore
+import app.threefoldlauncher.wallpaper.DailyLock
 import app.threefoldlauncher.wallpaper.DesignWallpaper
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -152,6 +154,27 @@ class StoresTest {
         assertEquals(bands.encode(), saved?.second?.encode())
         store.setStillBands(8, null)
         assertNull(store.stillBands.first())
+    }
+
+    @Test
+    fun dailyLockRoundTrips() = runTest {
+        val store = WallpaperStore(context)
+        assertNull(store.dailyLock.first())
+        // Only a daily design can go on the lock screen this way.
+        assertEquals(true, store.setDailyLock(DesignWallpaper.Signal))
+        assertNull(WallpaperStore(context).dailyLock.first())
+
+        assertEquals(true, store.setDailyLock(DesignWallpaper.Yobi))
+        assertEquals(DailyLock.State(DesignWallpaper.Yobi, null), WallpaperStore(context).dailyLock.first())
+        val drawn = DailyLock.Drawn(id = 12, date = LocalDate.of(2026, 12, 14), night = true, locale = "fi-FI")
+        assertTrue(store.setDailyLockDrawn(drawn))
+        assertEquals(DailyLock.State(DesignWallpaper.Yobi, drawn), WallpaperStore(context).dailyLock.first())
+
+        // Choosing it again starts afresh; turning it off forgets the picture too.
+        store.setDailyLock(DesignWallpaper.Yobi)
+        assertNull(store.dailyLock.first()?.drawn)
+        store.setDailyLock(null)
+        assertNull(store.dailyLock.first())
     }
 
     @Test

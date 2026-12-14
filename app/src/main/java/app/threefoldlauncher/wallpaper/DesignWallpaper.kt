@@ -1,16 +1,22 @@
 package app.threefoldlauncher.wallpaper
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withRotation
 import app.threefoldlauncher.R
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -36,13 +42,18 @@ class Palette(val ground: Int, val ink: Int, vararg val fills: Int)
  *
  * [bold] designs put one big shape in the home screen's free band ([FreeBand]) and draw nothing else
  * outside it except a faint texture. They only make sense as the live wallpaper, which the launcher
- * tells where the band is, so they're offered for Follow theme only.
+ * tells where the band is, so on the home screen they're offered for Follow theme only.
+ *
+ * [daily] designs change with the date ([Day]), so the live wallpaper redraws them when it changes. They
+ * can also go on the lock screen as a still the launcher redraws each day ([DailyLock]), laid out on a
+ * fixed stage there ([FreeBand.lock]).
  */
 enum class DesignWallpaper(
     @param:StringRes val label: Int,
     val dark: Palette,
     val light: Palette,
     val bold: Boolean = false,
+    val daily: Boolean = false,
 ) {
     Horizon(
         R.string.wallpaper_horizon,
@@ -268,6 +279,42 @@ enum class DesignWallpaper(
                 }
             }
         }
+    },
+
+    /**
+     * The day of the week as its kanji (曜日), one colour a day: the kanji with a disc at its top right,
+     * the weekday's name and reading under it, and the date in kanji running down its left.
+     */
+    Yobi(
+        R.string.wallpaper_yobi,
+        dark = YobiDay.Sunday.dark,
+        light = YobiDay.Sunday.light,
+        bold = true,
+        daily = true,
+    ) {
+        override fun palette(night: Boolean, date: LocalDate): Palette = YobiDay.of(date).palette(night)
+
+        override fun palettes(night: Boolean): List<Palette> = YobiDay.entries.map { it.palette(night) }
+
+        override fun Pen.paint(p: Palette, band: FreeBand) {
+            val stage = band.stage(w, h) ?: return
+            val yobi = YobiDay.of(day.date)
+            val date = YobiDay.kanjiDate(day.date)
+            val parts = YobiParts.on(stage, side, dp, date.length)
+            canvas.withClip(stage.left, stage.top, stage.right, stage.bottom) {
+                glyph(yobi.kanji, parts.kanji, day.kanji, p.ink)
+                dot(parts.disc.centerX, parts.disc.centerY, parts.disc.width / 2, yobi.disc(night))
+                parts.name?.let { text(day.weekday, it, day.name, p.ink, spacing = -.01f) }
+                parts.reading?.let { text(day.reading, it, day.mono, p.ink, spacing = .16f) }
+                parts.date?.let { box ->
+                    val pitch = box.height / date.length
+                    for ((i, c) in date.withIndex()) {
+                        val top = box.top + i * pitch
+                        glyph(c.toString(), Stage(box.left, top, box.right, top + box.width), day.kanji, p.ink)
+                    }
+                }
+            }
+        }
     };
     protected abstract fun Pen.paint(p: Palette, band: FreeBand)
 
@@ -277,18 +324,23 @@ enum class DesignWallpaper(
      */
     open fun accents(w: Float, h: Float, dp: Float): List<Stage> = emptyList()
 
-    fun palette(night: Boolean): Palette = if (night) dark else light
+    /** The version for [night] on [date]; only [daily] designs change with the date. */
+    open fun palette(night: Boolean, date: LocalDate): Palette = if (night) dark else light
+
+    /** Every version for [night] the design can show, for the readability checks. */
+    open fun palettes(night: Boolean): List<Palette> = listOf(if (night) dark else light)
 
     /**
      * Draws the whole wallpaper, background included, filling [width] × [height], in its [night] or day version.
      * Bold designs fit their shape to [band], or to a typical one when it isn't known (thumbnails, previews),
-     * beside the rail's side for [rtl]. [dp] is pixels per dp on this drawing (the screen's density,
+     * beside the rail's side for [Day.rtl]. [dp] is pixels per dp on this drawing (the screen's density,
      * scaled down for a thumbnail), for the marks that must stay inside the launcher's side padding.
+     * [day] is the date and its text, for [daily] designs.
      */
-    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, dp: Float, band: FreeBand? = null, rtl: Boolean = false) {
-        val p = palette(night)
+    fun draw(canvas: Canvas, width: Float, height: Float, night: Boolean, dp: Float, day: Day, band: FreeBand? = null) {
+        val p = palette(night, day.date)
         canvas.drawColor(p.ground)
-        Pen(canvas, width, height, dp).paint(p, band ?: FreeBand.typical(width, height, rtl))
+        Pen(canvas, width, height, dp, night, day).paint(p, band ?: FreeBand.typical(width, height, day.rtl))
     }
 
     /**
@@ -340,8 +392,57 @@ enum class DesignWallpaper(
     }
 }
 
-/** Small drawing helpers over a canvas of size [w] × [h], with [dp] pixels per dp. */
-class Pen(val canvas: Canvas, val w: Float, val h: Float, val dp: Float) {
+/**
+ * The date a design is drawn for, and what a [DesignWallpaper.daily] design writes for it: the weekday's
+ * name in the phone's language, Yōbi's reading (its romaji and meaning), and the typefaces.
+ * [rtl] puts the rail, and so the start of the stage, on the other side.
+ */
+class Day(
+    val date: LocalDate,
+    val weekday: String,
+    val reading: String,
+    val kanji: Typeface,
+    val name: Typeface,
+    val mono: Typeface,
+    val rtl: Boolean,
+) {
+    companion object {
+        /** [date] in [context]'s language, with Yōbi's bundled kanji font (a few glyphs of Noto Sans JP Black). */
+        fun of(context: Context, date: LocalDate = LocalDate.now(), rtl: Boolean = false): Day {
+            val locale = context.resources.configuration.locales[0]
+            val yobi = YobiDay.of(date)
+            val meaning = context.getString(yobi.meaning)
+            return Day(
+                date = date,
+                // Standalone: the name as a label ("Sunnuntai" in Finnish), not as in a date ("sunnuntaina").
+                weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) },
+                // The romaji and the meanings (English only for now) are capitalised as English is, so a
+                // Turkish phone doesn't write NİCHİ or FİRE. A translated meaning will need its own locale.
+                reading = "${yobi.reading} · $meaning".uppercase(Locale.ROOT),
+                kanji = kanjiFont(context),
+                name = Typeface.create(Typeface.SANS_SERIF, 800, false),
+                mono = Typeface.MONOSPACE,
+                rtl = rtl,
+            )
+        }
+
+        @Volatile private var kanji: Typeface? = null
+
+        /** The bundled kanji font, loaded once; the system's bold sans if it can't be read. */
+        private fun kanjiFont(context: Context): Typeface = kanji ?: try {
+            context.resources.getFont(R.font.yobi_kanji)
+        } catch (e: android.content.res.Resources.NotFoundException) {
+            android.util.Log.w("Day", "Kanji font missing", e)
+            Typeface.create(Typeface.SANS_SERIF, 900, false)
+        }.also { kanji = it }
+    }
+}
+
+/**
+ * Small drawing helpers over a canvas of size [w] × [h], with [dp] pixels per dp,
+ * drawing the [night] or day version for [day].
+ */
+class Pen(val canvas: Canvas, val w: Float, val h: Float, val dp: Float, val night: Boolean, val day: Day) {
     /** The short side: bold designs size their shapes from it, so they keep their size when the screen turns. */
     val side: Float = min(w, h)
 
@@ -380,6 +481,42 @@ class Pen(val canvas: Canvas, val w: Float, val h: Float, val dp: Float) {
     fun ring(x: Float, y: Float, radius: Float, color: Int, width: Float) {
         outline(color, width)
         canvas.drawCircle(x, y, radius, paint)
+    }
+
+    /**
+     * One kanji in [typeface], its em square filling the square [box]. Kanji are drawn on the em square,
+     * not their own outlines, so 一 stays as thin as it is beside 日.
+     */
+    fun glyph(text: String, box: Stage, typeface: Typeface, color: Int) {
+        fill(color)
+        paint.typeface = typeface
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = box.height
+        canvas.drawText(text, box.centerX, box.top + box.height * EM_ASCENT, paint)
+        paint.textAlign = Paint.Align.LEFT
+    }
+
+    /**
+     * A line of [text] in [typeface], as tall as [box], centred in it, with [spacing] between letters (em),
+     * and narrowed to fit its width.
+     */
+    fun text(text: String, box: Stage, typeface: Typeface, color: Int, spacing: Float = 0f) {
+        fill(color)
+        paint.typeface = typeface
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = box.height
+        paint.letterSpacing = spacing
+        val wide = paint.measureText(text)
+        if (wide > box.width) paint.textSize = max(1f, box.height * box.width / wide)
+        val m = paint.fontMetrics
+        canvas.drawText(text, box.centerX, box.centerY - (m.ascent + m.descent) / 2, paint)
+        paint.letterSpacing = 0f
+        paint.textAlign = Paint.Align.LEFT
+    }
+
+    private companion object {
+        /** Where the baseline sits in a CJK font's em square, from its top: 880 of 1000 units in Noto Sans JP. */
+        const val EM_ASCENT = .88f
     }
 
     private fun fill(color: Int) {

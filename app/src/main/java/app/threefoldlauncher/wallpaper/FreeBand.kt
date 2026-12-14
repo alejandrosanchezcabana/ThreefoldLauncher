@@ -60,6 +60,12 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
             if (rtl) FreeBand(top = h * .3f, bottom = h * .6f, left = w * .1f, right = w)
             else FreeBand(top = h * .3f, bottom = h * .6f, left = 0f, right = w * .9f)
 
+        /**
+         * Where a bold design draws on the lock screen, which sends no band: across the middle, below where
+         * lock-screen clocks sit and above the shortcuts. Notifications can still cover it, as they do any picture.
+         */
+        fun lock(w: Float, h: Float) = FreeBand(top = h * .34f, bottom = h * .8f, left = 0f, right = w)
+
         /** The band in a command's extras, or null if they don't hold one. */
         fun from(extras: Bundle?): FreeBand? {
             if (extras == null || listOf(KEY_TOP, KEY_BOTTOM, KEY_LEFT, KEY_RIGHT).any { !extras.containsKey(it) }) return null

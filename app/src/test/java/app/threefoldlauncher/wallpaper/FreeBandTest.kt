@@ -52,7 +52,7 @@ class FreeBandTest {
     @Test
     fun onlyTheNewDesignsAreBold() {
         assertEquals(
-            listOf("Signal", "Scope", "Sun", "Meter", "Livery"),
+            listOf("Signal", "Scope", "Sun", "Meter", "Livery", "Yobi"),
             DesignWallpaper.entries.filter { it.bold }.map { it.name },
         )
     }
