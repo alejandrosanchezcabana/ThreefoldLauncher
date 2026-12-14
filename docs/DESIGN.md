@@ -148,7 +148,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
 | Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture (F1) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
 | Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA) | Let "wallpaper first" win over legibility |
-| Keep a design's accents and labels out of the content zones, and fade line art inside them (F2) | Draw text, dimension labels or bold strokes where favorites, the list or search sit |
+| Keep a still design's accents and labels out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (F2) | Draw text, dimension labels or bold strokes where favorites, the list or search sit |
 
 **Colour and red**
 
@@ -198,7 +198,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Keep empty placeholders small, a hairline line at most (F14) | Let an empty slot be the largest thing on the screen |
 | Design for any window size with window size classes (F15) | Pin a phone column to one edge on a tablet or unfolded screen, or assume portrait |
 | Let information wrap at 200% font scale, and scale icons with their labels (F20) | Truncate a date or a value at large font scale |
-| Give every action a 48dp target (F21) | Ship small or faint targets; show a disabled action only with a hint that says why |
+| Give every action a 48dp target; show a disabled action only with a hint that says why (F21) | Ship small or faint targets |
 
 **Motion and Back**
 
@@ -218,7 +218,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
 
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
-- New scene, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
+- New scene, a scene's name, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
 - Weekday chips and the Classic, Centered and Compact clocks' date and weather escape `cased()` (#183).
 - News headlines and notes (scene notes, About's notes) are monospace, and their thumbnails have rounder corners (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
@@ -233,7 +233,7 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
 - News's empty hint is centred two-line prose in capitals (#219).
-- A widget that can't load shows a centred title and a hint at about 27% alpha (#218).
+- A widget that can't load shows a centred title and a hint at 45% alpha, below secondary text's 60–85% (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
