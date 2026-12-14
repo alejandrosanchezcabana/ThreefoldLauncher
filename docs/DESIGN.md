@@ -220,7 +220,7 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
 - New scene, a scene's name, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
 - Weekday chips and the Classic, Centered and Compact clocks' date and weather escape `cased()` (#183).
-- News headlines and notes (scene notes, About's notes) are monospace, and their thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
+- News headlines and notes (scene notes, About's notes) are monospace, News thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
 - Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
