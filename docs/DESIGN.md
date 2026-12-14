@@ -135,7 +135,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Do and don't
 
-These are the rules every change to the UI is written and reviewed against (see [WORKFLOW.md](WORKFLOW.md)). Many come from the December 2026 design review (#201); its finding number is given as F1–F23. Where the app doesn't meet a rule yet, the rule is listed under [Known gaps](#known-gaps).
+These are the rules every change to the UI is written and reviewed against (see [WORKFLOW.md](WORKFLOW.md)). Many come from the December 2026 design review (#201); each such rule cites the issue for its finding. Where the app doesn't meet a rule yet, the rule is listed under [Known gaps](#known-gaps).
 
 - **No new breaks.** A change never adds a new break of a rule, not even one listed as a gap elsewhere. Copying an existing gap (another `OutlinedTextField`, another stock `Switch`) is a new break.
 - **Gaps close, they don't grow.** A change that fixes a gap removes its line. A new line is added only for a break found in code that's already on `main`, with an issue.
@@ -146,66 +146,66 @@ These are the rules every change to the UI is written and reviewed against (see 
 | Do | Don't |
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
-| Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (F1) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
+| Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (#177) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
 | Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA) | Let "wallpaper first" win over legibility |
-| Keep a still design's accents out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (F2) | Draw text or labels in a wallpaper, or accents or bold strokes where favorites, the list or search sit |
+| Keep a still design's accents out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (#178) | Draw text or labels in a wallpaper, or accents or bold strokes where favorites, the list or search sit |
 
 **Colour and red**
 
 | Do | Don't |
 | --- | --- |
-| Use red for live, selected or actionable, one per control and one red button per sheet or dialog (F3) | Use red for decoration or emphasis, or for Back, Cancel, secondary actions or a Delete that hasn't asked yet |
-| Set every Material role in `brandColorScheme` (F4) | Turn on dynamic colour, or leave any role (`secondaryContainer`, `surfaceContainer*`, `outline`, `tertiary`…) at a Material default |
+| Use red for live, selected or actionable, one per control and one red button per sheet or dialog (#179) | Use red for decoration or emphasis, or for Back, Cancel, secondary actions or a Delete that hasn't asked yet |
+| Set every Material role in `brandColorScheme` (#180) | Turn on dynamic colour, or leave any role (`secondaryContainer`, `surfaceContainer*`, `outline`, `tertiary`…) at a Material default |
 | Fill selected chips with ink | Fill a chip, switch track or whole control with red |
 
 **Components**
 
 | Do | Don't |
 | --- | --- |
-| Build every surface from the brand: navy or paper tones, hairlines, tick rules (F5) | Leave a stock Material look: a grey slab, a pill drag handle, a floating label |
-| Use one text-field style per look, the same as its search field (in Industrial, the underline with end ticks), red only while focused (F6) | Use `OutlinedTextField`, or a field style the look's search field doesn't use |
-| Keep switches in the industrial language, with one small red mark at most when on (F9) | Use the stock Material switch, whose filled red pill breaks the one-red-mark rule |
-| Give menus a 1dp hairline edge, group items, and put a destructive item last after a divider (F11) | Let a menu float with no edge over the wallpaper, or put Remove right after a routine action |
-| Show a visual choice (a clock, a look, a wallpaper) as a preview of itself (F10) | Offer visual choices as a list of text radios, truncate their names, or open a picker over the row it came from |
-| Group the widget picker by app, with the app's icon, and show every widget's size (F19) | Let headers or rows clip or show through under the search field |
+| Build every surface from the brand: navy or paper tones, hairlines, tick rules (#181) | Leave a stock Material look: a grey slab, a pill drag handle, a floating label |
+| Use one text-field style per look, the same as its search field (in Industrial, the underline with end ticks), red only while focused (#182) | Use `OutlinedTextField`, or a field style the look's search field doesn't use |
+| Keep switches in the industrial language, with one small red mark at most when on (#185) | Use the stock Material switch, whose filled red pill breaks the one-red-mark rule |
+| Give menus a 1dp hairline edge, group items, and put a destructive item last after a divider (#188) | Let a menu float with no edge over the wallpaper, or put Remove right after a routine action |
+| Show a visual choice (a clock, a look, a wallpaper) as a preview of itself (#187) | Offer visual choices as a list of text radios, truncate their names, or open a picker over the row it came from |
+| Group the widget picker by app, with the app's icon, and show every widget's size (#196) | Let headers or rows clip or show through under the search field |
 
 **Type, copy and casing**
 
 | Do | Don't |
 | --- | --- |
-| Route every label, chip, control and single-line value through `cased()` (F7) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
+| Route every label, chip, control and single-line value through `cased()` (#183) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
 | Use dot matrix for digits | Use a "digital" font to imitate it |
-| In the Industrial look, keep monospace for labels, figures, sources and times (F8) | Set long reading (headlines, notes) in monospace |
-| Left-align text, including empty states and hints (F14, F18) | Centre paragraphs, or set them in capitals |
-| Label a control with a verb or a question that says what it does (F17) | Show a control as a plain label, or a checkbox whose name only makes sense if you know the model |
-| Keep the top of the screen for reading (F23) | Put a settings prompt ("Show weather") in the clock header for good |
+| In the Industrial look, keep monospace for labels, figures, sources and times (#184) | Set long reading (headlines, notes) in monospace |
+| Left-align text, including empty states and hints; the Centered clock style is the one exception (#191, #195) | Centre paragraphs, or set them in capitals |
+| Label a control with a verb or a question that says what it does (#194) | Show a control as a plain label, or a checkbox whose name only makes sense if you know the model |
+| Keep the top of the screen for reading (#200) | Put a settings prompt ("Show weather") in the clock header for good |
 
 **Shape, line and brand**
 
 | Do | Don't |
 | --- | --- |
-| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (F8) |
-| Check the app icon at 24, 48 and 72dp, in colour and themed modes (F13) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
-| Show the mark and the name (THREEFOLD in Industrial) where the app speaks for itself, such as About (F16) | Ship a screen about the app that carries no brand |
-| Give every app a crisp icon in Mono (F12) | Show an app as a grey disc: it reads as disabled |
+| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (#184) |
+| Check the app icon at 24, 48 and 72dp, in colour and themed modes (#190) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
+| Show the mark and the name (THREEFOLD in Industrial) where the app speaks for itself, such as About (#193) | Ship a screen about the app that carries no brand |
+| Give every app a crisp icon in Mono (#189) | Show an app as a grey disc: it reads as disabled |
 
 **Layout, size and touch**
 
 | Do | Don't |
 | --- | --- |
-| Keep the layout still under a finger | Hide or resize content mid-gesture, or let focusing a field hide a favorite (F18) |
-| Hide a control that does nothing in the current state, such as the rail during search (F18) | Leave a control on screen that does nothing, unless a hint says why |
-| Keep empty placeholders small, a hairline line at most (F14) | Let an empty slot be the largest thing on the screen |
-| Design for any window size with window size classes (F15) | Pin a phone column to one edge on a tablet or unfolded screen, or assume portrait |
-| Let information wrap at 200% font scale, and scale icons with their labels (F20) | Truncate a date or a value at large font scale |
-| Give every action a 48dp target; show a disabled action only with a hint that says why (F21) | Ship small or faint targets |
+| Keep the layout still under a finger | Hide or resize content mid-gesture, or let focusing a field hide a favorite (#195) |
+| Hide a control that does nothing in the current state, such as the rail during search (#195) | Leave a control on screen that does nothing, unless a hint says why |
+| Keep empty placeholders small, a hairline line at most (#191) | Let an empty slot be the largest thing on the screen |
+| Design for any window size with window size classes (#192) | Pin a phone column to one edge on a tablet or unfolded screen, or assume portrait |
+| Let information wrap at 200% font scale, and scale icons with their labels (#197) | Truncate a date or a value at large font scale |
+| Give every action a 48dp target; show a disabled action only with a hint that says why (#198) | Ship small or faint targets |
 
 **Motion and Back**
 
 | Do | Don't |
 | --- | --- |
-| Use critically damped springs (no overshoot), and follow the predictive back gesture (F22) | Add bounces, parallax or decorative motion |
-| Close a sheet or menu with one Back (F5, F22) | Step an expanded sheet down to half height on Back |
+| Use critically damped springs (no overshoot), and follow the predictive back gesture (#199) | Add bounces, parallax or decorative motion |
+| Close a sheet or menu with one Back (#181, #199) | Step an expanded sheet down to half height on Back |
 
 **Widgets**
 
