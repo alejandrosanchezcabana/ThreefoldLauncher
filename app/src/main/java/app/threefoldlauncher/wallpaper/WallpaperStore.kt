@@ -115,16 +115,17 @@ class WallpaperStore(context: Context) {
         false
     }
 
-    suspend fun setDailyLockDrawn(drawn: DailyLock.Drawn) {
-        try {
-            dataStore.edit {
-                it[DAILY_LOCK_ID] = drawn.id
-                it[DAILY_LOCK_DATE] = drawn.date.toString()
-                it[DAILY_LOCK_NIGHT] = drawn.night
-            }
-        } catch (e: IOException) {
-            Log.w(TAG, "Couldn't save the lock-screen picture", e)
+    /** Returns whether it was saved. */
+    suspend fun setDailyLockDrawn(drawn: DailyLock.Drawn): Boolean = try {
+        dataStore.edit {
+            it[DAILY_LOCK_ID] = drawn.id
+            it[DAILY_LOCK_DATE] = drawn.date.toString()
+            it[DAILY_LOCK_NIGHT] = drawn.night
         }
+        true
+    } catch (e: IOException) {
+        Log.w(TAG, "Couldn't save the lock-screen picture", e)
+        false
     }
 
     /** Returns whether it was saved. */

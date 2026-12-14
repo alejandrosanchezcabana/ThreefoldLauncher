@@ -6,8 +6,8 @@ import java.time.ZonedDateTime
 /**
  * A daily design (Yōbi) as the lock-screen picture. A live wallpaper can't go on every phone's lock screen,
  * so the launcher draws the day as a still, sets it on the lock screen, and draws it again shortly after
- * midnight ([DailyLockReceiver]), when the theme flips, and whenever the launcher comes to the front on a
- * new day. Setting any other lock-screen picture turns it off.
+ * midnight ([DailyLockReceiver]) and whenever the launcher comes to the front on a new day or in the other
+ * theme. Setting any other lock-screen picture turns it off.
  */
 object DailyLock {
 

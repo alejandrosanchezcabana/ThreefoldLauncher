@@ -118,7 +118,7 @@ class WallpaperRepository(context: Context) {
             manager.getWallpaperId(WallpaperManager.FLAG_LOCK)
         } catch (e: SecurityException) {
             Log.w(TAG, "Can't read the lock wallpaper id", e)
-            return@withLock false
+            return@withLock firstDrawFailed(state)
         }
         val today = LocalDate.now()
         val night = isNight()
@@ -150,11 +150,28 @@ class WallpaperRepository(context: Context) {
                         bitmap.recycle()
                     }
                 }
-                if (id != 0) store.setDailyLockDrawn(DailyLock.Drawn(id, today, night))
+                if (id == 0) return@withLock firstDrawFailed(state)
+                // Unsaved, the old id would read as another picture taking the lock screen and turn it off;
+                // forgetting what's drawn makes the next run draw it again instead.
+                if (!store.setDailyLockDrawn(DailyLock.Drawn(id, today, night))) store.setDailyLock(state.design)
                 DailyLockReceiver.schedule(appContext)
-                id != 0
+                true
             }
         }
+    }
+
+    /**
+     * A failed run. If the picture was never set, the choice is undone, so it can't land on the lock screen
+     * later over a picture set elsewhere in the meantime; otherwise the next run tries again. Returns false.
+     */
+    private suspend fun firstDrawFailed(state: DailyLock.State): Boolean {
+        if (state.drawn == null) {
+            store.setDailyLock(null)
+            DailyLockReceiver.cancel(appContext)
+        } else {
+            DailyLockReceiver.schedule(appContext)
+        }
+        return false
     }
 
     /** Sets the picture at [uri], scaled to cover the screen and centre-cropped. Returns whether it worked. */

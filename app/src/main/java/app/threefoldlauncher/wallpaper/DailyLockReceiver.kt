@@ -15,8 +15,9 @@ import java.time.ZonedDateTime
 /**
  * Draws the next day on the lock screen ([DailyLock]) when its alarm goes off, shortly after midnight.
  * The alarm is inexact and allowed while the phone is idle, so it needs no special permission; Android
- * may deliver it up to an hour late, and the launcher catches up whenever it comes to the front. Alarms don't survive a restart, but the launcher sets it again when it
- * comes to the front, which it does right after the phone starts.
+ * may deliver it up to an hour late, and the launcher catches up whenever it comes to the front. Alarms
+ * don't survive a restart, but the launcher sets it again when it comes to the front, which it does right
+ * after the phone starts.
  */
 class DailyLockReceiver : BroadcastReceiver() {
 

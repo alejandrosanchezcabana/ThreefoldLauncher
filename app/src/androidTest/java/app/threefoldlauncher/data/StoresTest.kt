@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -166,7 +167,7 @@ class StoresTest {
         assertEquals(true, store.setDailyLock(DesignWallpaper.Yobi))
         assertEquals(DailyLock.State(DesignWallpaper.Yobi, null), WallpaperStore(context).dailyLock.first())
         val drawn = DailyLock.Drawn(id = 12, date = LocalDate.of(2026, 12, 14), night = true)
-        store.setDailyLockDrawn(drawn)
+        assertTrue(store.setDailyLockDrawn(drawn))
         assertEquals(DailyLock.State(DesignWallpaper.Yobi, drawn), WallpaperStore(context).dailyLock.first())
 
         // Choosing it again starts afresh; turning it off forgets the picture too.
