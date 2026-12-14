@@ -147,14 +147,14 @@ These are the rules every change to the UI is written and reviewed against (see 
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
 | Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (#177) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
-| Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA) | Let "wallpaper first" win over legibility |
+| Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA), wherever the launcher knows the picture (its own designs, a still it measured). On a wallpaper it can't see, text follows the wallpaper's hint and only the header gets a plate | Let "wallpaper first" win over legibility |
 | Keep a still design's accents out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (#178) | Draw text or labels in a wallpaper, or accents or bold strokes where favorites, the list or search sit |
 
 **Colour and red**
 
 | Do | Don't |
 | --- | --- |
-| Use red for live, selected or actionable, one per control and one red button per sheet or dialog (#179) | Use red for decoration or emphasis, or for Back, Cancel, secondary actions or a Delete that hasn't asked yet |
+| Use red for live, selected or actionable, one per control and one red button per sheet or dialog (#179) | Use red for decoration or emphasis, or for Back, Cancel, secondary actions, a Delete that hasn't asked yet, or error messages (`error` is for destructive confirmations) |
 | Set every Material role in `brandColorScheme` (#180) | Turn on dynamic colour, or leave any role (`secondaryContainer`, `surfaceContainer*`, `outline`, `tertiary`…) at a Material default |
 | Fill selected chips with ink | Fill a chip, switch track or whole control with red |
 
@@ -184,7 +184,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 
 | Do | Don't |
 | --- | --- |
-| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (#184) |
+| Use hairlines and ticks; in the Industrial look, 2dp corners everywhere but widgets (20dp), app icons (the system's mask), dots and the icon mark | Use shadows, glows or gradients, or rounder corners in the Industrial look (thumbnails included) (#184) |
 | Check the app icon at 24, 48 and 72dp, in colour and themed modes (#190) | Let the mark sit small in the disc, or the red dot shrink until it vanishes at launcher size |
 | Show the mark and the name (THREEFOLD in Industrial) where the app speaks for itself, such as About (#193) | Ship a screen about the app that carries no brand |
 | Give every app a crisp icon in Mono (#189) | Show an app as a grey disc: it reads as disabled |
