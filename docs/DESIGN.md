@@ -130,7 +130,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 - Copy is short, plain and specific. Labels are verbs: "Add beside", "Make wide", "Widget settings".
 - Write sentence case in `strings.xml`. Capitalisation is the look's job.
-- **What gets cased:** labels, controls (chips, buttons, menu items) and single-line values go through `cased()`. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them. Prose of two lines or more (notes, explanations, News headlines) stays in sentence case, which reads faster.
+- **What gets cased:** it goes by the kind of text, not its length. Titles, labels, controls (chips, buttons, menu items), values and short status lines ("No widgets match", "Widget unavailable") go through `cased()`. Prose stays in sentence case, which reads faster: notes, explanations, error messages, tips and News headlines, even when one fits on a line. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them.
 - Avoid "please", exclamation marks, "successfully" and filler. Errors say what happened: "Can't open Calendar".
 
 ## Do and don't
@@ -147,7 +147,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 | --- | --- |
 | Let the wallpaper show through | Add panels or scrims behind content (News's blur, the search pill in some looks and the header plate on unknown wallpapers are the exceptions) |
 | Choose ink for the stretch of wallpaper each piece of text sits on, where the launcher knows the picture, in portrait (landscape shows another crop, so it keeps the screen-wide choice) (#177) | Trust one light or dark choice for a whole wallpaper: photos and gradients are often light in one place and dark in another |
-| Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA), wherever the launcher knows the picture (its own designs, a still it measured). On a wallpaper it can't see, text follows the wallpaper's hint and only the header gets a plate | Let "wallpaper first" win over legibility |
+| Keep text at 4.5:1 or better, and the clock and control edges at 3:1 (WCAG 2.2 AA), on the launcher's own designs. On a still it measured, text takes the ink with the better worst-case contrast, in portrait only, which a busy photo can still defeat. On a wallpaper it can't see, text follows the wallpaper's hint and only the header gets a plate | Let "wallpaper first" win over legibility |
 | Keep a still design's accents out of the content zones, and fade line art inside them; bold designs keep theirs on the stage (#178) | Draw text or labels in a wallpaper, or accents or bold strokes where favorites, the list or search sit |
 
 **Colour and red**
@@ -173,10 +173,10 @@ These are the rules every change to the UI is written and reviewed against (see 
 
 | Do | Don't |
 | --- | --- |
-| Route every label, chip, control and single-line value through `cased()` (#183) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
+| Route every title, label, chip, control, value and short status line through `cased()` (#183) | Leave a label in sentence case under the Industrial look, or uppercase prose or a literal value such as a URL |
 | Use dot matrix for digits | Use a "digital" font to imitate it |
 | In the Industrial look, keep monospace for labels, figures, sources and times (#184) | Set long reading (headlines, notes) in monospace |
-| Left-align text, including empty states and hints; the Centered clock style is the one exception (#191, #195) | Centre paragraphs, or set them in capitals |
+| Left-align blocks of text: paragraphs, empty states, hints and tips. A button or tile label, a rail letter and the Centered clock style may be centred (#191, #195) | Centre paragraphs, or set them in capitals |
 | Label a control with a verb or a question that says what it does (#194) | Show a control as a plain label, or a checkbox whose name only makes sense if you know the model |
 | Keep the top of the screen for reading (#200) | Put a settings prompt ("Show weather") in the clock header for good |
 

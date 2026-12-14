@@ -108,7 +108,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   | Agent rules | [AGENTS.md](../AGENTS.md) |
   | Contributor setup or requirements | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
-  Docs describe how things work now, not plans; keep plans in issues. The one exception is [SCENES.md § Later](SCENES.md#later), a short list of rule ideas.
+  Docs describe how things work now, not plans; keep plans in issues. There are two exceptions: [SCENES.md § Later](SCENES.md#later), a short list of rule ideas, and [DESIGN.md § Known gaps](DESIGN.md#known-gaps), the rules of Do and don't the app doesn't meet yet, each with its open issue.
 - **Commits:** small and descriptive (what changed and why), ending with `Part of #N` or `Closes #N` when there's an issue.
 - **Maintainer: no AI attribution, ever.** No `Co-Authored-By: Claude` and no "Generated with Claude", in commits, PR bodies or anywhere else.
 - **Push and open the PR** as soon as the change and its docs are done and, unless only docs changed, the build, unit tests and lint pass (§ 2), without waiting for the emulator run or the phone check:
