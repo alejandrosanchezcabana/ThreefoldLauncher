@@ -1,6 +1,7 @@
 package app.threefoldlauncher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -45,7 +46,8 @@ import app.threefoldlauncher.style.cased
  * The one text field, drawn in the current look's search style (DESIGN.md § Shape and line): a
  * tinted pill, an underline, or an underline with end ticks. An optional [label] sits above it as
  * a small caption, [hint] shows inside while it's empty, and [error] is a line of prose below it,
- * in ink. The line turns red only while the field has focus, when [accentOnFocus] is set.
+ * in ink. The line (or the pill's outline, when [outlinePill]) turns red only while the field has
+ * focus, when [accentOnFocus] is set.
  *
  * The IME action submits through [onSubmit]; [trailing] (an Add, say) sits at the end of the field.
  */
@@ -62,6 +64,7 @@ fun LookTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     pillColor: Color = LocalContentColor.current.copy(alpha = PILL_ALPHA),
     accentOnFocus: Boolean = true,
+    outlinePill: Boolean = true,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val color = LocalContentColor.current
@@ -89,7 +92,10 @@ fun LookTextField(
                 .fillMaxWidth()
                 .let {
                     when (look.search) {
-                        SearchStyle.Pill -> it.background(pillColor, RoundedCornerShape(24.dp))
+                        SearchStyle.Pill -> it.background(pillColor, PILL_SHAPE).let { pill ->
+                            // A tint alone is too faint an edge on a sheet: outline it like the line styles.
+                            if (outlinePill) pill.border(1.dp, lineColor, PILL_SHAPE) else pill
+                        }
                         SearchStyle.Line, SearchStyle.Ticks -> it.drawBehind {
                             val stroke = 1.dp.toPx()
                             val y = size.height - stroke
@@ -143,6 +149,7 @@ fun LookTextField(
 }
 
 private val TEXT_SIZE = 18.sp
+private val PILL_SHAPE = RoundedCornerShape(24.dp)
 private val TEXT_INSET = 20.dp
 private const val LINE_ALPHA = 0.5f
 private const val HINT_ALPHA = 0.6f

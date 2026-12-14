@@ -46,8 +46,8 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
   | Role | Looks | Examples |
   | --- | --- | --- |
-  | Primary | `TextButton`, `primary` (red) | Add or Save in a dialog, Add in a text-entry row, Set as default home |
-  | Quiet | `QuietButton`, ink at 85% | Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
+  | Primary | `TextButton`, `primary` (red) | Add or Save in a dialog, Set as default home |
+  | Quiet | `QuietButton`, ink at 85% | Add or Save at a text field's end (the focused line is that control's red mark), Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
   | Destructive | `DestructiveButton`, `error` (red), only in the confirmation dialog | Delete when confirming a scene's deletion, Replace when confirming a settings import |
 
   A Delete always asks first, and only the confirming button is red. Selected chips are filled with the ink colour, with their text in the surface colour (`inverseSurface` and `inverseOnSurface`), not red.
@@ -77,7 +77,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches most phone makers' widgets.
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). In Industrial, the search field is an underline with end ticks, not a filled pill.
-- **Text fields:** one component, `LookTextField` (`ui/`), drawn in the look's search style: the search field and every field in a sheet or dialog (New scene, a scene's name, New tag, Add place's name, Feed URL, widget search) look alike. A label sits above as a small cased caption at 60%; a hint shows inside while empty. The line is ink at 50% and turns red while the field has focus, except the home screen's search field, which stays ink since it takes focus each time the launcher opens. In a sheet the pill is the content colour at 8%; on the wallpaper it's the wallpaper tint (principle 1). In a field with its own Add or Save, the keyboard's action submits, and the button shows at the field's end only once there's something to submit; a field in a dialog (Add place's name) leaves submitting to the dialog's buttons. An error is a line of prose under the field, in ink.
+- **Text fields:** one component, `LookTextField` (`ui/`), drawn in the look's search style: the search field and every field in a sheet or dialog (New scene, a scene's name, New tag, Add place's name, Feed URL, widget search) look alike. A label sits above as a small cased caption at 60%; a hint shows inside while empty. The line is ink at 50% and turns red while the field has focus. In a sheet or dialog the pill is the content colour at 8% with a 1dp outline that does the same, so its edge keeps 3:1. The home screen's search field is the exception: its pill is the wallpaper tint with no outline (principle 1), and its line stays ink, since it takes focus each time the launcher opens. In a field with its own Add or Save, the keyboard's action submits, and the button shows at the field's end only once there's something to submit; a field in a dialog (Add place's name) leaves submitting to the dialog's buttons. An error is a line of prose under the field, in ink.
 - **Dots:** the accent dot is 7dp, stack position dots are 5dp, and notification dots are 6dp, after the app's label.
 
 ## Wallpapers

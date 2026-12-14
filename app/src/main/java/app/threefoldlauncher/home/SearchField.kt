@@ -18,8 +18,9 @@ import app.threefoldlauncher.ui.theme.LocalLightWallpaper
 
 /**
  * Search input in the current look's style: a pill, an underline, or an underline with end ticks.
- * [onWallpaper] for the home screen's field: its pill tints against the wallpaper, and its line
- * stays ink when focused, since the field takes focus each time the launcher opens.
+ * [onWallpaper] for the home screen's field: its pill is a tint against the wallpaper, with no
+ * outline, and its line stays ink when focused, since the field takes focus each time the launcher
+ * opens.
  */
 @Composable
 fun SearchField(
@@ -42,6 +43,7 @@ fun SearchField(
         imeAction = imeAction,
         pillColor = pill,
         accentOnFocus = !onWallpaper,
+        outlinePill = !onWallpaper,
         modifier = modifier.padding(horizontal = 16.dp).testTag(TestTags.SEARCH_FIELD),
     )
 }
