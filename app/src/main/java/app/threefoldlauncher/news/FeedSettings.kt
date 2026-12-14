@@ -13,19 +13,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,13 +34,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.LookTextField
+import app.threefoldlauncher.ui.QuietButton
 
 /**
  * Bottom sheet with the feeds: those switched on first (tap one to move or remove it), then the
@@ -186,43 +185,33 @@ private fun FeedItemRow(
 
 @Composable
 private fun AddFeedField(onAdd: (String) -> Boolean) {
-    var text by rememberSaveable { mutableStateOf("") }
-    var invalid by rememberSaveable { mutableStateOf(false) }
-    val spacing = LocalLook.current.letterSpacing
+    val state = rememberTextFieldState()
+    // The address that was turned down: the error shows until the text changes.
+    var rejected by rememberSaveable { mutableStateOf<String?>(null) }
+    val text = state.text.toString()
     val submit = {
-        if (onAdd(text)) {
-            text = ""
-            invalid = false
-        } else {
-            invalid = true
-        }
-    }
-    Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                invalid = false
-            },
-            singleLine = true,
-            isError = invalid,
-            label = { Text(cased(stringResource(R.string.news_feed_url)), letterSpacing = spacing) },
-            supportingText = if (invalid) {
-                { Text(stringResource(R.string.news_feed_invalid)) }
+        if (text.isNotBlank()) {
+            if (onAdd(text)) {
+                state.clearText()
+                rejected = null
             } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = submit, enabled = text.isNotBlank()) {
-            Text(cased(stringResource(R.string.news_feed_add)), letterSpacing = spacing)
+                rejected = text
+            }
         }
     }
+    LookTextField(
+        state = state,
+        onSubmit = submit,
+        label = stringResource(R.string.news_feed_url),
+        error = if (rejected != null && rejected == text) stringResource(R.string.news_feed_invalid) else null,
+        keyboardType = KeyboardType.Uri,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        trailing = if (text.isNotBlank()) {
+            { QuietButton(onClick = submit) { Text(cased(stringResource(R.string.news_feed_add)), letterSpacing = LocalLook.current.letterSpacing) } }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable

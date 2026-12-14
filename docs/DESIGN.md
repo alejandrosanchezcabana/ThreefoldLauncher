@@ -46,8 +46,8 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
   | Role | Looks | Examples |
   | --- | --- | --- |
-  | Primary | `TextButton`, `primary` (red) | Add or Save in a dialog, Add in a text-entry row, Set as default home |
-  | Quiet | `QuietButton`, ink at 85% | Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
+  | Primary | `TextButton`, `primary` (red) | Add or Save in a dialog, Set as default home |
+  | Quiet | `QuietButton`, ink at 85% | Add or Save at a text field's end (the focused line is that control's red mark), Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
   | Destructive | `DestructiveButton`, `error` (red), only in the confirmation dialog | Delete when confirming a scene's deletion, Replace when confirming a settings import |
 
   A Delete always asks first, and only the confirming button is red. Selected chips are filled with the ink colour, with their text in the surface colour (`inverseSurface` and `inverseOnSurface`), not red.
@@ -77,6 +77,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches most phone makers' widgets.
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). In Industrial, the search field is an underline with end ticks, not a filled pill.
+- **Text fields:** one component, `LookTextField` (`ui/`), drawn in the look's search style: the search field and every field in a sheet or dialog (New scene, a scene's name, New tag, Add place's name, Feed URL, widget search) look alike. A label sits above as a small cased caption at 60%; a hint shows inside while empty. The line is ink at 50% and turns red while the field has focus. In a sheet or dialog the pill is the content colour at 8% with a 1dp outline that does the same, so its edge keeps 3:1. The home screen's search field is the exception: its pill is the wallpaper tint with no outline (principle 1), and its line stays ink, since it takes focus each time the launcher opens. In a field with its own Add or Save, the keyboard's action submits, and the button shows at the field's end only once there's something to submit; a field in a dialog (Add place's name) leaves submitting to the dialog's buttons. An error is a line of prose under the field, in ink.
 - **Dots:** the accent dot is 7dp, stack position dots are 5dp, and notification dots are 6dp, after the app's label.
 
 ## Wallpapers
@@ -137,7 +138,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 These are the rules every change to the UI is written and reviewed against (see [WORKFLOW.md](WORKFLOW.md)). Many come from the December 2026 design review (#201); each such rule cites the issue for its finding. Where the app doesn't meet a rule yet, the rule is listed under [Known gaps](#known-gaps).
 
-- **No new breaks.** A change never adds a new break of a rule, not even one listed as a gap elsewhere. Copying an existing gap (another `OutlinedTextField`, another stock `Switch`) is a new break.
+- **No new breaks.** A change never adds a new break of a rule, not even one listed as a gap elsewhere. Copying an existing gap (another stock `Switch`, say) is a new break.
 - **Gaps close, they don't grow.** A change that fixes a gap removes its line. A new line is added only for a break found in code that's already on `main`, with an issue.
 - **Bending a rule** means editing the rule here, with the reason, in the same PR, so the next change follows the new rule rather than the old one.
 
@@ -218,7 +219,6 @@ These are the rules every change to the UI is written and reviewed against (see 
 Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
 
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
-- New scene, a scene's name, New tag, Add place's name and Feed URL use `OutlinedTextField` (#182).
 - Weekday chips and the Classic, Centered and Compact clocks' date and weather, and the sheets' status notes (No times, No places, Finding your location, Settings exported or imported, all through `Note`), escape `cased()` (#183).
 - News headlines and notes (scene notes, About's notes) are monospace, News thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
@@ -233,9 +233,9 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
 - News's empty hint is centred two-line prose in capitals (#219).
-- Inline error messages (Add place's location errors, a feed that failed to load, and the Feed URL field's invalid-URL error, which stays red when unfocused) are red (#220).
+- Inline error messages (Add place's location errors and a feed that failed to load) are red (#220).
 - A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
 - At 200% font scale the date truncates and icons don't scale (#197).
-- Some actions (a scene's ⋯, the › rows, Add) are under 48dp or faint (#198).
+- Some actions (a scene's ⋯, the › rows) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
 - "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).
