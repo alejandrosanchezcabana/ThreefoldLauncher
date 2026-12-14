@@ -202,6 +202,8 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshWeather()
         // Notification access may have just been granted or revoked in Settings.
         viewModel.refreshDotsAllowed()
+        // A new day or theme since the lock picture was drawn, or a restart that lost its alarm.
+        viewModel.refreshDailyLock()
     }
 
     /** Home pressed while the launcher is already open: go back to favorites. */

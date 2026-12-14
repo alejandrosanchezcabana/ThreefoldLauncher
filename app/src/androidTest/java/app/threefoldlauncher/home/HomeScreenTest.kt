@@ -469,7 +469,16 @@ class HomeScreenTest {
         waitGone(followTheme)
 
         // ...but a bold one needs the live wallpaper to know where the favorites end.
+        val dailyLock = item(string(R.string.wallpaper_daily_lock))
         openMenu(DesignWallpaper.Signal, followTheme)
+        waitForCount(homeScreen, "is absent", MENU_WAIT_MS) { it == 0 }
+        waitForCount(dailyLock, "is absent", MENU_WAIT_MS) { it == 0 }
+        back()
+        waitGone(followTheme)
+
+        // A daily one can also go on the lock screen, redrawn each day.
+        openMenu(DesignWallpaper.Yobi, followTheme)
+        waitFor(dailyLock)
         waitForCount(homeScreen, "is absent", MENU_WAIT_MS) { it == 0 }
     }
 

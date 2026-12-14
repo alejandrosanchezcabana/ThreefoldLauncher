@@ -455,6 +455,7 @@ fun HomeScreen(
                             screenAspect = viewModel.wallpaperAspect,
                             onDesign = viewModel::setWallpaper,
                             onFollowTheme = viewModel::followTheme,
+                            onDailyLock = viewModel::dailyLock,
                             onPhoto = viewModel::setWallpaper,
                             onMore = viewModel::openWallpaperPicker,
                         )

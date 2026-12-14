@@ -20,9 +20,13 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import app.threefoldlauncher.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.LocalDate
 import kotlin.math.max
 import kotlin.math.min
 
@@ -89,6 +93,70 @@ class WallpaperRepository(context: Context) {
         }
     }
 
+    /**
+     * Keeps [design], a daily one, on the lock screen as a still picture of the day ([DailyLock]):
+     * draws it now and sets the alarm for midnight. Returns whether it worked.
+     */
+    suspend fun dailyLock(design: DesignWallpaper): Boolean {
+        val done = store.setDailyLock(design) && refreshDailyLock()
+        toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
+        return done
+    }
+
+    /**
+     * Brings the daily lock picture up to date, if it's on: draws the day again when the date or the theme
+     * has changed, turns it off when another picture has taken the lock screen, and sets the next alarm.
+     * Cheap when there's nothing to do. Returns false only when drawing or setting the picture failed.
+     */
+    suspend fun refreshDailyLock(): Boolean = dailyLockMutex.withLock {
+        val state = store.dailyLock.first()
+        if (state == null) {
+            DailyLockReceiver.cancel(appContext)
+            return@withLock true
+        }
+        val lockId = try {
+            manager.getWallpaperId(WallpaperManager.FLAG_LOCK)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Can't read the lock wallpaper id", e)
+            return@withLock false
+        }
+        val today = LocalDate.now()
+        val night = isNight()
+        when (DailyLock.next(state, lockId, today, night)) {
+            DailyLock.Action.Stop -> {
+                store.setDailyLock(null)
+                DailyLockReceiver.cancel(appContext)
+                true
+            }
+            DailyLock.Action.Keep -> {
+                DailyLockReceiver.schedule(appContext)
+                true
+            }
+            DailyLock.Action.Draw -> {
+                val bitmap = withContext(Dispatchers.Default) {
+                    val (width, height) = screenSize()
+                    renderLock(state.design, width, height, night, today)
+                }
+                val id = withContext(Dispatchers.IO) {
+                    try {
+                        manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+                    } catch (e: IOException) {
+                        Log.w(TAG, "Couldn't set the lock wallpaper", e)
+                        0
+                    } catch (e: SecurityException) {
+                        Log.w(TAG, "Not allowed to set the lock wallpaper", e)
+                        0
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+                if (id != 0) store.setDailyLockDrawn(DailyLock.Drawn(id, today, night))
+                DailyLockReceiver.schedule(appContext)
+                id != 0
+            }
+        }
+    }
+
     /** Sets the picture at [uri], scaled to cover the screen and centre-cropped. Returns whether it worked. */
     suspend fun apply(uri: Uri, target: WallpaperTarget): Boolean {
         val bitmap = withContext(Dispatchers.IO) {
@@ -142,6 +210,11 @@ class WallpaperRepository(context: Context) {
      */
     private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
+        // A picture chosen for the lock screen replaces the daily one there.
+        if (target.flags and WallpaperManager.FLAG_LOCK != 0 && store.dailyLock.first() != null) {
+            store.setDailyLock(null)
+            DailyLockReceiver.cancel(appContext)
+        }
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
         if (home) WallpaperBands.measuring.update { it + 1 }
         val done = try {
@@ -187,6 +260,16 @@ class WallpaperRepository(context: Context) {
         Toast.makeText(appContext, text, Toast.LENGTH_SHORT).show()
     }
 
+    /** [design] for the lock screen on [date], drawn in the middle band ([FreeBand.lock]) at full resolution. */
+    private fun renderLock(design: DesignWallpaper, width: Int, height: Int, night: Boolean, date: LocalDate): Bitmap {
+        val bitmap = createBitmap(width, height)
+        val rtl = appContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val w = width.toFloat()
+        val h = height.toFloat()
+        design.draw(Canvas(bitmap), w, h, night, density(), Day.of(appContext, date, rtl), FreeBand.lock(w, h))
+        return bitmap
+    }
+
     private fun render(design: DesignWallpaper, width: Int, height: Int, night: Boolean, dp: Float): Bitmap {
         val bitmap = createBitmap(width, height)
         val rtl = appContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -223,6 +306,9 @@ class WallpaperRepository(context: Context) {
 
     private companion object {
         const val TAG = "WallpaperRepository"
+
+        /** The launcher and the midnight alarm can refresh at once; one draws, the other then keeps it. */
+        val dailyLockMutex = Mutex()
 
         /** Width of the copy a wallpaper's bands are measured on: plenty for 32 bands, and fast. */
         const val BANDS_WIDTH = 108

@@ -57,6 +57,8 @@ class WallpaperActions(
     val screenAspect: Float,
     val onDesign: (DesignWallpaper, WallpaperTarget) -> Unit,
     val onFollowTheme: (DesignWallpaper) -> Unit,
+    /** Keeps a daily design on the lock screen as a still picture redrawn each day. */
+    val onDailyLock: (DesignWallpaper) -> Unit,
     val onPhoto: (Uri, WallpaperTarget) -> Unit,
     val onMore: () -> Unit,
 )
@@ -66,7 +68,7 @@ class WallpaperActions(
  * Tapping a tile asks where it goes (home, lock or both). A design can also follow the theme
  * on the home screen, switching between its dark and light versions. The bold designs come
  * after a hairline, and follow the theme only: they need the live wallpaper to know where the
- * favorites end.
+ * favorites end. A daily one (Yōbi) can also go on the lock screen, redrawn each day.
  */
 @Composable
 fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
@@ -112,6 +114,7 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
                 aspect = actions.screenAspect,
                 onTarget = null,
                 onFollowTheme = { actions.onFollowTheme(design) },
+                onDailyLock = if (design.daily) ({ actions.onDailyLock(design) }) else null,
             ) {
                 DesignThumbnail(design, actions)
             }
@@ -123,8 +126,8 @@ fun WallpaperRow(actions: WallpaperActions, modifier: Modifier = Modifier) {
 }
 
 /**
- * A tile whose tap opens a menu: "follow theme" when [onFollowTheme] is given, then home / lock / both
- * when [onTarget] is.
+ * A tile whose tap opens a menu: "follow theme" when [onFollowTheme] is given, "lock screen, changes daily"
+ * when [onDailyLock] is, then home / lock / both when [onTarget] is.
  */
 @Composable
 private fun TargetTile(
@@ -132,6 +135,7 @@ private fun TargetTile(
     aspect: Float,
     onTarget: ((WallpaperTarget) -> Unit)?,
     onFollowTheme: (() -> Unit)? = null,
+    onDailyLock: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -146,6 +150,17 @@ private fun TargetTile(
                     onClick = {
                         menuOpen = false
                         onFollowTheme()
+                    },
+                )
+            }
+            if (onDailyLock != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(cased(stringResource(R.string.wallpaper_daily_lock)), letterSpacing = LocalLook.current.letterSpacing)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onDailyLock()
                     },
                 )
             }

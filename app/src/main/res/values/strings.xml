@@ -53,6 +53,7 @@
     <string name="wallpaper_system">System</string>
     <string name="wallpaper_system_picker">System wallpapers</string>
     <string name="wallpaper_follow_theme">Follow theme (home screen)</string>
+    <string name="wallpaper_daily_lock">Lock screen, changes daily</string>
     <string name="wallpaper_theme_service">Threefold designs</string>
     <string name="wallpaper_theme_service_description">A Threefold design in its dark version in dark mode and its light version in light mode. Choose the design in Threefold\'s style sheet.</string>
     <string name="wallpaper_target_home">Home screen</string>
