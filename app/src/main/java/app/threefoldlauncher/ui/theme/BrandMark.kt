@@ -2,23 +2,25 @@ package app.threefoldlauncher.ui.theme
 
 /**
  * The three-panel mark's geometry (docs/DESIGN.md § Name and mark), in dp of the app icon's 108dp
- * canvas. The icon's vector drawables and docs/icon.svg are written from it (`BrandMarkTest` checks
- * they match), and the Signal wallpaper draws it at poster size with [layout].
+ * canvas: the original mark's shape (8dp panels, 5dp gaps, 20dp and 30dp tall, 3dp corners, a 2dp
+ * dot 4dp below) scaled by 1.25 (#190, #235). The icon's vector drawables and docs/icon.svg are
+ * written from it (`BrandMarkTest` checks they match), and the Signal wallpaper draws it at poster
+ * size with [layout].
  */
 object BrandMark {
     const val PANEL_WIDTH = 10f
-    const val CENTRE_HEIGHT = 35f
-    const val SIDE_HEIGHT = 23f
-    const val PANEL_GAP = 6f
-    const val CORNER = 1.5f
-    const val DOT_RADIUS = 3f
+    const val CENTRE_HEIGHT = 37.5f
+    const val SIDE_HEIGHT = 25f
+    const val PANEL_GAP = 6.25f
+    const val CORNER = 3.75f
+    const val DOT_RADIUS = 2.5f
     const val DOT_GAP = 5f
     const val SIDE_ALPHA = .55f
 
-    /** Panels side to side: 42dp. */
+    /** Panels side to side: 42.5dp. */
     const val WIDTH = 3 * PANEL_WIDTH + 2 * PANEL_GAP
 
-    /** The centre panel's top to the dot's bottom: 46dp. */
+    /** The centre panel's top to the dot's bottom: 47.5dp. */
     const val HEIGHT = CENTRE_HEIGHT + DOT_GAP + 2 * DOT_RADIUS
 
     data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float)

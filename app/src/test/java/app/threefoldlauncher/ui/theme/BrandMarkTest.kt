@@ -24,10 +24,18 @@ class BrandMarkTest {
         for (shape in listOf(sides, centre + dot)) assertTrue("monochrome doesn't draw $shape", shape in mono)
     }
 
+    /** #235: the icon grew by scaling the original mark as a whole, so its shape didn't change. */
+    @Test
+    fun markIsTheOriginalShapeScaled() {
+        val original = listOf(8f, 30f, 20f, 5f, 3f, 2f, 4f)
+        val now = with(BrandMark) { listOf(PANEL_WIDTH, CENTRE_HEIGHT, SIDE_HEIGHT, PANEL_GAP, CORNER, DOT_RADIUS, DOT_GAP) }
+        for ((was, isNow) in original.zip(now)) assertEquals(1.25f, isNow / was, 1e-6f)
+    }
+
     @Test
     fun markFitsTheSafeZone() {
-        assertEquals(42f, BrandMark.WIDTH)
-        assertEquals(46f, BrandMark.HEIGHT)
+        assertEquals(42.5f, BrandMark.WIDTH)
+        assertEquals(47.5f, BrandMark.HEIGHT)
         // Every corner of every panel, and the dot's bottom, inside the 66dp safe-zone circle.
         val boxes = mark.sides + mark.centre
         val points = boxes.flatMap { listOf(it.left to it.top, it.right to it.top, it.left to it.bottom, it.right to it.bottom) } +
