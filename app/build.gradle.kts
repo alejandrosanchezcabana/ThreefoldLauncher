@@ -30,6 +30,40 @@ check(uploadKey.isEmpty() || uploadKey.size == uploadKeyProps.size) {
         uploadKeyProps.filterValues { it == null }.keys.joinToString() + "."
 }
 
+// Release version from the release tag on HEAD: vMAJOR.MINOR.PATCH, MAJOR up to 209999, MINOR and PATCH below 100,
+// not v0.0.0.
+// The version code is MAJOR·10000 + MINOR·100 + PATCH, so v0.1.0 is 100 and v1.2.3 is 10203, and each
+// release tag must be higher than the last. Builds of an untagged commit, and every debug build, are
+// version "dev" with code 1, so the debug build on a phone never counts as a downgrade.
+// Every v<digit>… tag on HEAD, of which exactly one must be a release tag; out-of-range ones (v0.0.0, v1.100.0, v210000.0.0)
+// and others (v1.2.3-rc1) don't count.
+val headTags = git("tag", "--points-at", "HEAD", "--list", "v[0-9]*").get().lines().filter(String::isNotBlank)
+val releaseVersions: Map<String, Pair<Int, String>> = headTags.mapNotNull { tag ->
+    Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(tag)
+        ?.destructured?.toList()?.map { it.toIntOrNull() ?: Int.MAX_VALUE }
+        // MAJOR up to 209999 keeps the code under Play's limit of 2100000000.
+        // v0.0.0 would be code 0, which Android doesn't allow.
+        ?.takeIf { (major, minor, patch) -> major <= 209_999 && minor < 100 && patch < 100 && major + minor + patch > 0 }
+        ?.let { (major, minor, patch) -> tag to ((major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch") }
+}.toMap()
+val releaseVersion: Pair<Int, String>? = releaseVersions.values.singleOrNull()
+// Untracked files count too: Gradle builds a new source file whether or not it's committed.
+// Ignored files (build output, local.properties) don't show here. Read only when checkSignedRelease
+// runs: read at configuration, every edit would invalidate the configuration cache.
+val treeStatus = git("status", "--porcelain")
+
+// A bundle signed with the upload key goes to Play, so it must come from a clean, tagged commit:
+// otherwise two uploads could share a version code, or a bundle could hold changes no commit has.
+// Checked only when a release bundle is built, so debug builds and a signed release APK (for the
+// pre-upload check on an emulator) work on any commit.
+val signedReleaseProblem: String? = when {
+    uploadKey.isEmpty() -> null
+    releaseVersions.size > 1 -> "HEAD has more than one release tag (${releaseVersions.keys.joinToString()})"
+    releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH, MAJOR up to 209999, MINOR and PATCH below 100, not v0.0.0)" +
+        (if (headTags.isEmpty()) "" else "; ${headTags.joinToString()} isn't one")
+    else -> null
+}
+
 android {
     namespace = "app.threefoldlauncher"
     // 37.2: Compose 1.13 and Coil 3.7 need Android 17 QPR APIs (37.1+) at compile time.
@@ -41,8 +75,10 @@ android {
         applicationId = "app.threefoldlauncher"
         minSdk = 35
         targetSdk = 37
+        // Debug builds and untagged release builds; a tagged release build gets its version from the
+        // tag (see androidComponents below).
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "dev"
 
         // Shown on the About screen, to tell which build is installed after a sideload.
         buildConfigField("String", "GIT_COMMIT", "\"${gitCommit.get()}\"")
@@ -97,6 +133,37 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val version = releaseVersion ?: return@onVariants
+        variant.outputs.forEach { output ->
+            output.versionCode.set(version.first)
+            output.versionName.set(version.second)
+        }
+    }
+}
+
+// The release bundle, the one thing uploaded to Play, can't be signed or finished before this passes.
+val checkSignedRelease = tasks.register("checkSignedRelease") {
+    // Local copies: the action must not capture the build script (configuration cache).
+    val tagProblem = signedReleaseProblem
+    val signed = uploadKey.isNotEmpty()
+    val status = treeStatus
+    doLast {
+        val problem = tagProblem
+            ?: "the working tree has uncommitted changes or untracked files".takeIf { signed && status.get().isNotEmpty() }
+        if (problem != null) {
+            throw GradleException(
+                "A release bundle signed with the upload key must come from a clean, tagged commit: $problem. " +
+                    "See docs/WORKFLOW.md § Release.",
+            )
+        }
+    }
+}
+tasks.named { it == "signReleaseBundle" || it == "bundleRelease" }.configureEach {
+    dependsOn(checkSignedRelease)
 }
 
 kotlin {
