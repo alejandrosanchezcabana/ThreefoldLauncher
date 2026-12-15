@@ -24,12 +24,12 @@ How changes get made in this repo, end to end: issue → change and its docs →
 
 Every step here is required. The only exception: a docs-only change, one that touches only files CI ignores (Markdown, `docs/`, `LICENSE`, issue templates; see the CI bullet in § 4), skips the build, unit tests, lint, instrumented tests and the phone check. It still follows the order below: open the PR once the docs are done, and merge only after a clean § 5 review.
 
-**Order.** The emulator suite is the slow step, and CI runs it too, so start CI as early as possible:
+**Order.** The emulator suite is the slow step, and CI runs all of it on every PR that touches the app or the build, so start CI as early as possible and let it run the suite:
 
 1. Make the change and update the docs it affects (§ 4). If it touches the UI, check it against [DESIGN.md § Do and don't](DESIGN.md#do-and-dont) as you go, before review does. Build, unit tests and lint locally.
 2. Once they pass, commit, push and open the PR (§ 4), with the checks still running left unticked. CI's emulator job starts now if the change touches the app or the build.
-3. Run the instrumented suite locally and check on the phone (§ 3) while CI runs.
-4. Tick each check in the PR body as it passes. The PR is ready to merge when the local run is green, every CI job that runs is green, the phone check is done (where a phone is available), and the § 5 review says "No findings."
+3. While CI runs, check on the phone (§ 3). Locally, run only the instrumented tests you're writing or that cover what you changed, not the whole suite.
+4. Tick each check in the PR body as it passes. The PR is ready to merge when every CI job that runs is green, the emulator job included, the phone check is done (where a phone is available), and the § 5 review says "No findings."
 
 The build uses Android Studio's bundled JDK 21, which isn't on the PATH by default:
 
@@ -42,14 +42,14 @@ export JAVA_HOME="$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Ho
 - One lint warning is known and intended: `kotlinx-coroutines-test` is pinned to 1.10.2 to match the resolved `kotlinx-coroutines-core`.
 - Fix any other warning. Lint flags Compose pitfalls such as `NonObservableLocale`, `LocalContextResourcesRead` and `ModifierParameter`.
 - The APK is at `app/build/outputs/apk/debug/app-debug.apk`.
-- **Instrumented tests, required:** run the whole suite on an emulator for every change that touches the app or the build, pure logic included (outside the sandbox in Claude Code):
+- **Instrumented tests, required:** CI's emulator job runs the whole suite on every PR that touches the app or the build, pure logic included, and it must pass before merging. Every test must pass, and none may be skipped or ignored to get there. Locally, run only the tests you're writing or that cover your change, one class at a time (outside the sandbox in Claude Code):
   ```bash
-  scripts/emulator.sh test
+  scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=app.threefoldlauncher.home.HomeScreenTest
   ```
-  Every test must pass, and none may be skipped or ignored to get there. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They don't replace the phone check, and run locally even though CI runs them too.
+  `scripts/emulator.sh test` with no class runs the whole suite, for when CI's job fails and you need to reproduce it. If you have no local AVD, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on a Gradle managed device instead; check its report, since a dropped emulator can still end in a successful build. Never run them on the phone: they wipe the app's data, and the build refuses to. See [TESTING.md](TESTING.md) for what they cover and how to add one. They don't replace the phone check.
 - **New behaviour comes with its test** (see [Conventions](#conventions)). A PR that adds or changes something a user would notice adds or updates an instrumented test in the same PR.
 - **A bug fix comes with a regression test** whenever a test can reproduce the bug: one that fails without the fix and passes with it, in the same PR. Use the fastest layer that shows the bug (see [TESTING.md](TESTING.md#regression-tests)). Make it fail first, by reverting the fix or pinning the old dependency, and say in the PR body that you did. If no test can reproduce the bug (a race with system UI, a hardware quirk), say why in the PR body instead. For a bug fix, this regression test is the test the change needs: it doesn't also need an instrumented test unless the bug only shows in the app or its UI.
-- **After every fix** during review, run the unit tests and lint before pushing, then the instrumented suite locally while CI reruns it (if the change touches the app or the build).
+- **After every fix** during review, run the unit tests and lint before pushing, plus any instrumented test that covers the fix; CI reruns the whole suite.
 
 ## 3. Phone
 
