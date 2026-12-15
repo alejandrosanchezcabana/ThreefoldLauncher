@@ -16,10 +16,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.clock.TickRule
@@ -64,7 +64,8 @@ fun SheetHandle(modifier: Modifier = Modifier) {
             .padding(vertical = 20.dp)
             .width(32.dp)
             .height(8.dp)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = description }
+            .testTag(TestTags.SHEET_HANDLE),
     ) {
         val stroke = 1.dp.toPx()
         val mid = size.height / 2
@@ -74,7 +75,7 @@ fun SheetHandle(modifier: Modifier = Modifier) {
     }
 }
 
-/** A sheet's title, cased like a label, with a [TickRule] under it. */
+/** A sheet's title, cased like a label, with a [TickRule] under it. It wraps rather than truncate at large font sizes. */
 @Composable
 fun SheetTitle(text: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
@@ -82,8 +83,6 @@ fun SheetTitle(text: String, modifier: Modifier = Modifier) {
             text = cased(text),
             style = MaterialTheme.typography.titleMedium,
             letterSpacing = LocalLook.current.letterSpacing,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = 4.dp),
         )
         TickRule()

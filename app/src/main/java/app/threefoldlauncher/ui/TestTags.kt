@@ -7,4 +7,5 @@ object TestTags {
     const val HOME_PAGER = "home_pager"
     const val WALLPAPER_ROW = "wallpaper_row"
     const val PAUSE_DATE_SAVE = "pause_date_save"
+    const val SHEET_HANDLE = "sheet_handle"
 }

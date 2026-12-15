@@ -58,7 +58,6 @@ fun FeedSettings(
     onEnabled: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val spacing = LocalLook.current.letterSpacing
     val on = remember(feeds) { feeds.filter { it.enabled } }
     val offByCategory = remember(feeds) {
         feeds.filter { !it.enabled }.groupBy { it.category }.toSortedMap().toList()

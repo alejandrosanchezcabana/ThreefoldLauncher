@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -28,7 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** #181: one Back closes an expanded sheet, rather than stepping it down to half height. */
+/** #181: a sheet shows the hairline handle, and one Back closes it expanded rather than stepping it down to half height. */
 @RunWith(AndroidJUnit4::class)
 class BrandSheetTest {
     @get:Rule
@@ -54,10 +53,10 @@ class BrandSheetTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Drag handle").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SHEET_HANDLE).assertIsDisplayed()
         compose.onNodeWithTag("content").assertExists()
         // Drag it all the way up, as a user would to reach the bottom of a long sheet. (It already is: no-op.)
-        compose.onNodeWithContentDescription("Drag handle").performTouchInput {
+        compose.onNodeWithTag(TestTags.SHEET_HANDLE).performTouchInput {
             swipe(center, Offset(centerX, centerY - 3000f), durationMillis = 400)
         }
         compose.waitForIdle()
