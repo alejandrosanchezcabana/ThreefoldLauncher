@@ -30,17 +30,18 @@ check(uploadKey.isEmpty() || uploadKey.size == uploadKeyProps.size) {
         uploadKeyProps.filterValues { it == null }.keys.joinToString() + "."
 }
 
-// Release version from the release tag on HEAD: vMAJOR.MINOR.PATCH, with MINOR and PATCH below 100.
+// Release version from the release tag on HEAD: vMAJOR.MINOR.PATCH, MAJOR up to 209999, MINOR and PATCH below 100.
 // The version code is MAJOR·10000 + MINOR·100 + PATCH, so v0.1.0 is 100 and v1.2.3 is 10203, and each
 // release tag must be higher than the last. Builds of an untagged commit, and every debug build, are
 // version "dev" with code 1, so the debug build on a phone never counts as a downgrade.
-// Every v* tag on HEAD, of which exactly one must be a release tag; out-of-range ones (v1.100.0)
+// Every v* tag on HEAD, of which exactly one must be a release tag; out-of-range ones (v1.100.0, v210000.0.0)
 // and others (v1.2.3-rc1) don't count.
 val headTags = git("tag", "--points-at", "HEAD", "--list", "v[0-9]*").get().lines().filter(String::isNotBlank)
 val releaseVersions: Map<String, Pair<Int, String>> = headTags.mapNotNull { tag ->
     Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(tag)
-        ?.destructured?.toList()?.map(String::toInt)
-        ?.takeIf { (_, minor, patch) -> minor < 100 && patch < 100 }
+        ?.destructured?.toList()?.map { it.toIntOrNull() ?: Int.MAX_VALUE }
+        // MAJOR up to 209999 keeps the code under Play's limit of 2100000000.
+        ?.takeIf { (major, minor, patch) -> major <= 209_999 && minor < 100 && patch < 100 }
         ?.let { (major, minor, patch) -> tag to ((major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch") }
 }.toMap()
 val releaseVersion: Pair<Int, String>? = releaseVersions.values.singleOrNull()
@@ -56,7 +57,7 @@ val treeStatus = git("status", "--porcelain")
 val signedReleaseProblem: String? = when {
     uploadKey.isEmpty() -> null
     releaseVersions.size > 1 -> "HEAD has more than one release tag (${releaseVersions.keys.joinToString()})"
-    releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH, MINOR and PATCH below 100)" +
+    releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH, MAJOR up to 209999, MINOR and PATCH below 100)" +
         (if (headTags.isEmpty()) "" else "; ${headTags.joinToString()} isn't one")
     else -> null
 }
@@ -159,7 +160,7 @@ val checkSignedRelease = tasks.register("checkSignedRelease") {
         }
     }
 }
-tasks.matching { it.name == "signReleaseBundle" || it.name == "bundleRelease" }.configureEach {
+tasks.named { it == "signReleaseBundle" || it == "bundleRelease" }.configureEach {
     dependsOn(checkSignedRelease)
 }
 
