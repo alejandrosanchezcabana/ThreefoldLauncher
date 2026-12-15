@@ -53,10 +53,11 @@ class BrandSheetTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag(TestTags.SHEET_HANDLE).assertIsDisplayed()
+        // Material merges the handle into its own node (with the Dismiss action), so look in the unmerged tree.
+        compose.onNodeWithTag(TestTags.SHEET_HANDLE, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("content").assertExists()
         // Drag it all the way up, as a user would to reach the bottom of a long sheet. (It already is: no-op.)
-        compose.onNodeWithTag(TestTags.SHEET_HANDLE).performTouchInput {
+        compose.onNodeWithTag(TestTags.SHEET_HANDLE, useUnmergedTree = true).performTouchInput {
             swipe(center, Offset(centerX, centerY - 3000f), durationMillis = 400)
         }
         compose.waitForIdle()
