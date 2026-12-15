@@ -11,7 +11,7 @@ A minimalist Android launcher (Kotlin + Compose) for any Android 15+ phone. Side
 3. Build, unit tests and lint. A docs-only change skips this, the instrumented tests and the phone check.
 4. Once they pass, open a PR that follows the template, with the checks still running left unticked, so CI's emulator job starts when the change touches the app or the build.
 5. Meanwhile check on a real phone if one is available. CI runs the whole instrumented suite; locally, run only the instrumented tests you're writing or that cover your change (`scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=…`), plus the whole suite in the cases WORKFLOW.md § 2 lists. Never run the instrumented tests on a phone.
-6. Tick each check in the PR as it passes. Build, unit tests, lint and instrumented tests (CI's emulator job, or the local full run where WORKFLOW.md § 2 asks) are all required for any change to the app or build; only docs-only changes skip them.
+6. Tick each check in the PR as it passes. Build, unit tests, lint and instrumented tests (CI's emulator job, plus the local full run where WORKFLOW.md § 2 asks, which stands in for the job when CI skips it) are all required for any change to the app or build; only docs-only changes skip them.
 
 Never push to `main` directly. For look and feel, follow [docs/DESIGN.md](docs/DESIGN.md). Check every UI change against its **Do and don't** while you write it, and have the review check it again: no new breaks, not even a copy of a known gap. Open work is in the GitHub issues.
 
