@@ -177,6 +177,24 @@ threefoldUploadKeyPassword=…
 
 In CI, set the same four as environment variables named `ORG_GRADLE_PROJECT_threefoldUploadStoreFile` and so on. Set all four or none: the build stops if only some are there.
 
+**Versions come from tags.** A release is a `vMAJOR.MINOR.PATCH` tag on a commit of `main`, with MINOR and PATCH below 100. A release build of a tagged commit takes its version name from the tag (`v1.2.3` is 1.2.3) and its version code from MAJOR·10000 + MINOR·100 + PATCH (`v0.1.0` is 100, `v1.2.3` is 10203). Play refuses a version code it has seen, so every release tag must be higher than the last. Debug builds, and release builds of an untagged commit, are version `dev` with code 1. The About screen shows the version and the commit a build comes from.
+
+A release build signed with the upload key must come from a clean, tagged commit: otherwise it stops at `checkSignedRelease`, so two uploads can't share a version code or carry changes no commit has. Debug builds, and unsigned release builds, work anywhere.
+
+To cut a release, tag `main` and push the tag:
+
+```bash
+git -C ~/dev/ControlCenter fetch -q origin
+git -C ~/dev/ControlCenter tag -a v0.1.0 -m "Threefold 0.1.0" origin/main
+git -C ~/dev/ControlCenter push origin v0.1.0
+```
+
+Then build from a fresh detached worktree of the tag (copy `local.properties` into it), and remove the worktree once the bundle is uploaded:
+
+```bash
+git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-v0.1.0 v0.1.0
+```
+
 Build the bundle and check its signature:
 
 ```bash
