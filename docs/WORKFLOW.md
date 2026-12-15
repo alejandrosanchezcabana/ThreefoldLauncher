@@ -159,9 +159,12 @@ git -C ~/dev/ThreefoldLauncher worktree remove --force <scratch-dir>/wt-main
 The upload key lives outside the repo (`*.jks` and `*.keystore` are git-ignored anyway). Make it once, and back up the file and its passwords somewhere safe; if it's lost, Play support has to reset it:
 
 ```bash
+mkdir -p ~/keys
 keytool -genkeypair -v -keystore ~/keys/threefold-upload.jks -alias upload \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
+
+keytool makes a PKCS12 keystore, which has one password for both the store and the key, so it only asks for one. Use that password for both `threefoldUploadStorePassword` and `threefoldUploadKeyPassword` below.
 
 Then point the build at it in `~/.gradle/gradle.properties`, never in the repo's `gradle.properties`. Give `storeFile` as an absolute path: a relative one is read from `app/`, and `~` isn't expanded.
 
@@ -180,6 +183,8 @@ Build the bundle and check its signature:
 ./gradlew bundleRelease
 jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 ```
+
+It should print `jar verified.`. Warnings after it about the certificate are normal for a self-signed upload key. `jar is unsigned.` means the build didn't find the four properties. jarsigner exits 0 either way, so read what it prints.
 
 ## Conventions
 
