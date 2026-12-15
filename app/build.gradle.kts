@@ -35,20 +35,21 @@ check(uploadKey.isEmpty() || uploadKey.size == uploadKeyProps.size) {
 // release tag must be higher than the last. Builds of an untagged commit, and every debug build, are
 // version "dev" with code 1, so the debug build on a phone never counts as a downgrade.
 val releaseTag = git("describe", "--tags", "--exact-match", "--match", "v[0-9]*", "HEAD").get()
-val releaseVersion: Pair<Int, String>? = Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(releaseTag)?.let { m ->
-    val (major, minor, patch) = m.destructured.toList().map(String::toInt)
-    check(minor < 100 && patch < 100) { "Release tag $releaseTag: MINOR and PATCH must be below 100." }
-    (major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch"
-}
+// A tag out of range (v1.100.0) counts as no release tag.
+val releaseVersion: Pair<Int, String>? = Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(releaseTag)
+    ?.destructured?.toList()?.map(String::toInt)
+    ?.takeIf { (_, minor, patch) -> minor < 100 && patch < 100 }
+    ?.let { (major, minor, patch) -> (major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch" }
 val treeDirty = git("status", "--porcelain", "--untracked-files=no").get().isNotEmpty()
 
-// A build signed with the upload key goes to Play, so it must come from a clean, tagged commit:
-// otherwise two uploads could share a version code, or a build could hold changes no commit has.
-// Checked when a release build runs, not at configuration, so debug builds work anywhere.
+// A bundle signed with the upload key goes to Play, so it must come from a clean, tagged commit:
+// otherwise two uploads could share a version code, or a bundle could hold changes no commit has.
+// Checked only when a release bundle is built, so debug builds and a signed release APK (for the
+// pre-upload check on an emulator) work on any commit.
 val signedReleaseProblem: String? = when {
     uploadKey.isEmpty() -> null
     releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH)" +
-        (if (releaseTag.isEmpty()) "" else "; $releaseTag isn't one")
+        (if (releaseTag.isEmpty()) "" else "; $releaseTag isn't one, and MINOR and PATCH must be below 100")
     treeDirty -> "the working tree has uncommitted changes"
     else -> null
 }
@@ -134,20 +135,22 @@ androidComponents {
     }
 }
 
-// Every release build passes through preReleaseBuild, so a signed one fails here before any work.
+// The release bundle, the one thing uploaded to Play, can't be signed or finished before this passes.
 val checkSignedRelease = tasks.register("checkSignedRelease") {
     // A local copy: the action must not capture the build script (configuration cache).
     val problem = signedReleaseProblem
     doLast {
         if (problem != null) {
             throw GradleException(
-                "A release build signed with the upload key must come from a clean, tagged commit: $problem. " +
+                "A release bundle signed with the upload key must come from a clean, tagged commit: $problem. " +
                     "See docs/WORKFLOW.md § Release.",
             )
         }
     }
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkSignedRelease) }
+tasks.matching { it.name == "signReleaseBundle" || it.name == "bundleRelease" }.configureEach {
+    dependsOn(checkSignedRelease)
+}
 
 kotlin {
     jvmToolchain(21)

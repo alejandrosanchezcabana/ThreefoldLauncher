@@ -179,34 +179,27 @@ In CI, set the same four as environment variables named `ORG_GRADLE_PROJECT_thre
 
 **Versions come from tags.** A release is a `vMAJOR.MINOR.PATCH` tag on a commit of `main`, with MINOR and PATCH below 100. A release build of a tagged commit takes its version name from the tag (`v1.2.3` is 1.2.3) and its version code from MAJOR·10000 + MINOR·100 + PATCH (`v0.1.0` is 100, `v1.2.3` is 10203). Play refuses a version code it has seen, so every release tag must be higher than the last. Debug builds, and release builds of an untagged commit, are version `dev` with code 1. The About screen shows the version and the commit a build comes from.
 
-A release build signed with the upload key must come from a clean, tagged commit: otherwise it stops at `checkSignedRelease`, so two uploads can't share a version code or carry changes no commit has. Debug builds, and unsigned release builds, work anywhere.
-
-To cut a release, tag `main` and push the tag:
-
-```bash
-git -C ~/dev/ControlCenter fetch -q origin
-git -C ~/dev/ControlCenter tag -a v0.1.0 -m "Threefold 0.1.0" origin/main
-git -C ~/dev/ControlCenter push origin v0.1.0
-```
-
-Then build from a fresh detached worktree of the tag (copy `local.properties` into it), and remove the worktree once the bundle is uploaded:
-
-```bash
-git -C ~/dev/ControlCenter worktree add --detach <scratch-dir>/wt-v0.1.0 v0.1.0
-```
-
-Build the bundle and check its signature:
-
-```bash
-./gradlew bundleRelease
-jarsigner -verify app/build/outputs/bundle/release/app-release.aab
-```
-
-It should print `jar verified.`. Warnings after it about the certificate are normal for a self-signed upload key. `jar is unsigned.` means the build didn't find the four properties. jarsigner exits 0 either way, so read what it prints.
+A release bundle signed with the upload key must come from a clean, tagged commit: otherwise `bundleRelease` stops at `checkSignedRelease`, so two uploads can't share a version code or carry changes no commit has. Debug builds and release APKs, signed or not, build on any commit.
 
 Release builds go through R8, which shrinks and renames the code and drops unused resources. Keep rules beyond the libraries' own go in `app/proguard-rules.pro`, and only for what R8 can't see is used, such as reflection. The bundle carries R8's mapping (`app/build/outputs/mapping/release/mapping.txt`), so Play turns crash stack traces back into names on its own.
 
-The instrumented tests and the phone check run on the debug build, which R8 doesn't touch. So before each upload, install the release build on an emulator and go through the app once, then check `adb logcat -b crash`. Cover the home screen, search and the A-Z list, the News page with a refresh (feeds and pictures), the Widgets page, weather, the style sheet, a drawn and the follow-theme wallpaper, scenes, and notification dots. An emulator only installs a signed APK, so build it with `./gradlew assembleRelease` and the upload key set, and uninstall the debug build first: the two are signed with different keys.
+To cut a release:
+
+1. **Check the release build on an emulator.** The instrumented tests and the phone check run on the debug build, which R8 doesn't touch, so check the commit you're about to tag first: a fix found after tagging needs a new tag. Build a signed APK with `./gradlew assembleRelease` and the upload key set (an emulator only installs a signed APK), uninstall the debug build first (the two are signed with different keys), then go through the app once and check `adb logcat -b crash`. Cover the home screen, search and the A-Z list, the News page with a refresh (feeds and pictures), the Widgets page, weather, the style sheet, a drawn and the follow-theme wallpaper, scenes, and notification dots.
+2. **Tag that commit and push the tag:**
+   ```bash
+   git -C ~/dev/ThreefoldLauncher fetch -q origin
+   git -C ~/dev/ThreefoldLauncher tag -a v0.1.0 -m "Threefold 0.1.0" origin/main
+   git -C ~/dev/ThreefoldLauncher push origin v0.1.0
+   ```
+3. **Build the bundle from a fresh detached worktree of the tag** (copy `local.properties` into it, and remove the worktree once the bundle is uploaded), and check its signature:
+   ```bash
+   git -C ~/dev/ThreefoldLauncher worktree add --detach <scratch-dir>/wt-v0.1.0 v0.1.0
+   cd <scratch-dir>/wt-v0.1.0
+   ./gradlew bundleRelease
+   jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+   ```
+   jarsigner should print `jar verified.`. Warnings after it about the certificate are normal for a self-signed upload key. `jar is unsigned.` means the build didn't find the four properties. jarsigner exits 0 either way, so read what it prints.
 
 ## Conventions
 
