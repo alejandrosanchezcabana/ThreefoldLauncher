@@ -81,6 +81,8 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.LookTextField
+import app.threefoldlauncher.ui.MoreButton
+import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
@@ -504,7 +506,7 @@ private fun AddPlaceDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = name.text.isNotBlank() && !locating, onClick = {
+            PrimaryButton(enabled = name.text.isNotBlank() && !locating, onClick = {
                 failed = false
                 off = !locationOn()
                 if (!off) {
@@ -581,7 +583,7 @@ private fun TimeWindowDialog(onDismiss: () -> Unit, onAdd: (TimeWindow) -> Unit)
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = {
+            PrimaryButton(enabled = valid, onClick = {
                 val window = if (allDay) {
                     TimeWindow(days.mapTo(HashSet(), DayOfWeek::of), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT)
                 } else {
@@ -640,7 +642,7 @@ private fun PauseDatePicker(today: LocalDate, initial: LocalDate, onDismiss: () 
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(enabled = picked != null, onClick = { picked?.let(onPick) }, modifier = Modifier.testTag(TestTags.PAUSE_DATE_SAVE)) {
+            PrimaryButton(enabled = picked != null, onClick = { picked?.let(onPick) }, modifier = Modifier.testTag(TestTags.PAUSE_DATE_SAVE)) {
                 Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing)
             }
         },
@@ -807,7 +809,7 @@ private fun MenuRow(
             // Rows that open something keep their menu on a separate handle.
             if (onClick != null && hasMenu) {
                 Spacer(Modifier.width(8.dp))
-                QuietButton(onClick = { menuOpen = true }) { Text("⋯") }
+                MoreButton(onClick = { menuOpen = true })
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

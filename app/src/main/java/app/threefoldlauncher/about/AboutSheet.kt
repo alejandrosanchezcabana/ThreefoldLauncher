@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +46,7 @@ import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
+import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
 import java.io.IOException
@@ -359,6 +361,7 @@ private fun Link(text: String, onClick: () -> Unit) {
         letterSpacing = LocalLook.current.letterSpacing,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TARGET)
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
     )

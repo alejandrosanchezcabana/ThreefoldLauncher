@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.ui.BrandSheet
+import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import app.threefoldlauncher.wallpaper.WallpaperRow
 
@@ -133,6 +135,7 @@ private fun OpenRow(title: String, onClick: () -> Unit) {
         letterSpacing = LocalLook.current.letterSpacing,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TARGET)
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
     )

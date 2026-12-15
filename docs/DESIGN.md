@@ -48,11 +48,11 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
   | Role | Looks | Examples |
   | --- | --- | --- |
-  | Primary | `TextButton`, `primary` (red) | Add or Save in a dialog, Set as default home |
-  | Quiet | `QuietButton`, ink at 85% | Add or Save at a text field's end (the focused line is that control's red mark), Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, the ⋯ handle, Delete scene |
+  | Primary | `PrimaryButton`, `primary` (red) | Add or Save in a dialog, Set as default home |
+  | Quiet | `QuietButton`, ink at 85% | Add or Save at a text field's end (the focused line is that control's red mark), Back (‹ Scenes, ‹ About), Cancel, Add time, Add place, Start, End, Edit scenes, Feeds, Add page, Delete scene. The ⋯ handle is `MoreButton`, the same ink in a 48dp square |
   | Destructive | `DestructiveButton`, `error` (red), only in the confirmation dialog | Delete when confirming a scene's deletion, Replace when confirming a settings import |
 
-  A Delete always asks first, and only the confirming button is red. Selected chips are filled with the ink colour, with their text in the surface colour (`inverseSurface` and `inverseOnSurface`), not red.
+  A Delete always asks first, and only the confirming button is red. A disabled button of any role, and a disabled text field, is ink at 60% (`DISABLED_ALPHA`), at least 3:1 on sheets and dialogs, not Material's fainter 38%. Every action has a 48dp touch target (`MIN_TARGET`): buttons by Material, the ⋯ handle by `MoreButton`, and the › rows that open another sheet or a link by their minimum height. Selected chips are filled with the ink colour, with their text in the surface colour (`inverseSurface` and `inverseOnSurface`), not red.
 - Status and system bars never get a scrim. Their icons follow the text: light (`SystemBarStyle.dark`) on dark wallpapers, dark (`SystemBarStyle.light`) on light ones. On a picture the launcher measured, each bar follows its own end of the picture.
 - Widgets bring their own colours. Encourage matching them through **Widget settings** (opacity, colours) rather than painting over them.
 
@@ -239,6 +239,5 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - News's empty hint is centred two-line prose in capitals (#219).
 - Inline error messages (Add place's location errors and a feed that failed to load) are red (#220).
 - A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
-- Some actions (a scene's ⋯, the › rows) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
 - "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).

@@ -156,4 +156,3 @@ private const val HINT_ALPHA = 0.6f
 private const val CAPTION_ALPHA = 0.6f
 /** The pill's tint off the wallpaper, in a sheet or dialog. */
 internal const val PILL_ALPHA = 0.08f
-private const val DISABLED_ALPHA = 0.38f

@@ -229,4 +229,5 @@
     <string name="backup_replace">Replace</string>
     <string name="backup_cancel">Cancel</string>
     <string name="sheet_handle">Drag handle</string>
+    <string name="menu_more">More options</string>
 </resources>
