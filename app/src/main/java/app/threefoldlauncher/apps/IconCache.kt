@@ -23,8 +23,11 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class AppIcon(val bitmap: ImageBitmap, val mask: Boolean, val badge: ImageBitmap? = null)
 
-/** Loads app icons off the main thread and keeps the recent ones in memory, in colour or mono. */
-class IconCache(context: Context, private val sizePx: Int) {
+/**
+ * Loads app icons off the main thread and keeps the recent ones in memory, in colour or mono, at
+ * [sizePx] (read for each icon, so a new font size gets icons rendered at its size).
+ */
+class IconCache(context: Context, private val sizePx: () -> Int) {
 
     private val densityDpi = context.resources.displayMetrics.densityDpi
     private val packageManager = context.applicationContext.packageManager
@@ -34,11 +37,15 @@ class IconCache(context: Context, private val sizePx: Int) {
     /** Bumped on every eviction so a load that started before it doesn't re-cache a stale icon. */
     private val generation = AtomicInteger()
 
-    fun peek(app: AppInfo, mono: Boolean): AppIcon? = cache.get(cacheKey(app, mono))
+    fun peek(app: AppInfo, mono: Boolean): AppIcon? = cache.get(cacheKey(app, mono, sizePx()))
 
-    suspend fun load(app: AppInfo, mono: Boolean): AppIcon = cache.get(cacheKey(app, mono)) ?: withContext(Dispatchers.Default) {
-        val startedAt = generation.get()
-        render(app, mono).also { if (generation.get() == startedAt) cache.put(cacheKey(app, mono), it) }
+    suspend fun load(app: AppInfo, mono: Boolean): AppIcon {
+        val size = sizePx()
+        val key = cacheKey(app, mono, size)
+        return cache.get(key) ?: withContext(Dispatchers.Default) {
+            val startedAt = generation.get()
+            render(app, mono, size).also { if (generation.get() == startedAt) cache.put(key, it) }
+        }
     }
 
     /** Drops cached icons of [packageName] so an updated app shows its new icon. */
@@ -54,11 +61,11 @@ class IconCache(context: Context, private val sizePx: Int) {
      * the other icons and kept as a mask. Apps without one fall back to their full icon, which the
      * caller greys out.
      */
-    private fun render(app: AppInfo, mono: Boolean): AppIcon {
+    private fun render(app: AppInfo, mono: Boolean, sizePx: Int): AppIcon {
         val adaptive = if (mono) app.info.getIcon(densityDpi) as? AdaptiveIconDrawable else null
         val monochrome = adaptive?.monochrome
         if (monochrome != null) {
-            return AppIcon(monochromeMask(adaptive, monochrome).asImageBitmap(), mask = true, badge = badge(app))
+            return AppIcon(monochromeMask(adaptive, monochrome, sizePx).asImageBitmap(), mask = true, badge = badge(app, sizePx))
         }
         return AppIcon(app.info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx).asImageBitmap(), mask = false)
     }
@@ -68,7 +75,7 @@ class IconCache(context: Context, private val sizePx: Int) {
      * edge, clipped to the icon shape), but on a transparent bitmap. Wrapping it in a new
      * AdaptiveIconDrawable instead would paint its layers over black, leaving an opaque square.
      */
-    private fun monochromeMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable): Bitmap {
+    private fun monochromeMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable, sizePx: Int): Bitmap {
         val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
         // The icon mask path is in a 100 × 100 space.
@@ -83,7 +90,7 @@ class IconCache(context: Context, private val sizePx: Int) {
     }
 
     /** The work-profile (or Private Space) badge alone, on a transparent icon-sized square; null for personal apps. */
-    private fun badge(app: AppInfo): ImageBitmap? {
+    private fun badge(app: AppInfo, sizePx: Int): ImageBitmap? {
         // Immutable, so a badge can't be drawn into it in place: a badged user always gets a new drawable
         // back, and the same one back reliably means no badge.
         val blank = BitmapDrawable(resources, createBitmap(sizePx, sizePx).copy(Bitmap.Config.ARGB_8888, false))
@@ -91,7 +98,8 @@ class IconCache(context: Context, private val sizePx: Int) {
         return if (badged === blank) null else badged.toBitmap(sizePx, sizePx).asImageBitmap()
     }
 
-    private fun cacheKey(app: AppInfo, mono: Boolean) = (if (mono) "mono|" else "colour|") + app.key
+    // The size leads the key, so evict() still finds the package after the first '|'.
+    private fun cacheKey(app: AppInfo, mono: Boolean, size: Int) = "$size/" + (if (mono) "mono|" else "colour|") + app.key
 
     private companion object {
         const val MAX_ICONS = 300

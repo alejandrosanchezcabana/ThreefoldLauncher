@@ -9,10 +9,10 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -39,6 +39,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
@@ -50,6 +55,7 @@ import app.threefoldlauncher.style.ClockStyle
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** What the header shows for weather. */
 sealed interface WeatherUi {
@@ -107,20 +113,20 @@ fun ClockHeader(
             Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 16.sp, alpha = SECONDARY_ALPHA, center = true)
             WeatherPart(weather, actions, fontSize = 16.sp, center = true)
         }
-        ClockStyle.Compact -> Row(
+        ClockStyle.Compact -> FlowRow(
             padded,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Bottom,
+            itemVerticalAlignment = Alignment.Bottom,
         ) {
-            // One line: the date gives way (ellipsis) before time or weather wrap.
+            // One row when it fits. When it doesn't (a large font size or a long date), the date, and then
+            // the weather, move down to a row of their own rather than being cut off.
             Part(
                 parts.time, actions.onClock, R.string.clock_label, actions,
                 fontSize = 30.sp, weight = FontWeight.Medium, singleLine = true,
             )
             Part(
                 parts.shortDate, actions.onCalendar, R.string.calendar_label, actions,
-                fontSize = 16.sp, alpha = SECONDARY_ALPHA, singleLine = true,
-                modifier = Modifier.weight(1f, fill = false),
+                fontSize = 16.sp, alpha = SECONDARY_ALPHA,
             )
             WeatherPart(weather, actions, fontSize = 16.sp, temperatureOnly = true, singleLine = true)
         }
@@ -129,13 +135,16 @@ fun ClockHeader(
             Spacer(Modifier.height(14.dp))
             TickRule()
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AccentDot()
+            // The dot sits beside the date's first line, centred on its capitals, even when the date wraps.
+            val capsMiddle = with(LocalDensity.current) { (INDUSTRIAL_DATE_SIZE * CAPS_MIDDLE).toPx() }
+            Row {
+                AccentDot(Modifier.alignBy { (it.measuredHeight / 2 + capsMiddle).roundToInt() })
                 Spacer(Modifier.width(10.dp))
                 Part(
                     parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
-                    fontSize = 14.sp, alpha = SECONDARY_ALPHA, singleLine = true,
+                    fontSize = INDUSTRIAL_DATE_SIZE, alpha = SECONDARY_ALPHA,
                     fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
+                    modifier = Modifier.alignBy(FirstBaseline),
                 )
             }
             Spacer(Modifier.height(2.dp))
@@ -146,37 +155,39 @@ fun ClockHeader(
             }
         }
         ClockStyle.Transit -> Column(padded) {
-            Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                DotMatrixText(
-                    parts.time, Modifier.headerClick(actions.onClock, R.string.clock_label, actions),
-                    pitch = 6.dp, accentColon = true,
-                )
-                Spacer(Modifier.width(14.dp))
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(LocalContentColor.current.copy(alpha = 0.3f)),
-                )
-                Spacer(Modifier.width(13.dp))
-                Readout(parts, weather, actions, locale, Modifier.weight(1f))
-            }
+            val divider = LocalContentColor.current.copy(alpha = 0.3f)
+            BesideOrBelow(
+                minSecond = readoutMinWidth(parts, locale),
+                gap = 28.dp,
+                divider = { Box(Modifier.width(1.dp).fillMaxHeight().background(divider)) },
+                first = {
+                    DotMatrixText(
+                        parts.time, Modifier.headerClick(actions.onClock, R.string.clock_label, actions),
+                        pitch = 6.dp, accentColon = true,
+                    )
+                },
+                second = { Readout(parts, weather, actions, locale) },
+            )
             Spacer(Modifier.height(12.dp))
             TickRule()
         }
         ClockStyle.Hud -> Column(padded) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DotMatrixText(
-                    parts.time,
-                    Modifier
-                        .headerClick(actions.onClock, R.string.clock_label, actions)
-                        .viewfinder(LocalContentColor.current.copy(alpha = 0.5f))
-                        .padding(8.dp),
-                    pitch = 6.dp, square = true,
-                )
-                Spacer(Modifier.width(16.dp))
-                Readout(parts, weather, actions, locale, Modifier.weight(1f))
-            }
+            val frame = LocalContentColor.current.copy(alpha = 0.5f)
+            BesideOrBelow(
+                minSecond = readoutMinWidth(parts, locale),
+                gap = 16.dp,
+                first = {
+                    DotMatrixText(
+                        parts.time,
+                        Modifier
+                            .headerClick(actions.onClock, R.string.clock_label, actions)
+                            .viewfinder(frame)
+                            .padding(8.dp),
+                        pitch = 6.dp, square = true,
+                    )
+                },
+                second = { Readout(parts, weather, actions, locale) },
+            )
             Spacer(Modifier.height(14.dp))
             DayBar(parts.hour, Modifier.clearAndSetSemantics {})
             Spacer(Modifier.height(6.dp))
@@ -199,14 +210,19 @@ fun ClockHeader(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Date at the start, condition at the end of the same row. When both don't fit, the condition
+            // moves under the date, starting at the left like a wrapped line, so the date keeps the full width.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Part(
                     parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
-                    fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, singleLine = true, lineHeight = READOUT_LINE,
+                    fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, lineHeight = READOUT_LINE,
                     fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(end = 12.dp),
                 )
-                Spacer(Modifier.width(12.dp))
                 WeatherPart(
                     weather, actions, fontSize = READOUT_SIZE, singleLine = true, industrial = true,
                     alpha = READOUT_WEATHER_ALPHA, conditionOnly = true, lineHeight = READOUT_LINE,
@@ -239,9 +255,6 @@ private fun Readout(
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = INDUSTRIAL_TRACKING,
                     color = color.copy(alpha = color.alpha * SECONDARY_ALPHA),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -285,6 +298,65 @@ private fun DayBarLabels(locale: Locale) {
         }
     }
 }
+
+/**
+ * [first] with [second] beside it, [gap] apart and centred on each other, as long as [second] gets at
+ * least [minSecond]; otherwise [second] goes under [first] at the full width, so it wraps between words
+ * (a large font size beside a dot-matrix clock, which stays in dp). [divider], if any, stands in the
+ * middle of the gap at the row's full height, and only beside.
+ */
+@Composable
+private fun BesideOrBelow(
+    minSecond: Dp,
+    gap: Dp,
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    divider: @Composable () -> Unit = {},
+) {
+    Layout(contents = listOf(first, second, divider), modifier = modifier) { (firsts, seconds, dividers), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val a = firsts.first().measure(loose)
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth - a.width - gap.roundToPx() else Int.MAX_VALUE
+        if (room >= minSecond.roundToPx()) {
+            val width = if (constraints.hasBoundedWidth) room else a.width
+            val b = seconds.first().measure(loose.copy(minWidth = width, maxWidth = width))
+            val height = maxOf(a.height, b.height)
+            val line = dividers.firstOrNull()?.measure(Constraints.fixedHeight(height))
+            layout(a.width + gap.roundToPx() + b.width, height) {
+                a.placeRelative(0, (height - a.height) / 2)
+                line?.placeRelative(a.width + (gap.roundToPx() - line.width) / 2, 0)
+                b.placeRelative(a.width + gap.roundToPx(), (height - b.height) / 2)
+            }
+        } else {
+            val b = seconds.first().measure(loose)
+            val below = BELOW_GAP.roundToPx()
+            layout(maxOf(a.width, b.width), a.height + below + b.height) {
+                a.placeRelative(0, 0)
+                b.placeRelative(0, a.height + below)
+            }
+        }
+    }
+}
+
+/** The readout's longest word (weekday, or day and month), which it needs to sit beside the clock. */
+@Composable
+private fun readoutMinWidth(parts: HeaderParts, locale: Locale): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(fontSize = READOUT_SIZE, fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING)
+    val words = "${parts.weekday} ${parts.dayMonth}".uppercase(locale).split(' ').filter { it.isNotBlank() }
+    val widest = words.maxOfOrNull { measurer.measure(it, style, softWrap = false).size.width } ?: 0
+    return with(LocalDensity.current) { widest.toDp() }
+}
+
+/** The space between the clock and a readout that moved under it. */
+private val BELOW_GAP = 10.dp
+
+/** The Industrial clock's date size. */
+private val INDUSTRIAL_DATE_SIZE = 14.sp
+
+/** The middle of a monospace capital, above the baseline, as a share of the font size. */
+private const val CAPS_MIDDLE = 0.35f
 
 /** Letter spacing for the Industrial style's small monospace capitals. */
 private val INDUSTRIAL_TRACKING = 2.sp

@@ -8,13 +8,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
 /**
  * Applies [look] to everything below it, including Material components (menus, the style
- * sheet, buttons): typeface and corner shapes. Colours stay the brand scheme's in every look
- * (see `brandColorScheme`).
+ * sheet, buttons): typeface and corner shapes, and icon size scaled with the system font size.
+ * Colours stay the brand scheme's in every look (see `brandColorScheme`).
  */
 @Composable
 fun LookTheme(look: Look, content: @Composable () -> Unit) {
@@ -22,9 +23,11 @@ fun LookTheme(look: Look, content: @Composable () -> Unit) {
         typography = MaterialTheme.typography.withFamily(look.fontFamily),
         shapes = if (look.squareCorners) SQUARE_SHAPES else MaterialTheme.shapes,
     ) {
+        // Icons grow with the system font size (Look.iconScale), so every row's icon slot follows.
+        val scale = Look.iconScale(LocalDensity.current.fontScale)
         // MaterialTheme resets LocalTextStyle, so set the typeface after it.
         CompositionLocalProvider(
-            LocalLook provides look,
+            LocalLook provides if (scale == 1f) look else look.copy(iconSize = look.iconSize * scale),
             LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = look.fontFamily),
             content = content,
         )
