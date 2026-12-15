@@ -133,7 +133,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 - Copy is short, plain and specific. Labels are verbs: "Add beside", "Make wide", "Widget settings".
 - Write sentence case in `strings.xml`. Capitalisation is the look's job.
-- **What gets cased:** it goes by the kind of text, not its length. Titles, labels, controls (chips, buttons, menu items), values and short status lines ("No widgets match", "Widget unavailable") go through `cased()`. Prose stays in sentence case, which reads faster: notes that explain something, error messages, tips and News headlines, even when one fits on a line. A note that only reports a state ("No places") is a status line. URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them.
+- **What gets cased:** it goes by the kind of text, not its length. Titles, labels, controls (chips, buttons, menu items), values and short status lines ("No widgets match", "Widget unavailable") go through `cased()`. Prose stays in sentence case, which reads faster: notes that explain something, error messages, tips and News headlines, even when one fits on a line. A note that only reports a state ("No places", "Settings exported") is a status line, cased and without a full stop (`Note(…, status = true)`). The header's date and weather are values too, so the Classic, Centered and Compact clocks show them in the look's casing (the dot-matrix styles always use capitals). URLs and other literal values (addresses, codes) keep their own casing, since uppercasing would change them.
 - Avoid "please", exclamation marks, "successfully" and filler. Errors say what happened: "Can't open Calendar".
 
 ## Do and don't
@@ -221,7 +221,6 @@ These are the rules every change to the UI is written and reviewed against (see 
 Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
 
 - Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
-- Weekday chips and the Classic, Centered and Compact clocks' date and weather, and the sheets' status notes (No times, No places, Finding your location, Settings exported or imported, all through `Note`), escape `cased()` (#183).
 - News headlines and notes (scene notes, About's notes) are monospace, News thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
