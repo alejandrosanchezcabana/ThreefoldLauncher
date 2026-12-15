@@ -30,6 +30,29 @@ check(uploadKey.isEmpty() || uploadKey.size == uploadKeyProps.size) {
         uploadKeyProps.filterValues { it == null }.keys.joinToString() + "."
 }
 
+// Release version from the release tag on HEAD: vMAJOR.MINOR.PATCH, with MINOR and PATCH below 100.
+// The version code is MAJOR·10000 + MINOR·100 + PATCH, so v0.1.0 is 100 and v1.2.3 is 10203, and each
+// release tag must be higher than the last. Builds of an untagged commit, and every debug build, are
+// version "dev" with code 1, so the debug build on a phone never counts as a downgrade.
+val releaseTag = git("describe", "--tags", "--exact-match", "--match", "v[0-9]*", "HEAD").get()
+val releaseVersion: Pair<Int, String>? = Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(releaseTag)?.let { m ->
+    val (major, minor, patch) = m.destructured.toList().map(String::toInt)
+    check(minor < 100 && patch < 100) { "Release tag $releaseTag: MINOR and PATCH must be below 100." }
+    (major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch"
+}
+val treeDirty = git("status", "--porcelain", "--untracked-files=no").get().isNotEmpty()
+
+// A build signed with the upload key goes to Play, so it must come from a clean, tagged commit:
+// otherwise two uploads could share a version code, or a build could hold changes no commit has.
+// Checked when a release build runs, not at configuration, so debug builds work anywhere.
+val signedReleaseProblem: String? = when {
+    uploadKey.isEmpty() -> null
+    releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH)" +
+        (if (releaseTag.isEmpty()) "" else "; $releaseTag isn't one")
+    treeDirty -> "the working tree has uncommitted changes"
+    else -> null
+}
+
 android {
     namespace = "app.threefoldlauncher"
     // 37.2: Compose 1.13 and Coil 3.7 need Android 17 QPR APIs (37.1+) at compile time.
@@ -41,8 +64,10 @@ android {
         applicationId = "app.threefoldlauncher"
         minSdk = 35
         targetSdk = 37
+        // Debug builds and untagged release builds; a tagged release build gets its version from the
+        // tag (see androidComponents below).
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "dev"
 
         // Shown on the About screen, to tell which build is installed after a sideload.
         buildConfigField("String", "GIT_COMMIT", "\"${gitCommit.get()}\"")
@@ -98,6 +123,31 @@ android {
         buildConfig = true
     }
 }
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val version = releaseVersion ?: return@onVariants
+        variant.outputs.forEach { output ->
+            output.versionCode.set(version.first)
+            output.versionName.set(version.second)
+        }
+    }
+}
+
+// Every release build passes through preReleaseBuild, so a signed one fails here before any work.
+val checkSignedRelease = tasks.register("checkSignedRelease") {
+    // A local copy: the action must not capture the build script (configuration cache).
+    val problem = signedReleaseProblem
+    doLast {
+        if (problem != null) {
+            throw GradleException(
+                "A release build signed with the upload key must come from a clean, tagged commit: $problem. " +
+                    "See docs/WORKFLOW.md § Release.",
+            )
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkSignedRelease) }
 
 kotlin {
     jvmToolchain(21)
