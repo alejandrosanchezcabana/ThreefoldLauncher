@@ -212,7 +212,11 @@ fun ClockHeader(
             Spacer(Modifier.height(10.dp))
             // Date at the start, condition at the end; when both don't fit on one row, the condition moves
             // down to its own, so the date keeps the full width.
-            FlowRow(horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Part(
                     parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
                     fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, lineHeight = READOUT_LINE,

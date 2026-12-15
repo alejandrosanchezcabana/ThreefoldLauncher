@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Applies [look] to everything below it, including Material components (menus, the style
- * sheet, buttons): typeface and corner shapes, and icon size scaled with the system font size. Colours stay the brand scheme's in every look
- * (see `brandColorScheme`).
+ * sheet, buttons): typeface and corner shapes, and icon size scaled with the system font size.
+ * Colours stay the brand scheme's in every look (see `brandColorScheme`).
  */
 @Composable
 fun LookTheme(look: Look, content: @Composable () -> Unit) {
