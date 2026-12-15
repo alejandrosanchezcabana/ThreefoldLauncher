@@ -70,9 +70,10 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   | HUD | 6dp, square pixels | ≈96dp | Time in viewfinder corner brackets, the same readout beside it; a 24-segment day bar under, past hours solid | The current hour on the day bar |
   | Departure board | 5dp | ≈59dp | Time and temperature on one matrix row, joined by a leader of unlit panel dots (only when there is a temperature); date and conditions under | The colon's lower dot |
 - **Looks:** Default, Light (`TextOnly`), Compact, Large, Serif and Industrial (`LookStyle`). Each sets the typeface, favorite and list text sizes, icon size, row spacing and search field. Industrial adds the monospace capitals, the red accent, square corners and tick rules.
+- **Font size:** text follows the system font size, up to 200%. Icons grow with it, as much as the text up to 1.3× (`Look.iconScale`, applied by `LookTheme`), so every row's icon slot follows. The dot-matrix clocks and the A–Z rail keep their size: they're drawn in dp to fit their space.
 - **Sizes in the Industrial look:** favorites, the search field and search results 18sp, list rows 15sp, the dot-matrix clocks' date and weather 14sp (12sp on a 14sp line in the Transit, HUD and Departure board readouts, and 9sp for the HUD's hour labels), rail letters up to 11sp (they shrink to fit; the touched letter is 1.45× and bold, capped at its slot).
 - **Numbers:** short and unit-honest, such as `17°`. No decimals the eye doesn't need.
-- **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one line.
+- **Dates:** written out in full, such as `SATURDAY 14TH OF NOVEMBER`. Only the Compact clock style shortens the date, to keep its one row; when time, date and weather don't fit on it, the date and then the weather move down to a row of their own. A date is never cut off: one that doesn't fit on a line (at a large font size, or a long one in some languages) wraps.
 
 ## Shape and line
 
@@ -238,7 +239,6 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - News's empty hint is centred two-line prose in capitals (#219).
 - Inline error messages (Add place's location errors and a feed that failed to load) are red (#220).
 - A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
-- At 200% font scale the date truncates and icons don't scale (#197).
 - Some actions (a scene's ⋯, the › rows) are under 48dp or faint (#198).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
 - "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).

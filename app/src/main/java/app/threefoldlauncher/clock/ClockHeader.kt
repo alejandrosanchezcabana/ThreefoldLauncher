@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -107,20 +108,20 @@ fun ClockHeader(
             Part(parts.longDate, actions.onCalendar, R.string.calendar_label, actions, fontSize = 16.sp, alpha = SECONDARY_ALPHA, center = true)
             WeatherPart(weather, actions, fontSize = 16.sp, center = true)
         }
-        ClockStyle.Compact -> Row(
+        ClockStyle.Compact -> FlowRow(
             padded,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Bottom,
+            itemVerticalAlignment = Alignment.Bottom,
         ) {
-            // One line: the date gives way (ellipsis) before time or weather wrap.
+            // One row when it fits. When it doesn't (a large font size or a long date), the date, and then
+            // the weather, move down to a row of their own rather than being cut off.
             Part(
                 parts.time, actions.onClock, R.string.clock_label, actions,
                 fontSize = 30.sp, weight = FontWeight.Medium, singleLine = true,
             )
             Part(
                 parts.shortDate, actions.onCalendar, R.string.calendar_label, actions,
-                fontSize = 16.sp, alpha = SECONDARY_ALPHA, singleLine = true,
-                modifier = Modifier.weight(1f, fill = false),
+                fontSize = 16.sp, alpha = SECONDARY_ALPHA,
             )
             WeatherPart(weather, actions, fontSize = 16.sp, temperatureOnly = true, singleLine = true)
         }
@@ -134,7 +135,7 @@ fun ClockHeader(
                 Spacer(Modifier.width(10.dp))
                 Part(
                     parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
-                    fontSize = 14.sp, alpha = SECONDARY_ALPHA, singleLine = true,
+                    fontSize = 14.sp, alpha = SECONDARY_ALPHA,
                     fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
                 )
             }
@@ -202,7 +203,7 @@ fun ClockHeader(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Part(
                     parts.longDate.uppercase(locale), actions.onCalendar, R.string.calendar_label, actions,
-                    fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, singleLine = true, lineHeight = READOUT_LINE,
+                    fontSize = READOUT_SIZE, alpha = SECONDARY_ALPHA, lineHeight = READOUT_LINE,
                     fontFamily = FontFamily.Monospace, letterSpacing = INDUSTRIAL_TRACKING,
                     modifier = Modifier.weight(1f),
                 )
@@ -239,9 +240,6 @@ private fun Readout(
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = INDUSTRIAL_TRACKING,
                     color = color.copy(alpha = color.alpha * SECONDARY_ALPHA),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

@@ -114,8 +114,14 @@ data class Look(
     val showIcons: Boolean get() = icons != IconStyle.Off
 
     companion object {
-        /** Icons are cached at this size and scaled down for smaller looks. */
+        /** The largest look's icon size, before [iconScale]. */
         val MAX_ICON_SIZE: Dp = 44.dp
+
+        /** Icons grow with the font size up to this much, so larger labels don't sit beside small icons (#197). */
+        const val MAX_ICON_SCALE = 1.3f
+
+        /** How much icons grow at the system's [fontScale]: as much as the text, up to [MAX_ICON_SCALE], never smaller. */
+        fun iconScale(fontScale: Float): Float = fontScale.coerceIn(1f, MAX_ICON_SCALE)
     }
 }
 
