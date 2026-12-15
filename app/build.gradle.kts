@@ -45,8 +45,9 @@ val releaseVersions: Map<String, Pair<Int, String>> = headTags.mapNotNull { tag 
 }.toMap()
 val releaseVersion: Pair<Int, String>? = releaseVersions.values.singleOrNull()
 // Untracked files count too: Gradle builds a new source file whether or not it's committed.
-// Ignored files (build output, local.properties) don't show here.
-val treeDirty = git("status", "--porcelain").get().isNotEmpty()
+// Ignored files (build output, local.properties) don't show here. Read only when checkSignedRelease
+// runs: read at configuration, every edit would invalidate the configuration cache.
+val treeStatus = git("status", "--porcelain")
 
 // A bundle signed with the upload key goes to Play, so it must come from a clean, tagged commit:
 // otherwise two uploads could share a version code, or a bundle could hold changes no commit has.
@@ -57,7 +58,6 @@ val signedReleaseProblem: String? = when {
     releaseVersions.size > 1 -> "HEAD has more than one release tag (${releaseVersions.keys.joinToString()})"
     releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH, MINOR and PATCH below 100)" +
         (if (headTags.isEmpty()) "" else "; ${headTags.joinToString()} isn't one")
-    treeDirty -> "the working tree has uncommitted changes or untracked files"
     else -> null
 }
 
@@ -144,9 +144,13 @@ androidComponents {
 
 // The release bundle, the one thing uploaded to Play, can't be signed or finished before this passes.
 val checkSignedRelease = tasks.register("checkSignedRelease") {
-    // A local copy: the action must not capture the build script (configuration cache).
-    val problem = signedReleaseProblem
+    // Local copies: the action must not capture the build script (configuration cache).
+    val tagProblem = signedReleaseProblem
+    val signed = uploadKey.isNotEmpty()
+    val status = treeStatus
     doLast {
+        val problem = tagProblem
+            ?: "the working tree has uncommitted changes or untracked files".takeIf { signed && status.get().isNotEmpty() }
         if (problem != null) {
             throw GradleException(
                 "A release bundle signed with the upload key must come from a clean, tagged commit: $problem. " +
