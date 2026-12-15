@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withRotation
 import app.threefoldlauncher.R
+import app.threefoldlauncher.ui.theme.BrandMark
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -156,25 +157,16 @@ enum class DesignWallpaper(
         bold = true,
     ) {
         override fun Pen.paint(p: Palette, band: FreeBand) = onStage(band) { s ->
-            // The icon's proportions: panels a quarter as wide as the centre one is tall, sides 0.69 of it,
-            // half a panel apart, corners 3/8 of a panel, and a dot 0.55 panels across under the centre.
-            val full = min(s.height / 1.3f, side * .45f)
-            val withSides = full >= side * .2f && s.width >= full * 1.6f
-            val tall = if (withSides) full else min(full, s.width * 2f)
-            val panel = tall / 4
-            val dotR = panel * .275f
-            val top = s.centerY - (tall + panel * .4f + dotR * 2) / 2
-            val corner = panel * .375f
-            roundRect(s.centerX - panel / 2, top, s.centerX + panel / 2, top + tall, corner, p.ink)
-            if (withSides) {
-                val sideTall = tall * .69f
-                val sideTop = top + (tall - sideTall) / 2
-                for (dir in listOf(-1, 1)) {
-                    val cx = s.centerX + dir * panel * 1.5f
-                    roundRect(cx - panel / 2, sideTop, cx + panel / 2, sideTop + sideTall, corner, p.ink.withAlpha(.55f))
-                }
-            }
-            dot(s.centerX, top + tall + panel * .4f + dotR, dotR, RED)
+            // The icon's mark (BrandMark), scaled: the centre panel at most 45% of the screen's short side,
+            // and the mark's height at most 95% of the stage. The sides go when there's no room for them.
+            val full = min(s.height * .95f / BrandMark.HEIGHT, side * .45f / BrandMark.CENTRE_HEIGHT)
+            val withSides = full * BrandMark.CENTRE_HEIGHT >= side * .2f && s.width >= full * BrandMark.WIDTH * 1.6f
+            val scale = if (withSides) full else min(full, s.width / 2 / BrandMark.PANEL_WIDTH)
+            val mark = BrandMark.layout(s.centerX, s.centerY, scale, withSides)
+            val c = mark.centre
+            roundRect(c.left, c.top, c.right, c.bottom, mark.corner, p.ink)
+            for (b in mark.sides) roundRect(b.left, b.top, b.right, b.bottom, mark.corner, p.ink.withAlpha(BrandMark.SIDE_ALPHA))
+            dot(mark.dotX, mark.dotY, mark.dotRadius, RED)
         }
     },
 

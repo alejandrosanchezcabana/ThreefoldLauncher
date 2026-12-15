@@ -222,3 +222,13 @@ tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTes
         }
     }
 }
+
+// BrandMarkTest reads the icon files, which aren't otherwise inputs of the unit tests: declare them so
+// editing one reruns the tests instead of finding them up to date.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        "src/main/res/drawable/ic_launcher_foreground.xml",
+        "src/main/res/drawable/ic_launcher_monochrome.xml",
+        "../docs/icon.svg",
+    ).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("brandMarkFiles")
+}
