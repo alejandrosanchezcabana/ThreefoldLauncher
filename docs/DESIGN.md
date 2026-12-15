@@ -229,7 +229,6 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
 - Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
 - Mono greys out apps with no monochrome layer (#189).
-- The icon's mark and red dot are smaller than the 48dp check needs (#190).
 - First run shows a tall empty widget box and centred capital tips (#191).
 - Wide windows keep a phone column at the left edge (#192).
 - About shows no mark or name (#193).
