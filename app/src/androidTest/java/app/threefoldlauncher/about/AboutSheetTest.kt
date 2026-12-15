@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** #228: About links to the privacy policy that Play's listing points to. */
+/** #228: About links to the privacy policy, PRIVACY.md on GitHub. */
 @RunWith(AndroidJUnit4::class)
 class AboutSheetTest {
     @get:Rule

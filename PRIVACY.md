@@ -6,18 +6,18 @@ Threefold Launcher ("Threefold") is an open-source Android home screen, publishe
 
 ## In short
 
-Threefold has no account, no analytics, no ads and no server of its own. Its developer receives no data from it. What it shows is worked out on your phone, and it only goes online to fetch weather and the news feeds you choose.
+Threefold has no account, no analytics, no ads and no server of its own. Its developer receives no data from it. What it shows is worked out on your phone, and it only goes online to fetch weather and news.
 
 ## What leaves your phone
 
-- **Weather.** With your permission, Threefold reads your approximate location and asks [Open-Meteo](https://open-meteo.com) for the current weather there. It sends the coordinates rounded to two decimals (about 1 km) and your temperature unit, and nothing else. Open-Meteo's own [terms and privacy policy](https://open-meteo.com/en/terms) apply to that request.
-- **News.** Threefold fetches the RSS or Atom feeds you turn on, straight from their publishers, together with the articles' pictures. For a feed without pictures, it also fetches the start of each article page to find its preview image. These requests go to the sites you chose, as any browser's would; they carry no information about you beyond what any web request does (such as your IP address).
+- **Weather.** With your permission, Threefold reads your approximate location and asks [Open-Meteo](https://open-meteo.com) for the current weather there. It sends the coordinates rounded to two decimals (about 1 km) and your temperature unit. Like any web request, it also carries your IP address and Android's standard user agent (Android version and phone model). Open-Meteo's own [terms and privacy policy](https://open-meteo.com/en/terms) apply to that request.
+- **News.** Threefold fetches the RSS or Atom feeds that are on, about once an hour. A few are on from the start (The Verge, Ars Technica, Hacker News and Android Police); you can turn any feed on or off in the News page's feed settings. It also fetches the articles' pictures and, for a feed without pictures, the start of each article page to find its preview image. These go to wherever the articles and pictures are hosted, which can be sites other than the feed's publisher (Hacker News links anywhere) and image servers. Like a browser's, these requests carry your IP address, but nothing else about you.
 - **Web search.** When you search the web from the search field, Threefold hands your search to your browser, which sends it to your search engine (Google, when your browser doesn't take searches itself). Threefold doesn't send or keep it.
 
 ## What stays on your phone
 
 - **Your apps, favorites, tags, scenes, widgets, feeds and style.** Stored in the app's private storage.
-- **Precise location,** if you add a place to a scene: the place is stored on the phone, and your location is checked against it there. It is never sent anywhere.
+- **Precise location,** if you add a place to a scene: the place is stored on the phone, and your location is checked against it there. Threefold never sends either anywhere, though Android's backup, below, can include the places.
 - **Notification access,** if you turn on notification dots: Threefold reads which apps have notifications, and what is playing for the media controls, to show them on the home screen. It doesn't store or send notifications.
 - **Settings exports.** An export is a file saved where you choose. It includes your scenes' places, so keep it somewhere private.
 
