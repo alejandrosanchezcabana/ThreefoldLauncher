@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.math.hypot
 
 /** #190: the icon files draw BrandMark's geometry, so the icon and the Signal wallpaper stay one mark. */
 class BrandMarkTest {
@@ -32,7 +33,7 @@ class BrandMarkTest {
         val points = boxes.flatMap { listOf(it.left to it.top, it.right to it.top, it.left to it.bottom, it.right to it.bottom) } +
             (mark.dotX to mark.dotY + mark.dotRadius)
         for ((x, y) in points) {
-            val d = Math.hypot((x - 54).toDouble(), (y - 54).toDouble())
+            val d = hypot((x - 54).toDouble(), (y - 54).toDouble())
             assertTrue("($x, $y) is ${d}dp from the centre", d <= 33)
         }
     }
