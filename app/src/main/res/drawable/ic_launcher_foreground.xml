@@ -2,9 +2,10 @@
 <!-- App icon mark: three panels, for the three pages (News, Main, Widgets). The centre panel is
      taller and full white; the side panels are shorter and dimmed. A red dot sits under the centre.
      The geometry is BrandMark's (ui/theme/BrandMark.kt; BrandMarkTest checks these paths match it):
-     on the 108dp canvas the mark is 42x46dp (x 33-75, y 31-77), centred on (54,54) inside the 66dp
-     safe zone. Panels are 10dp wide with 1.5dp corners and a 6dp gap: sides 23dp tall (y 37-60),
-     centre 35dp (y 31-66). Dot radius 3, centre (54,74), a 5dp gap below the centre panel. -->
+     the original mark scaled by 1.25. On the 108dp canvas it is 42.5x47.5dp (x 32.75-75.25,
+     y 30.25-77.75), centred on (54,54) inside the 66dp safe zone. Panels are 10dp wide with 3.75dp
+     corners and a 6.25dp gap: sides 25dp tall (y 36.5-61.5), centre 37.5dp (y 30.25-67.75). Dot
+     radius 2.5, centre (54,75.25), a 5dp gap below the centre panel. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -13,11 +14,11 @@
     <path
         android:fillAlpha="0.55"
         android:fillColor="@color/brand_white"
-        android:pathData="M34.5,37h7a1.5,1.5 0,0 1,1.5,1.5v20a1.5,1.5 0,0 1,-1.5,1.5h-7a1.5,1.5 0,0 1,-1.5,-1.5v-20a1.5,1.5 0,0 1,1.5,-1.5zM66.5,37h7a1.5,1.5 0,0 1,1.5,1.5v20a1.5,1.5 0,0 1,-1.5,1.5h-7a1.5,1.5 0,0 1,-1.5,-1.5v-20a1.5,1.5 0,0 1,1.5,-1.5z" />
+        android:pathData="M36.5,36.5h2.5a3.75,3.75 0,0 1,3.75,3.75v17.5a3.75,3.75 0,0 1,-3.75,3.75h-2.5a3.75,3.75 0,0 1,-3.75,-3.75v-17.5a3.75,3.75 0,0 1,3.75,-3.75zM69,36.5h2.5a3.75,3.75 0,0 1,3.75,3.75v17.5a3.75,3.75 0,0 1,-3.75,3.75h-2.5a3.75,3.75 0,0 1,-3.75,-3.75v-17.5a3.75,3.75 0,0 1,3.75,-3.75z" />
     <path
         android:fillColor="@color/brand_white"
-        android:pathData="M50.5,31h7a1.5,1.5 0,0 1,1.5,1.5v32a1.5,1.5 0,0 1,-1.5,1.5h-7a1.5,1.5 0,0 1,-1.5,-1.5v-32a1.5,1.5 0,0 1,1.5,-1.5z" />
+        android:pathData="M52.75,30.25h2.5a3.75,3.75 0,0 1,3.75,3.75v30a3.75,3.75 0,0 1,-3.75,3.75h-2.5a3.75,3.75 0,0 1,-3.75,-3.75v-30a3.75,3.75 0,0 1,3.75,-3.75z" />
     <path
         android:fillColor="@color/brand_red"
-        android:pathData="M51,74a3,3 0,1 0,6,0a3,3 0,1 0,-6,0z" />
+        android:pathData="M51.5,75.25a2.5,2.5 0,1 0,5,0a2.5,2.5 0,1 0,-5,0z" />
 </vector>

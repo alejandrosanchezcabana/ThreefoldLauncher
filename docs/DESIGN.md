@@ -19,7 +19,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **Mark:** **three panels**, one for each page: News, Main and Widgets. The centre panel is taller and full white; the side panels are shorter and dimmed. One red dot sits under the centre panel.
 - **App icon:** an adaptive icon.
   - **Background:** brand navy.
-  - **Foreground:** the mark, 42×46dp, centred in the 66dp safe zone of the 108dp canvas: panels 10dp wide with 1.5dp corners and 6dp gaps, the sides 23dp tall at 55% white, the centre 35dp tall, and a red dot of radius 3dp under it, with a 5dp gap. Panels and dot together are centred vertically.
+  - **Foreground:** the mark, 42.5×47.5dp, centred in the 66dp safe zone of the 108dp canvas: panels 10dp wide with 3.75dp corners and 6.25dp gaps, the sides 25dp tall at 55% white, the centre 37.5dp tall, and a red dot of radius 2.5dp under it, with a 5dp gap. These are the original mark's proportions (8dp panels, 3dp corners, 20dp and 30dp tall) scaled by 1.25: when the icon changes size, it scales as a whole, so its shape stays the same. Panels and dot together are centred vertically.
   - **One definition:** `BrandMark` (`ui/theme/BrandMark.kt`) holds these numbers. The Signal wallpaper scales it, and `BrandMarkTest` checks that the icon's drawables and `docs/icon.svg` draw it.
   - **Monochrome layer:** the same panels and dot for Android's themed icons, the side panels kept at 55% alpha.
   - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`, and `docs/icon.svg` for the README.
