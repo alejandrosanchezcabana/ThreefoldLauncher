@@ -1,16 +1,18 @@
 package app.threefoldlauncher.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.threefoldlauncher.about.AboutSheet
+import app.threefoldlauncher.about.Link
 import app.threefoldlauncher.ui.theme.ThreefoldTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,24 +35,15 @@ class TouchTargetTest {
     }
 
     @Test
-    fun aboutsLinksAreAtLeast48dpTall() {
+    fun aLinkRowIsAtLeast48dpTallAtTheSmallestFontSize() {
         compose.setContent {
-            ThreefoldTheme {
-                AboutSheet(
-                    newsLoadedAt = null,
-                    weatherLoadedAt = null,
-                    isDefaultHome = true,
-                    onSetDefaultHome = {},
-                    onHomeSettings = {},
-                    onDismiss = {},
-                )
+            // At 0.85 a link's text and padding alone come to about 44dp. Set on the row itself:
+            // a bottom sheet opens its own window, with the device's density.
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 0.85f)) {
+                ThreefoldTheme { Link("Privacy policy", onClick = {}) }
             }
         }
-        // The › rows: Export, Import, the credits and the links.
-        val links = compose.onAllNodesWithText("›", substring = true).fetchSemanticsNodes()
-        assertTrue("About shows › rows", links.size >= 4)
-        for (i in links.indices) {
-            compose.onAllNodesWithText("›", substring = true)[i].assertHeightIsAtLeast(MIN_TARGET)
-        }
+        compose.onNodeWithText("›", substring = true).assertHeightIsAtLeast(MIN_TARGET)
     }
 }

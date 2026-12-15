@@ -83,7 +83,7 @@ fun MoreButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(MIN_TARGET)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
