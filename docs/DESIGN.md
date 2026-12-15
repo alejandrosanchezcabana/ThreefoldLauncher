@@ -29,7 +29,8 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 | Token | Value | Use |
 | --- | --- | --- |
 | Brand navy | `#0B1020` | Icon background, ink on light wallpapers, and the base of the dark sheets, menus and dialogs. The launcher itself stays transparent. |
-| Brand white (paper) | `#F2F2F2` | The icon mark, ink on dark wallpapers, and the base of the light sheets, menus and dialogs. |
+| Brand white (paper) | `#F2F2F2` | The icon mark, ink on dark wallpapers, and the base of the light menus and dialogs. |
+| Sheet paper | `#F2F0EA` | The base of the light sheets (`Brand.SheetPaper`), a warmer paper. In code only. |
 | Faint | content colour (`onBackground`) at 12% (9% below a 7dp dot pitch) | Unlit dot-matrix dots |
 | Secondary text | content colour at 60–85% | Date, weather, section letters, hints |
 | Hairline | content colour at about 18–50% (section-letter rules ≈18%, search underline and default `TickRule` 50%) | Tick rules, search underline |
@@ -41,7 +42,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   - `primary` is the red: the main action, selected radios, focused fields.
   - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
   - `error` is the red too, kept for destructive confirmations.
-  - `surfaceContainer` roles are navy or paper tones, so sheets, menus and dialogs never take a wallpaper tint.
+  - `surfaceContainer` roles are navy or paper tones, so menus and dialogs never take a wallpaper tint. Sheets set their own surface (`BrandSheet`): brand navy in the dark scheme, sheet paper in the light one, with no tonal tint.
 - **Button roles** (`ui/Buttons.kt`), one red button per sheet or dialog at most:
 
   | Role | Looks | Examples |
@@ -76,6 +77,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 
 - **Widget cards:** 20dp rounded corners (`WIDGET_SHAPE`), in every look. This matches most phone makers' widgets.
 - **Menus, sheets and buttons:** near-square, 2dp (`LookTheme`'s `SQUARE_SHAPES`).
+- **Sheets:** every bottom sheet is a `BrandSheet` (`ui/Sheets.kt`): the brand surface (see Colour), a drag handle that's a 32dp hairline in ink at 50% in a 48dp touch square (`SheetHandle`, not Material's pill), and its title cased like a label (`SheetTitle`), wrapping at large font sizes. Like the look's other rules, the handle's end ticks and the `TickRule` under the title come with Industrial (`Look.rules`); the other looks keep the plain hairline and no rule. A sheet opens all the way, with no half-height stop, so one Back or one drag down closes it.
 - **Lines:** 1dp hairlines. Technical rules have end ticks and a short slash (`TickRule`). In Industrial, the search field is an underline with end ticks, not a filled pill.
 - **Text fields:** one component, `LookTextField` (`ui/`), drawn in the look's search style: the search field and every field in a sheet or dialog (New scene, a scene's name, New tag, Add place's name, Feed URL, widget search) look alike. A label sits above as a small cased caption at 60%; a hint shows inside while empty. The line is ink at 50% and turns red while the field has focus. In a sheet or dialog the pill is the content colour at 8% with a 1dp outline that does the same, so its edge keeps 3:1. The home screen's search field is the exception: its pill is the wallpaper tint with no outline (principle 1), and its line stays ink, since it takes focus each time the launcher opens. In a field with its own Add or Save, the keyboard's action submits, and the button shows at the field's end only once there's something to submit; a field in a dialog (Add place's name) leaves submitting to the dialog's buttons. An error is a line of prose under the field, in ink.
 - **Dots:** the accent dot is 7dp, stack position dots are 5dp, and notification dots are 6dp, after the app's label.
@@ -220,7 +222,6 @@ These are the rules every change to the UI is written and reviewed against (see 
 
 Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
 
-- Sheets use the pill drag handle, and Back steps an expanded sheet down instead of closing it (#181).
 - News headlines and notes (scene notes, About's notes) are monospace, News thumbnails have rounder corners, and with blur off the scrim is too weak for headlines over line-art wallpapers (#184).
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).

@@ -43,7 +43,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Slider
@@ -79,9 +78,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -128,9 +129,9 @@ fun FavoritesSheet(
     onDismiss: () -> Unit,
 ) {
     val inAlways = appKey in config.always.apps
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    BrandSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().imePadding().padding(bottom = 16.dp)) {
-            Title(appLabel)
+            SheetTitle(appLabel)
             CheckRow(stringResource(R.string.scenes_always), checked = inAlways) { actions.setAlways(appKey, it) }
             if (inAlways && config.scenes.isNotEmpty()) Note(stringResource(R.string.scenes_in_always))
             config.scenes.forEach { scene ->
@@ -158,9 +159,9 @@ fun SceneSwitcher(
     onEdit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    BrandSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-            Title(stringResource(R.string.scenes_title))
+            SheetTitle(stringResource(R.string.scenes_title))
             Column(Modifier.selectableGroup()) {
                 RadioRow(stringResource(R.string.scenes_auto), selected = overrideId == null) { onPick(null) }
                 config.scenes.forEach { scene ->
@@ -188,7 +189,7 @@ fun ScenesSettings(
 ) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val scene = editing?.let(config::scene)
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    BrandSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
             if (scene != null) {
                 SceneDetail(scene, today, labels, actions, onBack = { editing = null })
@@ -207,7 +208,7 @@ private fun ColumnScope.GroupList(
     actions: SceneActions,
     onOpen: (String) -> Unit,
 ) {
-    Title(stringResource(R.string.scenes_title))
+    SheetTitle(stringResource(R.string.scenes_title))
     Note(stringResource(R.string.scenes_intro))
     LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
         itemsIndexed(config.groups, key = { _, group -> group.id }) { index, group ->
@@ -695,18 +696,6 @@ private fun timeText(time: LocalTime) = minutesText(time.hour * 60 + time.minute
 private fun minutesText(minutes: Int) = "%d:%02d".format(java.util.Locale.ROOT, minutes / 60, minutes % 60)
 
 // --- Rows ---
-
-@Composable
-internal fun Title(text: String) {
-    Text(
-        text = cased(text),
-        style = MaterialTheme.typography.titleMedium,
-        letterSpacing = LocalLook.current.letterSpacing,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-    )
-}
 
 /** A note in sentence case; a [status] line (one that only reports a state) is cased like a label. */
 @Composable

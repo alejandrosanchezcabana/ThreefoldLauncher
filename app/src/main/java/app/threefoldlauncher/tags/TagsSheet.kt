@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,7 +14,8 @@ import androidx.compose.ui.res.stringResource
 import app.threefoldlauncher.R
 import app.threefoldlauncher.scenes.CheckRow
 import app.threefoldlauncher.scenes.NameField
-import app.threefoldlauncher.scenes.Title
+import app.threefoldlauncher.ui.BrandSheet
+import app.threefoldlauncher.ui.SheetTitle
 
 /** From an app's long-press menu: tick the tags it has, or add a new one. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,9 +36,9 @@ fun TagsSheet(
     val seen = remember { LinkedHashMap<String, String>() }
     (allTags + tags).forEach { seen.putIfAbsent(AppTags.id(it), it) }
     val names = seen.values.toList()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    BrandSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
-            Title(appLabel)
+            SheetTitle(appLabel)
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 items(names, key = AppTags::id) { name ->
                     CheckRow(name, checked = AppTags.id(name) in has) { on ->

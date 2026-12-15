@@ -182,6 +182,6 @@ git -C ~/dev/ThreefoldLauncher worktree remove --force <scratch-dir>/wt-main
 | Widget host, row/page layout, picker and its search, previews, settings | `widgets/` |
 | News page, feed parser, feed settings, background refresh | `news/` |
 | Storage helpers (`resilient()`), settings export and import | `data/` |
-| Brand colour scheme and theme, test tags, shared controls (button roles, `LookTextField`) | `ui/` |
+| Brand colour scheme and theme, test tags, shared controls (button roles, `LookTextField`, `BrandSheet`) | `ui/` |
 | Instrumented tests, emulator script | `app/src/androidTest/`, `scripts/emulator.sh`, `docs/TESTING.md` |
 | Open work and milestones | GitHub issues (milestones are #1–#5) |

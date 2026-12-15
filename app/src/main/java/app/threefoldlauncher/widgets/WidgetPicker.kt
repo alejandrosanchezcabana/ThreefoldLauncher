@@ -6,8 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,10 +17,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +38,8 @@ import app.threefoldlauncher.R
 import app.threefoldlauncher.home.SearchField
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.BrandSheet
+import app.threefoldlauncher.ui.SheetTitle
 
 /** Bottom sheet listing installed widgets by app, with search; tapping one starts adding it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,13 +74,8 @@ fun WidgetPicker(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Text(
-            text = cased(stringResource(R.string.widget_picker_title)),
-            style = MaterialTheme.typography.titleMedium,
-            letterSpacing = spacing,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
+    BrandSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        SheetTitle(stringResource(R.string.widget_picker_title))
         SearchField(
             state = search,
             onGo = { focusManager.clearFocus() },

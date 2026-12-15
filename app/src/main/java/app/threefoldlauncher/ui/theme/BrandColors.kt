@@ -8,6 +8,12 @@ object Brand {
     val Navy = Color(0xFF0B1020)
     val Paper = Color(0xFFF2F2F2)
     val Red = Color(0xFFE5322D)
+
+    /** Warm paper, the day surface of sheets (#181). */
+    val SheetPaper = Color(0xFFF2F0EA)
+
+    /** A sheet's surface: warm paper in the [light] scheme, navy in the dark one. */
+    fun sheet(light: Boolean): Color = if (light) SheetPaper else Navy
 }
 
 /**
