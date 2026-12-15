@@ -245,5 +245,6 @@ cd <scratch-dir>/wt-release
 | News page, feed parser, feed settings, background refresh | `news/` |
 | Storage helpers (`resilient()`), settings export and import | `data/` |
 | Brand colour scheme and theme, test tags, shared controls (button roles, `LookTextField`, `BrandSheet`) | `ui/` |
+| Screenshots for the README and the store listing, and how to retake them | `docs/screenshots/` |
 | Instrumented tests, emulator script | `app/src/androidTest/`, `scripts/emulator.sh`, `docs/TESTING.md` |
 | Open work and milestones | GitHub issues (milestones are #1–#5) |
