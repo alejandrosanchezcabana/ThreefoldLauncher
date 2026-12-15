@@ -27,9 +27,8 @@ You need:
 4. Build and test. All of these must pass for any change to the app or the build; a change to docs only skips them:
    ```bash
    ./gradlew testDebugUnitTest assembleDebug lintDebug
-   scripts/emulator.sh test
    ```
-   You can open the pull request (step 5) as soon as the build, unit tests and lint pass, with the checks still running left unticked: CI also runs the instrumented tests on PRs that change app code or build files. Run them locally as well, and tick them in the PR when they pass. [docs/TESTING.md](docs/TESTING.md) explains the tests and the emulator script. New behaviour a user would notice comes with an instrumented test. Never run the instrumented tests on your own phone: they wipe the app's data.
+   Open the pull request (step 5) as soon as these pass, with the checks still running left unticked: CI runs the whole instrumented suite on PRs that change app code or build files, and it must pass. Until your first PR is merged, every CI run on your PRs, each push included, waits until the maintainer approves it. Locally, run the instrumented tests you're writing or that cover your change (`scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=…`), and the whole suite only in the cases [docs/WORKFLOW.md § 2](docs/WORKFLOW.md#2-build-and-test) lists, saying so in the PR. [docs/TESTING.md](docs/TESTING.md) explains the tests and the emulator script. New behaviour a user would notice comes with an instrumented test. Never run the instrumented tests on your own phone: they wipe the app's data.
 5. Open a pull request against `main` and fill in the template. Keep it focused on one thing and link the issue, if there is one.
 
 PRs are squash-merged, so the PR title becomes the commit message. Write it as a short, plain description of the change.

@@ -12,7 +12,7 @@ Leave a check unticked while it's still running, and tick it when it passes.
 
 App or build changes only (skip these for a docs-only change):
 - [ ] `./gradlew testDebugUnitTest assembleDebug lintDebug` passes, lint has 0 errors
-- [ ] `scripts/emulator.sh test` passes
+- [ ] Instrumented tests pass: CI's emulator job, and `scripts/emulator.sh test` locally where WORKFLOW.md § 2 asks for it (in place of the job when CI skips it)
 - [ ] New behaviour a user would notice has an instrumented test (a bug fix's regression test can stand in)
 - [ ] A bug fix has a regression test that fails without the fix, or the body says why none can
 - [ ] Checked on a real device (which one?), or not needed
