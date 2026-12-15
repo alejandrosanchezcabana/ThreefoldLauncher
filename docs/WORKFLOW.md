@@ -152,6 +152,35 @@ git -C ~/dev/ThreefoldLauncher worktree add --detach <scratch-dir>/wt-main origi
 git -C ~/dev/ThreefoldLauncher worktree remove --force <scratch-dir>/wt-main
 ```
 
+## Release
+
+**Maintainer** only. Play takes an Android App Bundle signed with the upload key; Play App Signing keeps the key that signs what users install. Without the upload key, `bundleRelease` still builds, but unsigned, which Play refuses.
+
+The upload key lives outside the repo (`*.jks` and `*.keystore` are git-ignored anyway). Make it once, and back up the file and its passwords somewhere safe; if it's lost, Play support has to reset it:
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/threefold-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then point the build at it in `~/.gradle/gradle.properties`, never in the repo's `gradle.properties`. Give `storeFile` as an absolute path: a relative one is read from `app/`, and `~` isn't expanded.
+
+```properties
+threefoldUploadStoreFile=/Users/<you>/keys/threefold-upload.jks
+threefoldUploadStorePassword=…
+threefoldUploadKeyAlias=upload
+threefoldUploadKeyPassword=…
+```
+
+In CI, set the same four as environment variables named `ORG_GRADLE_PROJECT_threefoldUploadStoreFile` and so on. Set all four or none: the build stops if only some are there.
+
+Build the bundle and check its signature:
+
+```bash
+./gradlew bundleRelease
+jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+```
+
 ## Conventions
 
 - **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy. Its Do and don't is checked twice, while writing the change and in review (§ 2, § 5), with the same rules both times.

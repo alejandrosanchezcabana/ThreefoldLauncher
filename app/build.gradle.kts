@@ -15,6 +15,21 @@ fun git(vararg args: String): Provider<String> =
 val gitCommit = git("describe", "--always", "--dirty", "--abbrev=8", "--exclude=*").map { it.ifEmpty { "unknown" } }
 val gitCommitTime = git("log", "-1", "--format=%ct").map { it.toLongOrNull() ?: 0L }
 
+// The Play upload key, from Gradle properties (~/.gradle/gradle.properties, or ORG_GRADLE_PROJECT_*
+// environment variables in CI), never from the repo. Without them a release build comes out unsigned,
+// so anyone can still build one. See docs/WORKFLOW.md § Release.
+val uploadKeyProps = listOf(
+    "threefoldUploadStoreFile",
+    "threefoldUploadStorePassword",
+    "threefoldUploadKeyAlias",
+    "threefoldUploadKeyPassword",
+).associateWith { providers.gradleProperty(it).orNull?.takeIf(String::isNotBlank) }
+val uploadKey = uploadKeyProps.values.filterNotNull()
+check(uploadKey.isEmpty() || uploadKey.size == uploadKeyProps.size) {
+    "Release signing needs all of ${uploadKeyProps.keys.joinToString()}; missing " +
+        uploadKeyProps.filterValues { it == null }.keys.joinToString() + "."
+}
+
 android {
     namespace = "app.threefoldlauncher"
     // 37.2: Compose 1.13 and Coil 3.7 need Android 17 QPR APIs (37.1+) at compile time.
@@ -55,9 +70,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (uploadKey.isNotEmpty()) {
+            create("upload") {
+                val (storeFile, storePassword, keyAlias, keyPassword) = uploadKey
+                this.storeFile = file(storeFile)
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 
