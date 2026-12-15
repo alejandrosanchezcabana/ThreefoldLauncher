@@ -1,0 +1,49 @@
+# Privacy policy
+
+Last updated: 15 December 2026
+
+Threefold Launcher ("Threefold") is an open-source Android home screen, published at [github.com/alejandrosanchezcabana/ThreefoldLauncher](https://github.com/alejandrosanchezcabana/ThreefoldLauncher). This policy covers the app.
+
+## In short
+
+Threefold has no account, no analytics, no ads and no server of its own. Its developer receives no data from it. What it shows is worked out on your phone, and it only goes online to fetch weather and the news feeds you choose.
+
+## What leaves your phone
+
+- **Weather.** With your permission, Threefold reads your approximate location and asks [Open-Meteo](https://open-meteo.com) for the current weather there. It sends the coordinates rounded to two decimals (about 1 km) and your temperature unit, and nothing else. Open-Meteo's own [terms and privacy policy](https://open-meteo.com/en/terms) apply to that request.
+- **News.** Threefold fetches the RSS or Atom feeds you turn on, straight from their publishers, together with the articles' pictures. For a feed without pictures, it also fetches the start of each article page to find its preview image. These requests go to the sites you chose, as any browser's would; they carry no information about you beyond what any web request does (such as your IP address).
+- **Web search.** When you search the web from the search field, Threefold hands your search to your browser, which sends it to your search engine (Google, when your browser doesn't take searches itself). Threefold doesn't send or keep it.
+
+## What stays on your phone
+
+- **Your apps, favorites, tags, scenes, widgets, feeds and style.** Stored in the app's private storage.
+- **Precise location,** if you add a place to a scene: the place is stored on the phone, and your location is checked against it there. It is never sent anywhere.
+- **Notification access,** if you turn on notification dots: Threefold reads which apps have notifications, and what is playing for the media controls, to show them on the home screen. It doesn't store or send notifications.
+- **Settings exports.** An export is a file saved where you choose. It includes your scenes' places, so keep it somewhere private.
+
+Android's own backup can copy Threefold's settings to your Google account, as it does for most apps; you control that in your phone's settings.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| Internet | Weather and news. |
+| Approximate location | Weather. |
+| Precise location | Scenes with a place rule; asked for when you add the first place. |
+| Notification access | Notification dots and media controls; you turn it on in the system settings. |
+| Widget access | Adding a widget; Android asks when you add one. |
+| Hidden profiles | Showing your Private Space apps when Threefold is the default home. |
+| Request package deletion | Opening the system's uninstall dialog from an app's menu. |
+| Set wallpaper | Applying the wallpapers you pick. |
+
+## Children
+
+Threefold isn't directed at children and collects no personal data from anyone.
+
+## Changes
+
+Changes to this policy are made in this file, and its history is public in the repository.
+
+## Contact
+
+Ask questions in the repository's [issues](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues). For anything you'd rather not post publicly, use [private vulnerability reporting](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/security/advisories/new).

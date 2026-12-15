@@ -57,7 +57,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <!-- Kept so the app can also be opened from another launcher while testing. -->
+                <!-- Also in the app list: how people open Threefold before making it the default home,
+                     and find it again after switching to another launcher. -->
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>

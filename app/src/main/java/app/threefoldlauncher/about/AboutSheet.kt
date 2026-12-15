@@ -61,6 +61,7 @@ import kotlinx.coroutines.withContext
 
 private const val REPO_URL = "https://github.com/alejandrosanchezcabana/ThreefoldLauncher"
 private const val OPEN_METEO_URL = "https://open-meteo.com/"
+private const val PRIVACY_URL = "$REPO_URL/blob/main/PRIVACY.md"
 
 /** Libraries in the app, all Apache License 2.0. */
 private val LIBRARIES = listOf(
@@ -161,6 +162,7 @@ private fun Overview(
     Header(stringResource(R.string.about_credits))
     Link(stringResource(R.string.about_weather_credit)) { openUrl(OPEN_METEO_URL) }
     Note(stringResource(R.string.about_news_credit))
+    Link(stringResource(R.string.about_privacy)) { openUrl(PRIVACY_URL) }
     Link(stringResource(R.string.about_source)) { openUrl(REPO_URL) }
     Link(stringResource(R.string.about_licenses), onClick = onLicenses)
 }
