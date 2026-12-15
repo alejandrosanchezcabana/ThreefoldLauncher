@@ -74,7 +74,14 @@ fun LookTextField(
     val look = LocalLook.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val lineColor = if (focused && accentOnFocus) MaterialTheme.colorScheme.primary else color.copy(alpha = LINE_ALPHA)
+    // A disabled field's edge and tint fade well below the enabled ones (no contrast floor applies to an
+    // inactive control's edge), so the field reads as off even when it's empty and its text is readable.
+    val lineColor = when {
+        !enabled -> color.copy(alpha = DISABLED_LINE_ALPHA)
+        focused && accentOnFocus -> MaterialTheme.colorScheme.primary
+        else -> color.copy(alpha = LINE_ALPHA)
+    }
+    val pill = if (enabled) pillColor else pillColor.copy(alpha = pillColor.alpha / 2)
     BasicTextField(
         state = state,
         enabled = enabled,
@@ -94,7 +101,7 @@ fun LookTextField(
                 .fillMaxWidth()
                 .let {
                     when (look.search) {
-                        SearchStyle.Pill -> it.background(pillColor, PILL_SHAPE).let { pill ->
+                        SearchStyle.Pill -> it.background(pill, PILL_SHAPE).let { pill ->
                             // A tint alone is too faint an edge on a sheet: outline it like the line styles.
                             if (outlinePill) pill.border(1.dp, lineColor, PILL_SHAPE) else pill
                         }
@@ -154,6 +161,7 @@ private val TEXT_SIZE = 18.sp
 private val PILL_SHAPE = RoundedCornerShape(24.dp)
 private val TEXT_INSET = 20.dp
 private const val LINE_ALPHA = 0.5f
+private const val DISABLED_LINE_ALPHA = 0.2f
 private const val HINT_ALPHA = 0.6f
 private const val CAPTION_ALPHA = 0.6f
 /** The pill's tint off the wallpaper, in a sheet or dialog. */
