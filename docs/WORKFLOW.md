@@ -186,6 +186,10 @@ jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 
 It should print `jar verified.`. Warnings after it about the certificate are normal for a self-signed upload key. `jar is unsigned.` means the build didn't find the four properties. jarsigner exits 0 either way, so read what it prints.
 
+Release builds go through R8, which shrinks and renames the code and drops unused resources. Keep rules beyond the libraries' own go in `app/proguard-rules.pro`, and only for what R8 can't see is used, such as reflection. The bundle carries R8's mapping (`app/build/outputs/mapping/release/mapping.txt`), so Play turns crash stack traces back into names on its own.
+
+The instrumented tests and the phone check run on the debug build, which R8 doesn't touch. So before each upload, install the release build on an emulator and go through the app once, then check `adb logcat -b crash`. Cover the home screen, search and the A-Z list, the News page with a refresh (feeds and pictures), the Widgets page, weather, the style sheet, a drawn and the follow-theme wallpaper, scenes, and notification dots. An emulator only installs a signed APK, so build it with `./gradlew assembleRelease` and the upload key set, and uninstall the debug build first: the two are signed with different keys.
+
 ## Conventions
 
 - **Design:** follow [DESIGN.md](DESIGN.md) for palette, type, shapes, layout and copy. Its Do and don't is checked twice, while writing the change and in review (§ 2, § 5), with the same rules both times.
