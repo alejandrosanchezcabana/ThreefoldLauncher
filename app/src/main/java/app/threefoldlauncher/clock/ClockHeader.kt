@@ -210,8 +210,8 @@ fun ClockHeader(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            // Date at the start, condition at the end; when both don't fit on one row, the condition moves
-            // down to its own, so the date keeps the full width.
+            // Date at the start, condition at the end of the same row. When both don't fit, the condition
+            // moves under the date, starting at the left like a wrapped line, so the date keeps the full width.
             FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
