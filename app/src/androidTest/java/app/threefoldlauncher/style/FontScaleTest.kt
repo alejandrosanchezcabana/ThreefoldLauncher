@@ -12,7 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -32,7 +32,10 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** #197: at the largest system font size (200%) the date wraps instead of losing its end, and icons grow. */
+/**
+ * #197: at the largest system font size (200%) the date wraps between words instead of losing its end,
+ * and icons grow.
+ */
 @RunWith(AndroidJUnit4::class)
 class FontScaleTest {
     @get:Rule
@@ -56,7 +59,8 @@ class FontScaleTest {
                 }
                 node.children.forEach(::walk)
             }
-            walk(compose.onNode(isRoot()).fetchSemanticsNode())
+            // Unmerged: the readout's weekday and date lines share one click target, which merges them.
+            walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
         }
     }
 
@@ -81,6 +85,12 @@ class FontScaleTest {
             assertTrue("$clock shows a date", dates.isNotEmpty())
             for ((text, layout) in dates) {
                 assertFalse("$clock: \"$text\" is cut off", layout.isLineEllipsized(layout.lineCount - 1))
+                // Wrapped between words, never inside one ("WEDNESD" / "AY").
+                val shown = layout.layoutInput.text.text
+                for (line in 0 until layout.lineCount - 1) {
+                    val end = layout.getLineEnd(line)
+                    assertTrue("$clock: \"$shown\" breaks inside a word at $end", shown[end - 1].isWhitespace() || shown[end - 1] == ',' || shown[end].isWhitespace())
+                }
             }
         }
     }
