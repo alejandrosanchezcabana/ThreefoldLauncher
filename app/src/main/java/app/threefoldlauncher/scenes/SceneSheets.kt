@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -50,7 +51,6 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -81,6 +81,9 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.LookTextField
+import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.MoreButton
+import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
@@ -504,7 +507,7 @@ private fun AddPlaceDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = name.text.isNotBlank() && !locating, onClick = {
+            PrimaryButton(enabled = name.text.isNotBlank() && !locating, onClick = {
                 failed = false
                 off = !locationOn()
                 if (!off) {
@@ -581,7 +584,7 @@ private fun TimeWindowDialog(onDismiss: () -> Unit, onAdd: (TimeWindow) -> Unit)
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = {
+            PrimaryButton(enabled = valid, onClick = {
                 val window = if (allDay) {
                     TimeWindow(days.mapTo(HashSet(), DayOfWeek::of), LocalTime.MIDNIGHT, LocalTime.MIDNIGHT)
                 } else {
@@ -612,7 +615,7 @@ private fun TimePickerDialog(initialMinutes: Int, onDismiss: () -> Unit, onPick:
         onDismissRequest = onDismiss,
         text = { TimePicker(state) },
         confirmButton = {
-            TextButton(onClick = { onPick(state.hour * 60 + state.minute) }) {
+            PrimaryButton(onClick = { onPick(state.hour * 60 + state.minute) }) {
                 Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing)
             }
         },
@@ -640,7 +643,7 @@ private fun PauseDatePicker(today: LocalDate, initial: LocalDate, onDismiss: () 
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(enabled = picked != null, onClick = { picked?.let(onPick) }, modifier = Modifier.testTag(TestTags.PAUSE_DATE_SAVE)) {
+            PrimaryButton(enabled = picked != null, onClick = { picked?.let(onPick) }, modifier = Modifier.testTag(TestTags.PAUSE_DATE_SAVE)) {
                 Text(cased(stringResource(R.string.scenes_save)), letterSpacing = spacing)
             }
         },
@@ -787,6 +790,7 @@ private fun MenuRow(
         Row(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = MIN_TARGET)
                 .clickable(enabled = onClick != null || hasMenu) { if (onClick != null) onClick() else menuOpen = true }
                 .padding(start = 24.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -807,7 +811,7 @@ private fun MenuRow(
             // Rows that open something keep their menu on a separate handle.
             if (onClick != null && hasMenu) {
                 Spacer(Modifier.width(8.dp))
-                QuietButton(onClick = { menuOpen = true }) { Text("⋯") }
+                MoreButton(onClick = { menuOpen = true })
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

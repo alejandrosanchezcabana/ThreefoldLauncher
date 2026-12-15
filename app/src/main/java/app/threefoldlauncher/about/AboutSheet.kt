@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +45,8 @@ import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
+import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
 import java.io.IOException
@@ -144,7 +146,7 @@ private fun Overview(
             Label(stringResource(R.string.about_default_home))
             Body(cased(stringResource(if (isDefaultHome) R.string.about_yes else R.string.about_no)))
         }
-        TextButton(onClick = if (isDefaultHome) onHomeSettings else onSetDefaultHome) {
+        PrimaryButton(onClick = if (isDefaultHome) onHomeSettings else onSetDefaultHome) {
             Text(
                 cased(stringResource(if (isDefaultHome) R.string.about_change else R.string.about_set)),
                 letterSpacing = LocalLook.current.letterSpacing,
@@ -351,14 +353,16 @@ private fun Value(label: String, value: String) {
     }
 }
 
+/** A › row that opens a link or another screen, at least [MIN_TARGET] tall at any font size. */
 @Composable
-private fun Link(text: String, onClick: () -> Unit) {
+internal fun Link(text: String, onClick: () -> Unit) {
     Text(
         text = cased(text) + "  ›",
         style = MaterialTheme.typography.bodyLarge,
         letterSpacing = LocalLook.current.letterSpacing,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TARGET)
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
     )

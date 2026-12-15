@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -68,22 +67,32 @@ fun LookTextField(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val color = LocalContentColor.current
+    // Disabled text, caption and hint are ink at DISABLED_ALPHA itself, not faded again on top of
+    // their own alphas, so they stay at least 3:1 (#198).
+    val ink = if (enabled) color else color.copy(alpha = DISABLED_ALPHA)
+    fun faded(alpha: Float) = if (enabled) color.copy(alpha = alpha) else ink
     val look = LocalLook.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val lineColor = if (focused && accentOnFocus) MaterialTheme.colorScheme.primary else color.copy(alpha = LINE_ALPHA)
+    // A disabled field's edge and tint fade well below the enabled ones (no contrast floor applies to an
+    // inactive control's edge), so the field reads as off even when it's empty and its text is readable.
+    val lineColor = when {
+        !enabled -> color.copy(alpha = DISABLED_LINE_ALPHA)
+        focused && accentOnFocus -> MaterialTheme.colorScheme.primary
+        else -> color.copy(alpha = LINE_ALPHA)
+    }
+    val pill = if (enabled) pillColor else pillColor.copy(alpha = pillColor.alpha / 2)
     BasicTextField(
         state = state,
         enabled = enabled,
         lineLimits = TextFieldLineLimits.SingleLine,
-        textStyle = TextStyle(color = color, fontSize = TEXT_SIZE, fontFamily = look.fontFamily),
+        textStyle = TextStyle(color = ink, fontSize = TEXT_SIZE, fontFamily = look.fontFamily),
         cursorBrush = SolidColor(color),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         onKeyboardAction = onSubmit?.let { submit -> KeyboardActionHandler { submit() } },
         interactionSource = interaction,
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .semantics { if (error != null) error(error) },
         decorator = TextFieldDecorator { inner ->
             // The vertical margin sits inside the decoration box so taps there still focus the
@@ -92,7 +101,7 @@ fun LookTextField(
                 .fillMaxWidth()
                 .let {
                     when (look.search) {
-                        SearchStyle.Pill -> it.background(pillColor, PILL_SHAPE).let { pill ->
+                        SearchStyle.Pill -> it.background(pill, PILL_SHAPE).let { pill ->
                             // A tint alone is too faint an edge on a sheet: outline it like the line styles.
                             if (outlinePill) pill.border(1.dp, lineColor, PILL_SHAPE) else pill
                         }
@@ -114,7 +123,7 @@ fun LookTextField(
                 if (label != null) {
                     Text(
                         text = cased(label),
-                        color = color.copy(alpha = CAPTION_ALPHA),
+                        color = faded(CAPTION_ALPHA),
                         style = MaterialTheme.typography.labelSmall,
                         letterSpacing = look.letterSpacing,
                         modifier = Modifier.padding(start = TEXT_INSET, bottom = 2.dp),
@@ -125,7 +134,7 @@ fun LookTextField(
                         if (hint != null && state.text.isEmpty()) {
                             Text(
                                 text = cased(hint),
-                                color = color.copy(alpha = HINT_ALPHA),
+                                color = faded(HINT_ALPHA),
                                 fontSize = TEXT_SIZE,
                                 letterSpacing = look.letterSpacing,
                             )
@@ -152,8 +161,8 @@ private val TEXT_SIZE = 18.sp
 private val PILL_SHAPE = RoundedCornerShape(24.dp)
 private val TEXT_INSET = 20.dp
 private const val LINE_ALPHA = 0.5f
+private const val DISABLED_LINE_ALPHA = 0.2f
 private const val HINT_ALPHA = 0.6f
 private const val CAPTION_ALPHA = 0.6f
 /** The pill's tint off the wallpaper, in a sheet or dialog. */
 internal const val PILL_ALPHA = 0.08f
-private const val DISABLED_ALPHA = 0.38f
