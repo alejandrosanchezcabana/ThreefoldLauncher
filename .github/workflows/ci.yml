@@ -47,6 +47,11 @@ jobs:
       - name: Build, test and lint
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
 
+      # The release bundle, unsigned: R8 and resource shrinking only run here, so a release that no
+      # longer builds shows up on the PR that broke it, not on release day.
+      - name: Build and lint the release bundle
+        run: ./gradlew --no-daemon bundleRelease lintRelease
+
       - name: Upload test and lint reports
         if: failure()
         uses: actions/upload-artifact@v4
