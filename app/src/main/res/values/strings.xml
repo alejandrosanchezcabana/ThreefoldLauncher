@@ -53,6 +53,7 @@
     <string name="wallpaper_system">System</string>
     <string name="wallpaper_system_picker">System wallpapers</string>
     <string name="wallpaper_follow_theme">Follow theme (home screen)</string>
+    <string name="wallpaper_daily_lock">Lock screen, changes daily</string>
     <string name="wallpaper_theme_service">Threefold designs</string>
     <string name="wallpaper_theme_service_description">A Threefold design in its dark version in dark mode and its light version in light mode. Choose the design in Threefold\'s style sheet.</string>
     <string name="wallpaper_target_home">Home screen</string>
@@ -68,6 +69,14 @@
     <string name="wallpaper_livery">Livery</string>
     <string name="wallpaper_horizon">Horizon</string>
     <string name="wallpaper_ruler">Ruler</string>
+    <string name="wallpaper_yobi">Yōbi</string>
+    <string name="yobi_sun">Sun</string>
+    <string name="yobi_moon">Moon</string>
+    <string name="yobi_fire">Fire</string>
+    <string name="yobi_water">Water</string>
+    <string name="yobi_wood">Wood</string>
+    <string name="yobi_gold">Gold</string>
+    <string name="yobi_earth">Earth</string>
     <string name="style_change">Change style</string>
     <string name="clock_style_classic">Classic</string>
     <string name="clock_style_centered">Centered</string>
@@ -201,6 +210,7 @@
     <string name="about_source">Source code on GitHub</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_intro">Threefold uses these libraries, all under the Apache License 2.0, whose full text follows:</string>
+    <string name="about_ofl_note">The Yōbi wallpaper draws its kanji with Noto Sans JP (© 2014–2021 Adobe), under the SIL Open Font License 1.1, whose full text follows:</string>
     <string name="about_mpl_note">OkHttp also bundles the Public Suffix List, under the Mozilla Public License 2.0 (mozilla.org/MPL/2.0).</string>
     <string name="backup_header">Settings backup</string>
     <string name="backup_export">Export settings</string>

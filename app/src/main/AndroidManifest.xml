@@ -72,6 +72,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Draws the next day of a daily wallpaper on the lock screen, from its own midnight alarm. -->
+        <receiver
+            android:name=".wallpaper.DailyLockReceiver"
+            android:exported="false" />
+
         <!-- Notification dots: reads which apps have notifications, once the user grants access. -->
         <service
             android:name=".notifications.DotsListenerService"

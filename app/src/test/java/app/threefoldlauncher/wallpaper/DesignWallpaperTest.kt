@@ -15,10 +15,13 @@ class DesignWallpaperTest {
      */
     @Test
     fun darkVersionsAreDeep() {
+        // Daily designs have a version for each day; every one of them follows the rule.
         for (design in DesignWallpaper.entries) {
-            for (color in listOf(design.dark.ground) + design.dark.fills.toList()) {
-                val l = luminance(color)
-                assertTrue("${design.name} dark: #${hex(color)} luminance $l is too light for light text", l <= DEEP_MAX)
+            for (palette in design.palettes(night = true)) {
+                for (color in listOf(palette.ground) + palette.fills.toList()) {
+                    val l = luminance(color)
+                    assertTrue("${design.name} dark: #${hex(color)} luminance $l is too light for light text", l <= DEEP_MAX)
+                }
             }
         }
     }
@@ -26,13 +29,28 @@ class DesignWallpaperTest {
     @Test
     fun lightVersionsArePale() {
         for (design in DesignWallpaper.entries) {
-            val ground = luminance(design.light.ground)
-            assertTrue("${design.name} light: ground luminance $ground is too dark", ground >= PALE_GROUND_MIN)
-            for (color in design.light.fills) {
-                val l = luminance(color)
-                assertTrue("${design.name} light: #${hex(color)} luminance $l is too dark for dark text", l >= PALE_FILL_MIN)
+            for (palette in design.palettes(night = false)) {
+                val ground = luminance(palette.ground)
+                assertTrue("${design.name} light: ground #${hex(palette.ground)} luminance $ground is too dark", ground >= PALE_GROUND_MIN)
+                for (color in palette.fills) {
+                    val l = luminance(color)
+                    assertTrue("${design.name} light: #${hex(color)} luminance $l is too dark for dark text", l >= PALE_FILL_MIN)
+                }
             }
         }
+    }
+
+    @Test
+    fun yobiHasAVersionForEachDay() {
+        // Compared by colour, since Palette has no equals of its own.
+        fun colours(night: Boolean) = DesignWallpaper.Yobi.palettes(night).map { listOf(it.ground, it.ink) + it.fills.toList() }
+        assertEquals(7, colours(night = true).distinct().size)
+        assertEquals(7, colours(night = false).distinct().size)
+        val wednesday = java.time.LocalDate.of(2026, 12, 16)
+        assertEquals(YobiDay.Wednesday.dark, DesignWallpaper.Yobi.palette(night = true, date = wednesday))
+        assertEquals(YobiDay.Wednesday.light, DesignWallpaper.Yobi.palette(night = false, date = wednesday))
+        // The other designs look the same every day.
+        assertEquals(DesignWallpaper.Signal.dark, DesignWallpaper.Signal.palette(night = true, date = wednesday))
     }
 
     @Test

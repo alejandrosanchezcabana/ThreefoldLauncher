@@ -3,6 +3,7 @@ package app.threefoldlauncher.wallpaper
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -10,6 +11,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.threefoldlauncher.data.resilient
 import java.io.IOException
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -20,7 +23,10 @@ internal val Context.wallpaperDataStore by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
-/** The design the theme-following live wallpaper shows, and which still wallpaper the launcher knows is light. */
+/**
+ * The design the theme-following live wallpaper shows, which still wallpaper the launcher knows is light,
+ * and the daily design it keeps on the lock screen.
+ */
 class WallpaperStore(context: Context) {
 
     private val dataStore = context.applicationContext.wallpaperDataStore
@@ -77,6 +83,55 @@ class WallpaperStore(context: Context) {
         }
     }
 
+    /** The daily design kept on the lock screen ([DailyLock]) and what's on it now, or null when off. */
+    val dailyLock: Flow<DailyLock.State?> = dataStore.data
+        .resilient()
+        .map { prefs ->
+            val design = DesignWallpaper.entries.firstOrNull { it.name == prefs[DAILY_LOCK_DESIGN] && it.daily } ?: return@map null
+            val id = prefs[DAILY_LOCK_ID]
+            val date = prefs[DAILY_LOCK_DATE]?.let {
+                try {
+                    LocalDate.parse(it)
+                } catch (e: DateTimeParseException) {
+                    null
+                }
+            }
+            val night = prefs[DAILY_LOCK_NIGHT]
+            val locale = prefs[DAILY_LOCK_LOCALE]
+            val drawn = if (id != null && date != null && night != null && locale != null) DailyLock.Drawn(id, date, night, locale) else null
+            DailyLock.State(design, drawn)
+        }
+        .distinctUntilChanged()
+
+    /** Turns the daily lock picture on with [design], not yet drawn, or off with null. Returns whether it was saved. */
+    suspend fun setDailyLock(design: DesignWallpaper?): Boolean = try {
+        dataStore.edit {
+            if (design == null) it.remove(DAILY_LOCK_DESIGN) else it[DAILY_LOCK_DESIGN] = design.name
+            it.remove(DAILY_LOCK_ID)
+            it.remove(DAILY_LOCK_DATE)
+            it.remove(DAILY_LOCK_NIGHT)
+            it.remove(DAILY_LOCK_LOCALE)
+        }
+        true
+    } catch (e: IOException) {
+        Log.w(TAG, "Couldn't save the lock-screen design", e)
+        false
+    }
+
+    /** Returns whether it was saved. */
+    suspend fun setDailyLockDrawn(drawn: DailyLock.Drawn): Boolean = try {
+        dataStore.edit {
+            it[DAILY_LOCK_ID] = drawn.id
+            it[DAILY_LOCK_DATE] = drawn.date.toString()
+            it[DAILY_LOCK_NIGHT] = drawn.night
+            it[DAILY_LOCK_LOCALE] = drawn.locale
+        }
+        true
+    } catch (e: IOException) {
+        Log.w(TAG, "Couldn't save the lock-screen picture", e)
+        false
+    }
+
     /** Returns whether it was saved. */
     suspend fun setThemeDesign(design: DesignWallpaper): Boolean = try {
         dataStore.edit { it[THEME_DESIGN] = design.name }
@@ -92,6 +147,11 @@ class WallpaperStore(context: Context) {
         val LIGHT_STILL_ID = intPreferencesKey("light_still_id")
         val STILL_BANDS_ID = intPreferencesKey("still_bands_id")
         val STILL_BANDS = stringPreferencesKey("still_bands")
+        val DAILY_LOCK_DESIGN = stringPreferencesKey("daily_lock_design")
+        val DAILY_LOCK_ID = intPreferencesKey("daily_lock_id")
+        val DAILY_LOCK_DATE = stringPreferencesKey("daily_lock_date")
+        val DAILY_LOCK_NIGHT = booleanPreferencesKey("daily_lock_night")
+        val DAILY_LOCK_LOCALE = stringPreferencesKey("daily_lock_locale")
         val DEFAULT = DesignWallpaper.Horizon
     }
 }

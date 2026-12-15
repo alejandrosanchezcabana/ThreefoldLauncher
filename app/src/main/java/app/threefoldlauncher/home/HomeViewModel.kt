@@ -175,6 +175,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         applyWallpaper { wallpapers.followTheme(design) }
     }
 
+    /** Keeps a daily [design] on the lock screen, drawn afresh each day. */
+    fun dailyLock(design: DesignWallpaper) {
+        applyWallpaper { wallpapers.dailyLock(design) }
+    }
+
+    /** Brings the daily lock picture up to date and re-arms its alarm, if it's on. */
+    fun refreshDailyLock() {
+        viewModelScope.launch { wallpapers.refreshDailyLock() }
+    }
+
     fun setWallpaper(picture: Uri, target: WallpaperTarget) {
         applyWallpaper { wallpapers.apply(picture, target) }
     }
