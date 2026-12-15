@@ -2,7 +2,7 @@
 
 Instructions for coding agents working in this repo. `CLAUDE.md` only imports this file, so edit this one.
 
-A minimalist Android launcher (Kotlin + Compose) for any Android 15+ phone. Sideloaded, no Play Store. Keep it device-agnostic: vendor-specific features are optional extras with a standard fallback, and nothing assumes one screen size.
+A minimalist Android launcher (Kotlin + Compose) for any Android 15+ phone. Sideloaded; not on the Play Store. A new permission, network use, or data the app keeps or sends updates the privacy policy, [PRIVACY.md](PRIVACY.md), as well as the README. Keep it device-agnostic: vendor-specific features are optional extras with a standard fallback, and nothing assumes one screen size.
 
 **Before changing anything, read [docs/WORKFLOW.md](docs/WORKFLOW.md) and follow it.** In short:
 

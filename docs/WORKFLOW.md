@@ -101,6 +101,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   | When the change touches | Update |
   | --- | --- |
   | Anything a user would notice: a feature, a permission, network use | [README.md](../README.md) (features, permissions and privacy) |
+  | A permission, network use, or data the app keeps or sends | [PRIVACY.md](../PRIVACY.md), the privacy policy (linked from About) |
   | Look, layout, type, colour, motion or copy | [DESIGN.md](DESIGN.md) |
   | Scenes: model, rules, signals, override, UI | [SCENES.md](SCENES.md) |
   | Tests, the emulator script or test setup | [TESTING.md](TESTING.md) |

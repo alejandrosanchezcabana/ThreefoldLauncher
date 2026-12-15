@@ -207,6 +207,7 @@
     <string name="about_credits">Credits</string>
     <string name="about_weather_credit">Weather data by Open-Meteo.com (CC BY 4.0)</string>
     <string name="about_news_credit">News comes from the feeds you choose; articles belong to their publishers.</string>
+    <string name="about_privacy">Privacy policy</string>
     <string name="about_source">Source code on GitHub</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_intro">Threefold uses these libraries, all under the Apache License 2.0, whose full text follows:</string>

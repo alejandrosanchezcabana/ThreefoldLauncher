@@ -33,7 +33,7 @@ Threefold has no account, no analytics and no server of its own. It only goes on
 - **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location.
 - **News:** the RSS/Atom feeds you turn on, and their article pictures.
 
-Everything else stays on the device. A settings export is a plain JSON file saved wherever you choose. It includes your scenes' places, so keep it somewhere private. Some features ask for a permission when you first use them:
+Everything else stays on the device; the [privacy policy](PRIVACY.md) has the details. A settings export is a plain JSON file saved wherever you choose. It includes your scenes' places, so keep it somewhere private. Some features ask for a permission when you first use them:
 
 | Permission | Used for |
 | --- | --- |
