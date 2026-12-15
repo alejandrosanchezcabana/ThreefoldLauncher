@@ -1,0 +1,39 @@
+{
+  "format": "threefold-settings",
+  "version": 1,
+  "exportedAt": 1797151260000,
+  "stores": {
+    "favorites": {
+      "scenes": {
+        "type": "string",
+        "value": "{\"version\":1,\"groups\":[{\"type\":\"scene\",\"id\":\"work\",\"name\":\"Work\",\"apps\":[\"0/com.google.android.gm/com.google.android.gm.ConversationListActivityGmail\",\"0/com.google.android.calendar/com.android.calendar.AllInOneActivity\"],\"times\":[{\"days\":[1,2,3,4,5],\"start\":\"08:00\",\"end\":\"18:00\"}],\"androidAuto\":false,\"places\":[],\"paused\":false},{\"type\":\"scene\",\"id\":\"evening\",\"name\":\"Evening\",\"apps\":[\"0/com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity\",\"0/com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity\"],\"times\":[{\"days\":[1,2,3,4,5,6,7],\"start\":\"19:00\",\"end\":\"23:30\"}],\"androidAuto\":false,\"places\":[],\"paused\":false},{\"type\":\"always\",\"apps\":[\"0/com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity\",\"0/com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity\",\"0/com.android.chrome/com.google.android.apps.chrome.Main\"]}]}"
+      }
+    },
+    "tags": {
+      "tags": {
+        "type": "string",
+        "value": "0/com.google.android.gm/com.google.android.gm.ConversationListActivityGmail\tWork\n0/com.google.android.calendar/com.android.calendar.AllInOneActivity\tWork\n0/com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity\tWork\n0/com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity\tMedia\n0/com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity\tMedia\n0/com.android.camera2/com.android.camera.CameraLauncher\tMedia\n0/com.google.android.apps.maps/com.google.android.maps.MapsActivity\tTravel"
+      }
+    },
+    "style": {
+      "clock": {
+        "type": "string",
+        "value": "Industrial"
+      },
+      "look": {
+        "type": "string",
+        "value": "Industrial"
+      },
+      "icons": {
+        "type": "string",
+        "value": "Colour"
+      }
+    },
+    "wallpaper": {
+      "theme_design": {
+        "type": "string",
+        "value": "Yobi"
+      }
+    }
+  }
+}

@@ -10,6 +10,15 @@ Threefold Launcher is a home screen for Android 15 and newer. It puts your favor
 
 It isn't on the Play Store yet: you build it from source and install it with adb.
 
+<p align="center">
+  <img src="docs/screenshots/1-monday.png" width="200" alt="Main page on Monday with the Yōbi wallpaper">
+  <img src="docs/screenshots/2-tuesday.png" width="200" alt="Main page on Tuesday evening, dark, with the Evening scene">
+  <img src="docs/screenshots/6-saturday.png" width="200" alt="Departure board clock on Saturday">
+  <img src="docs/screenshots/7-sunday.png" width="200" alt="HUD clock on Sunday evening">
+</p>
+
+More in [docs/screenshots](docs/screenshots/README.md).
+
 ## Features
 
 - **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. You can add more widget pages to the right; dots at the bottom show up once there are more than three pages.
