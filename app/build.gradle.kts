@@ -34,13 +34,19 @@ check(uploadKey.isEmpty() || uploadKey.size == uploadKeyProps.size) {
 // The version code is MAJOR·10000 + MINOR·100 + PATCH, so v0.1.0 is 100 and v1.2.3 is 10203, and each
 // release tag must be higher than the last. Builds of an untagged commit, and every debug build, are
 // version "dev" with code 1, so the debug build on a phone never counts as a downgrade.
-val releaseTag = git("describe", "--tags", "--exact-match", "--match", "v[0-9]*", "HEAD").get()
-// A tag out of range (v1.100.0) counts as no release tag.
-val releaseVersion: Pair<Int, String>? = Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(releaseTag)
-    ?.destructured?.toList()?.map(String::toInt)
-    ?.takeIf { (_, minor, patch) -> minor < 100 && patch < 100 }
-    ?.let { (major, minor, patch) -> (major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch" }
-val treeDirty = git("status", "--porcelain", "--untracked-files=no").get().isNotEmpty()
+// Every v* tag on HEAD, of which exactly one must be a release tag; out-of-range ones (v1.100.0)
+// and others (v1.2.3-rc1) don't count.
+val headTags = git("tag", "--points-at", "HEAD", "--list", "v[0-9]*").get().lines().filter(String::isNotBlank)
+val releaseVersions: Map<String, Pair<Int, String>> = headTags.mapNotNull { tag ->
+    Regex("""v(\d+)\.(\d+)\.(\d+)""").matchEntire(tag)
+        ?.destructured?.toList()?.map(String::toInt)
+        ?.takeIf { (_, minor, patch) -> minor < 100 && patch < 100 }
+        ?.let { (major, minor, patch) -> tag to ((major * 10_000 + minor * 100 + patch) to "$major.$minor.$patch") }
+}.toMap()
+val releaseVersion: Pair<Int, String>? = releaseVersions.values.singleOrNull()
+// Untracked files count too: Gradle builds a new source file whether or not it's committed.
+// Ignored files (build output, local.properties) don't show here.
+val treeDirty = git("status", "--porcelain").get().isNotEmpty()
 
 // A bundle signed with the upload key goes to Play, so it must come from a clean, tagged commit:
 // otherwise two uploads could share a version code, or a bundle could hold changes no commit has.
@@ -48,9 +54,10 @@ val treeDirty = git("status", "--porcelain", "--untracked-files=no").get().isNot
 // pre-upload check on an emulator) work on any commit.
 val signedReleaseProblem: String? = when {
     uploadKey.isEmpty() -> null
-    releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH)" +
-        (if (releaseTag.isEmpty()) "" else "; $releaseTag isn't one, and MINOR and PATCH must be below 100")
-    treeDirty -> "the working tree has uncommitted changes"
+    releaseVersions.size > 1 -> "HEAD has more than one release tag (${releaseVersions.keys.joinToString()})"
+    releaseVersion == null -> "HEAD has no release tag (vMAJOR.MINOR.PATCH, MINOR and PATCH below 100)" +
+        (if (headTags.isEmpty()) "" else "; ${headTags.joinToString()} isn't one")
+    treeDirty -> "the working tree has uncommitted changes or untracked files"
     else -> null
 }
 
