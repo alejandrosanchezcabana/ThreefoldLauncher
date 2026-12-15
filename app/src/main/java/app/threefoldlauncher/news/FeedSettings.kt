@@ -20,7 +20,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -40,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.SheetTitle
 
 /**
  * Bottom sheet with the feeds: those switched on first (tap one to move or remove it), then the
@@ -62,14 +63,9 @@ fun FeedSettings(
     val offByCategory = remember(feeds) {
         feeds.filter { !it.enabled }.groupBy { it.category }.toSortedMap().toList()
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    BrandSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
-            Text(
-                text = cased(stringResource(R.string.news_feeds)),
-                style = MaterialTheme.typography.titleMedium,
-                letterSpacing = spacing,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
+            SheetTitle(stringResource(R.string.news_feeds))
             LazyColumn(Modifier.weight(1f, fill = false)) {
                 if (on.isNotEmpty()) {
                     header("header-on", R.string.news_feeds_on)

@@ -17,7 +17,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +43,10 @@ import app.threefoldlauncher.data.BackupRead
 import app.threefoldlauncher.data.SettingsBackup
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.SheetTitle
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -86,7 +87,7 @@ fun AboutSheet(
     onDismiss: () -> Unit,
 ) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    BrandSheet(onDismissRequest = onDismiss) {
         // Each view starts at its top: the licenses link sits at the bottom of the overview.
         val scroll = key(showLicenses) { rememberScrollState() }
         Column(
@@ -123,7 +124,7 @@ private fun Overview(
         } catch (_: IllegalArgumentException) {
         }
     }
-    Title(stringResource(R.string.about_title))
+    SheetTitle(stringResource(R.string.about_title))
     Value(
         stringResource(R.string.about_version),
         stringResource(R.string.about_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
@@ -277,7 +278,7 @@ private fun Licenses(onBack: () -> Unit) {
     QuietButton(onClick = onBack, modifier = Modifier.padding(horizontal = 12.dp)) {
         Text("‹ " + cased(stringResource(R.string.about_title)), letterSpacing = LocalLook.current.letterSpacing)
     }
-    Title(stringResource(R.string.about_licenses))
+    SheetTitle(stringResource(R.string.about_licenses))
     Note(stringResource(R.string.about_licenses_intro))
     LIBRARIES.forEach { Note("• $it") }
     Note(stringResource(R.string.about_mpl_note))
@@ -311,16 +312,6 @@ private fun commitDate(epochSeconds: Long): String {
     if (epochSeconds <= 0) return "?"
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0])
     return Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault()).format(formatter)
-}
-
-@Composable
-private fun Title(text: String) {
-    Text(
-        text = cased(text),
-        style = MaterialTheme.typography.titleMedium,
-        letterSpacing = LocalLook.current.letterSpacing,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-    )
 }
 
 @Composable

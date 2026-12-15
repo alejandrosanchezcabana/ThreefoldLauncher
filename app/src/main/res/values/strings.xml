@@ -227,4 +227,5 @@
     <string name="backup_confirm">Replace your favorites, scenes, tags, feeds, style and wallpaper design with the ones in this file?</string>
     <string name="backup_replace">Replace</string>
     <string name="backup_cancel">Cancel</string>
+    <string name="sheet_handle">Drag handle</string>
 </resources>

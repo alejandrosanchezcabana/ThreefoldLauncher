@@ -1,0 +1,91 @@
+package app.threefoldlauncher.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.threefoldlauncher.R
+import app.threefoldlauncher.clock.TickRule
+import app.threefoldlauncher.style.LocalLook
+import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.theme.Brand
+import app.threefoldlauncher.ui.theme.LocalLightWallpaper
+
+/**
+ * Every bottom sheet in the launcher (#181): a brand surface (navy under light text, warm paper under dark),
+ * the [SheetHandle] hairline instead of Material's pill, and no half-height stop, so one Back or one drag
+ * down closes it. Put a [SheetTitle] at its top when it has a title.
+ *
+ * A caller that passes its own [sheetState] keeps the same rule by leaving out the partially expanded state.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BrandSheet(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        containerColor = Brand.sheet(LocalLightWallpaper.current),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        dragHandle = { SheetHandle() },
+        content = content,
+    )
+}
+
+/** The drag handle: a 32dp hairline with end ticks, in ink at 50%, like a short [TickRule]. */
+@Composable
+fun SheetHandle(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current.copy(alpha = 0.5f)
+    val description = stringResource(R.string.sheet_handle)
+    // 20dp above and below the 8dp ticks: the same 48dp touch height as Material's handle.
+    Canvas(
+        modifier
+            .padding(vertical = 20.dp)
+            .width(32.dp)
+            .height(8.dp)
+            .semantics { contentDescription = description },
+    ) {
+        val stroke = 1.dp.toPx()
+        val mid = size.height / 2
+        drawLine(color, Offset(0f, mid), Offset(size.width, mid), stroke)
+        drawLine(color, Offset(stroke / 2, 0f), Offset(stroke / 2, size.height), stroke)
+        drawLine(color, Offset(size.width - stroke / 2, 0f), Offset(size.width - stroke / 2, size.height), stroke)
+    }
+}
+
+/** A sheet's title, cased like a label, with a [TickRule] under it. */
+@Composable
+fun SheetTitle(text: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
+        Text(
+            text = cased(text),
+            style = MaterialTheme.typography.titleMedium,
+            letterSpacing = LocalLook.current.letterSpacing,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        TickRule()
+    }
+}
