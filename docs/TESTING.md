@@ -5,7 +5,7 @@ Three layers, from fastest to slowest. The emulator checks behaviour; the phone 
 | Layer | Where | Runs on | Command |
 | --- | --- | --- | --- |
 | Unit | `app/src/test` | JVM | `./gradlew testDebugUnitTest` |
-| Instrumented | `app/src/androidTest` | Emulator only: CI runs the suite; locally, the classes you touch (the whole suite only in the cases in [WORKFLOW.md § 2](WORKFLOW.md#2-build-and-test)) | `scripts/emulator.sh test` (see [Emulator](#emulator)) |
+| Instrumented | `app/src/androidTest` | Emulator only: CI runs the suite; locally, the tests you're writing or that cover your change (the whole suite only in the cases in [WORKFLOW.md § 2](WORKFLOW.md#2-build-and-test)) | `scripts/emulator.sh test` (see [Emulator](#emulator)) |
 | Device | — | The phone | [WORKFLOW.md § 3](WORKFLOW.md#3-phone) |
 
 ## Unit tests
