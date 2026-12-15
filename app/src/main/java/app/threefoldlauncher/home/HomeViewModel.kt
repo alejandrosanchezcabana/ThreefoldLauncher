@@ -119,12 +119,17 @@ val HomeState.sceneLine: SceneLine?
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
-    // Cached at the largest size a look draws at the current font size, and scaled down for smaller
-    // looks. A font size raised later draws them a little soft until the launcher restarts.
-    private val iconSizePx = application.resources.let {
-        (Look.MAX_ICON_SIZE.value * Look.iconScale(it.configuration.fontScale) * it.displayMetrics.density).toInt()
-    }
-    private val repository = AppRepository(application, IconCache(application, iconSizePx))
+    private val iconSizePx = (Look.MAX_ICON_SIZE.value * application.resources.displayMetrics.density).toInt()
+
+    // App icons render at the largest size a look draws at the current font size (read for each icon,
+    // so raising the font size while the launcher runs gets sharp icons), and scale down for smaller looks.
+    private val repository = AppRepository(
+        application,
+        IconCache(application) {
+            val resources = application.resources
+            (iconSizePx * Look.iconScale(resources.configuration.fontScale)).toInt()
+        },
+    )
     private val appShortcuts = AppShortcuts(application, iconSizePx)
     private val media = MediaWatcher(application, viewModelScope)
 
