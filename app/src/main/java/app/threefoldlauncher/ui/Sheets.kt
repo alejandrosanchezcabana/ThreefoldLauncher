@@ -1,10 +1,12 @@
 package app.threefoldlauncher.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
@@ -14,6 +16,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -53,29 +56,38 @@ fun BrandSheet(
     )
 }
 
-/** The drag handle: a 32dp hairline with end ticks, in ink at 50%, like a short [TickRule]. */
+/**
+ * The drag handle: a 32dp hairline in ink at 50%, with end ticks like a short [TickRule] in looks with
+ * rules (Industrial), centred in a 48dp square, since Material gives it the sheet's Dismiss action.
+ */
 @Composable
 fun SheetHandle(modifier: Modifier = Modifier) {
     val color = LocalContentColor.current.copy(alpha = 0.5f)
+    val ticks = LocalLook.current.rules
     val description = stringResource(R.string.sheet_handle)
-    // 20dp above and below the 8dp ticks: the same 48dp touch height as Material's handle.
-    Canvas(
+    Box(
         modifier
-            .padding(vertical = 20.dp)
-            .width(32.dp)
-            .height(8.dp)
+            .size(48.dp)
             .semantics { contentDescription = description }
             .testTag(TestTags.SHEET_HANDLE),
+        contentAlignment = Alignment.Center,
     ) {
-        val stroke = 1.dp.toPx()
-        val mid = size.height / 2
-        drawLine(color, Offset(0f, mid), Offset(size.width, mid), stroke)
-        drawLine(color, Offset(stroke / 2, 0f), Offset(stroke / 2, size.height), stroke)
-        drawLine(color, Offset(size.width - stroke / 2, 0f), Offset(size.width - stroke / 2, size.height), stroke)
+        Canvas(Modifier.width(32.dp).height(8.dp)) {
+            val stroke = 1.dp.toPx()
+            val mid = size.height / 2
+            drawLine(color, Offset(0f, mid), Offset(size.width, mid), stroke)
+            if (ticks) {
+                drawLine(color, Offset(stroke / 2, 0f), Offset(stroke / 2, size.height), stroke)
+                drawLine(color, Offset(size.width - stroke / 2, 0f), Offset(size.width - stroke / 2, size.height), stroke)
+            }
+        }
     }
 }
 
-/** A sheet's title, cased like a label, with a [TickRule] under it. It wraps rather than truncate at large font sizes. */
+/**
+ * A sheet's title, cased like a label, with a [TickRule] under it in looks with rules (Industrial). It wraps
+ * rather than truncate at large font sizes.
+ */
 @Composable
 fun SheetTitle(text: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
@@ -85,6 +97,6 @@ fun SheetTitle(text: String, modifier: Modifier = Modifier) {
             letterSpacing = LocalLook.current.letterSpacing,
             modifier = Modifier.padding(bottom = 4.dp),
         )
-        TickRule()
+        if (LocalLook.current.rules) TickRule()
     }
 }
