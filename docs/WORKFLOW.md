@@ -121,7 +121,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   gh pr create -R alejandrosanchezcabana/ThreefoldLauncher -B main -H <your-user>:<branch> -t "…" -b "…"
   ```
   The body says what changed, how it was checked (unit tests, lint and the instrumented suite, each with its result, and whether it was checked on the phone), whether the docs were updated, and what's left. Checks still running are left unticked and ticked when they pass. For a change to the UI, it also names the Do and don't rules the change touches and says it keeps them, and lists any [known gap](DESIGN.md#known-gaps) it closes. It links the issue when there is one, and follows the [PR template](../.github/pull_request_template.md).
-- **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ThreefoldLauncher` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI", except on a docs-only PR, which gets no checks. Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
+- **CI:** GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs unit tests, the debug build and lint, an unsigned release bundle (`bundleRelease`, with R8) and `lintRelease`, plus the instrumented suite on an API 36 emulator, on every PR and every push to `main`, and weekly on `main`. It skips a change only when every changed file is Markdown, under `docs/`, `LICENSE` or an issue template (the workflow's `paths-ignore`). On a PR that changes no app code or build files (`app/`, `gradle/`, the Gradle scripts and properties, the wrapper, `ci.yml`), the emulator job shows as skipped. Otherwise every job that runs must be green before merging: the run takes a few seconds to appear after a push, so wait until `gh pr checks <N> -R alejandrosanchezcabana/ThreefoldLauncher` lists the jobs, then add `--watch`. "No checks reported" right after a push means not queued yet, not "no CI", except on a docs-only PR, which gets no checks. Failed runs keep their reports as artifacts. CI doesn't replace the local run or the phone check.
 
 ## 5. Review loop
 
@@ -175,7 +175,16 @@ threefoldUploadKeyAlias=upload
 threefoldUploadKeyPassword=…
 ```
 
-In CI, set the same four as environment variables named `ORG_GRADLE_PROJECT_threefoldUploadStoreFile` and so on. Set all four or none: the build stops if only some are there.
+In CI, the [Release workflow](../.github/workflows/release.yml) signs with four repository secrets instead (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `UPLOAD_KEYSTORE_BASE64` | the keystore file, base64-encoded: `base64 -i ~/keys/threefold-upload.jks \| pbcopy` |
+| `UPLOAD_KEYSTORE_PASSWORD` | the keystore password |
+| `UPLOAD_KEY_ALIAS` | `upload` |
+| `UPLOAD_KEY_PASSWORD` | the same password (PKCS12, see above) |
+
+The workflow writes the keystore outside the checkout, passes the rest to Gradle as `ORG_GRADLE_PROJECT_*` environment variables, and deletes the keystore when it's done. Anywhere else, set all four Gradle properties or none: the build stops if only some are there.
 
 **Versions come from tags.** A release is a `vMAJOR.MINOR.PATCH` tag on a commit of `main`, with MAJOR up to 209999 (so the code stays under Play's limit of 2100000000) and MINOR and PATCH below 100; `v0.0.0` doesn't count, since its code would be 0. A release build of a tagged commit takes its version name from the tag (`v1.2.3` is 1.2.3) and its version code from MAJOR·10000 + MINOR·100 + PATCH (`v0.1.0` is 100, `v1.2.3` is 10203). Play refuses a version code it has seen, so every release tag must be higher than the last. Debug builds, and release builds of an untagged commit, are version `dev` with code 1. The About screen shows the version and the commit a build comes from.
 
@@ -197,7 +206,7 @@ cd <scratch-dir>/wt-release
    git tag -a v0.1.0 -m "Threefold 0.1.0" HEAD
    git push origin v0.1.0
    ```
-3. **Build the bundle and check its signature:**
+3. **Get the signed bundle.** Pushing the tag runs the Release workflow, which builds the bundle, checks its signature and keeps it, with R8's mapping, as the run's `app-release-v0.1.0` artifact for 30 days: download it with `gh run download <run-id> -n app-release-v0.1.0`, taking the run ID from `gh run list -w Release`. Without the secrets that run fails, and you can build the bundle in the worktree instead and check its signature:
    ```bash
    ./gradlew bundleRelease
    jarsigner -verify app/build/outputs/bundle/release/app-release.aab

@@ -1,0 +1,75 @@
+name: Release
+
+# A pushed release tag (vMAJOR.MINOR.PATCH, see docs/WORKFLOW.md § Release) builds the bundle signed
+# with the Play upload key, from the repo's secrets, and keeps it as an artifact to upload to Play.
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: Signed release bundle
+    # Forks have neither the secrets nor a reason to sign.
+    if: github.repository == 'alejandrosanchezcabana/ThreefoldLauncher'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      ORG_GRADLE_PROJECT_threefoldUploadStorePassword: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+      ORG_GRADLE_PROJECT_threefoldUploadKeyAlias: ${{ secrets.UPLOAD_KEY_ALIAS }}
+      ORG_GRADLE_PROJECT_threefoldUploadKeyPassword: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      # Without all four secrets the build would come out unsigned, or stop with a less clear error.
+      - name: Check the signing secrets
+        run: |
+          for name in UPLOAD_KEYSTORE_BASE64 ORG_GRADLE_PROJECT_threefoldUploadStorePassword \
+                      ORG_GRADLE_PROJECT_threefoldUploadKeyAlias ORG_GRADLE_PROJECT_threefoldUploadKeyPassword; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing signing secret for $name (see docs/WORKFLOW.md § Release)"; exit 1
+            fi
+          done
+
+      # Outside the checkout, so the working tree stays clean for checkSignedRelease.
+      - name: Write the upload keystore
+        run: |
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "ORG_GRADLE_PROJECT_threefoldUploadStoreFile=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      # checkSignedRelease stops this unless the tag is a release tag and the tree is clean.
+      - name: Build the signed bundle
+        run: ./gradlew --no-daemon bundleRelease
+
+      # jarsigner exits 0 on an unsigned bundle too, so check what it prints.
+      - name: Check the signature
+        run: |
+          out=$(jarsigner -verify app/build/outputs/bundle/release/app-release.aab)
+          echo "$out"
+          grep -q '^jar verified\.' <<<"$out" || { echo "::error::The bundle isn't signed"; exit 1; }
+
+      - name: Remove the upload keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Upload the bundle and its R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-${{ github.ref_name }}
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+          if-no-files-found: error
