@@ -170,6 +170,9 @@ private val failedThumbnails = mutableStateMapOf<String, Long>()
 
 private const val THUMBNAIL_RETRY_MS = 5 * 60_000L
 
+/** The source and age under a headline: secondary, but readable over any picture (`WallpaperScrimTest`). */
+internal const val META_ALPHA = 0.65f
+
 @Composable
 private fun ArticleText(article: Article, now: Long, modifier: Modifier = Modifier) {
     val look = LocalLook.current
@@ -187,7 +190,7 @@ private fun ArticleText(article: Article, now: Long, modifier: Modifier = Modifi
             text = cased(stringResource(R.string.news_meta, article.source, ageText(News.age(now, article.publishedAt)))),
             fontSize = 13.sp,
             letterSpacing = look.letterSpacing,
-            color = LocalContentColor.current.copy(alpha = 0.6f),
+            color = LocalContentColor.current.copy(alpha = META_ALPHA),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp),
