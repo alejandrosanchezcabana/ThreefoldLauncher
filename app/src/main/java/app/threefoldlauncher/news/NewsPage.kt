@@ -170,7 +170,7 @@ private val failedThumbnails = mutableStateMapOf<String, Long>()
 
 private const val THUMBNAIL_RETRY_MS = 5 * 60_000L
 
-/** The source and age under a headline: secondary, but readable over any picture (`WallpaperScrimTest`). */
+/** The source and age under a headline: secondary, but 4.5:1 over any picture under the no-blur scrim (`WallpaperScrimTest`). */
 internal const val META_ALPHA = 0.65f
 
 @Composable
