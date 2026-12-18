@@ -19,6 +19,8 @@ from pathlib import Path
 MAX_TESTS = 50
 MAX_LINES = 20
 MAX_LINE_LENGTH = 500
+# GitHub drops a step's summary whole when it's over 1 MiB.
+MAX_SUMMARY_BYTES = 900_000
 
 STACK_FRAME = re.compile(r"\s+at \S+\(.*\)\s*$")
 
@@ -53,7 +55,7 @@ def read(results):
     for file in files:
         try:
             cases = list(ET.parse(file).getroot().iter("testcase"))
-        except (ET.ParseError, OSError, ValueError) as error:
+        except (ET.ParseError, LookupError, OSError, ValueError) as error:
             notes.append(clean(f"Couldn't read {file}: {error}"))
             continue
         for case in cases:
@@ -87,13 +89,16 @@ def main():
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
+        blocks = ["\n".join([name, *(f"    {line}" for line in lines)]) for name, lines in shown]
+        text = f"### {title}\n\n"
+        for block in notes + blocks:
+            block = f"<pre>{html.escape(block)}</pre>\n\n"
+            if len((text + block).encode()) > MAX_SUMMARY_BYTES:
+                text += "The rest is in the job log.\n"
+                break
+            text += block
         with open(summary, "a", encoding="utf-8") as out:
-            out.write(f"### {title}\n\n")
-            for name, lines in shown:
-                body = html.escape("\n".join([name, *(f"    {line}" for line in lines)]))
-                out.write(f"<pre>{body}</pre>\n\n")
-            for note in notes:
-                out.write(f"<pre>{html.escape(note)}</pre>\n\n")
+            out.write(text)
 
 
 if __name__ == "__main__":
