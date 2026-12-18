@@ -59,7 +59,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Type
 
 - **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
-- **Long reading:** News headlines, notes, error messages, the text of a confirmation and license texts use the look's prose typeface (`Look.proseFamily`): the system sans in Industrial, the look's own typeface in the others. A headline's source and age, and notes that only report a status, stay in the label typeface.
+- **Long reading:** News headlines, notes, text field and location errors, the text of a confirmation and license texts use the look's prose typeface (`Look.proseFamily`): the system sans in Industrial, the look's own typeface in the others. A headline's source and age, notes that only report a status, and a failed feed's line (a status and its address) stay in the label typeface.
 - **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. Dots have a radius of 0.36 of the pitch. Unlit dots are 12%, or 9% below a 7dp pitch, where a denser grid would crowd the digits.
 - **Other clock styles:** Classic, Centered and Compact set the time in the look's typeface rather than the matrix, with the date and weather at 18sp (16sp for Centered and Compact). They suit the non-Industrial looks.
 - **Dot-matrix clock styles:** all share the matrix, hairlines and one red mark, and differ in size and layout.

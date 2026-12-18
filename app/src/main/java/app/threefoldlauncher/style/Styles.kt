@@ -117,7 +117,7 @@ data class Look(
     val squareCorners: Boolean = false,
     /** Hairline tick rules next to section letters. */
     val rules: Boolean = false,
-    /** Typeface of long reading (News headlines, notes, error messages, confirmations): proportional, where [fontFamily] is for labels and figures. */
+    /** Typeface of long reading (News headlines, notes, field errors, confirmations): proportional, where [fontFamily] is for labels and figures. */
     val proseFamily: FontFamily = fontFamily,
     /** Set from [StyleSettings.icons], not by the look itself. */
     val icons: IconStyle = IconStyle.Colour,
