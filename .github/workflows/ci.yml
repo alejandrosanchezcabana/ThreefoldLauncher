@@ -149,6 +149,11 @@ jobs:
           fi
           echo "$tests instrumented tests ran"
 
+      # Gradle's log doesn't name the failed tests. This only prints them: the step that failed fails the job.
+      - name: List the failed tests
+        if: failure()
+        run: python3 scripts/failed-tests.py app/build/outputs/androidTest-results/connected
+
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v4
