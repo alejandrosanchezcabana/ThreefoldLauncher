@@ -129,7 +129,7 @@ fun NewsPage(viewModel: NewsViewModel, onScreen: Boolean) {
 }
 
 @Composable
-private fun ArticleRow(article: Article, now: Long, onClick: () -> Unit) {
+internal fun ArticleRow(article: Article, now: Long, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -163,7 +163,7 @@ private fun Thumbnail(url: String) {
     )
 }
 
-private val THUMBNAIL_SHAPE = RoundedCornerShape(12.dp)
+private val THUMBNAIL_SHAPE = RoundedCornerShape(2.dp)
 
 /** When each thumbnail URL last failed to load, for this process. */
 private val failedThumbnails = mutableStateMapOf<String, Long>()
@@ -174,10 +174,11 @@ private const val THUMBNAIL_RETRY_MS = 5 * 60_000L
 private fun ArticleText(article: Article, now: Long, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     Column(modifier) {
-        // Headlines are content, so they keep their own casing even in the Industrial look.
+        // Headlines are content to read, so they keep their own casing and a proportional face even in the Industrial look.
         Text(
             text = article.title,
             fontSize = 17.sp,
+            fontFamily = look.proseFamily,
             fontWeight = look.labelWeight,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,

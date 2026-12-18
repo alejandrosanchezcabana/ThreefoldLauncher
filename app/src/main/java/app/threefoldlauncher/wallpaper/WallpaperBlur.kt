@@ -23,7 +23,8 @@ import kotlin.math.roundToInt
 /**
  * Softens the wallpaper behind a page full of text: blurs it (window background blur) and
  * lays a scrim over it, both scaled by [amount] (0 = none, 1 = full) so they fade with a swipe.
- * The scrim is darker when cross-window blur is off (battery saver, some accessibility settings).
+ * The scrim is much stronger when cross-window blur is off (battery saver, some accessibility settings),
+ * since nothing else then softens a wallpaper's lines behind the text.
  * It contrasts with the text: dark behind light text, light behind dark text on a light wallpaper.
  */
 @Composable
@@ -60,4 +61,6 @@ fun WallpaperBlur(amount: () -> Float, modifier: Modifier = Modifier) {
 
 private val BLUR_RADIUS = 24.dp
 private const val SCRIM_WITH_BLUR = 0.3f
-private const val SCRIM_WITHOUT_BLUR = 0.5f
+
+/** Enough to hide line art behind headlines, and to keep them readable over any picture (`WallpaperScrimTest`). */
+internal const val SCRIM_WITHOUT_BLUR = 0.8f

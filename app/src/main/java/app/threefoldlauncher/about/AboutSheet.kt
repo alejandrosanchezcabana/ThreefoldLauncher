@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.BuildConfig
 import app.threefoldlauncher.R
@@ -46,6 +45,7 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.Note
 import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
@@ -298,6 +298,7 @@ private fun LicenseText(text: String) {
     Text(
         text = text.trimIndent().trim(),
         style = MaterialTheme.typography.bodySmall,
+        fontFamily = LocalLook.current.proseFamily,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
     )
 }
@@ -365,17 +366,5 @@ internal fun Link(text: String, onClick: () -> Unit) {
             .heightIn(min = MIN_TARGET)
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
-    )
-}
-
-/** A note in sentence case; a [status] line (one that only reports a state) is cased like a label. */
-@Composable
-private fun Note(text: String, status: Boolean = false) {
-    Text(
-        text = if (status) cased(text) else text,
-        style = MaterialTheme.typography.bodySmall,
-        letterSpacing = if (status) LocalLook.current.letterSpacing else TextUnit.Unspecified,
-        color = LocalContentColor.current.copy(alpha = 0.6f),
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
     )
 }
