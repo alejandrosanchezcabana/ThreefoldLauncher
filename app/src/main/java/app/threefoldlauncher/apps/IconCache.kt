@@ -58,35 +58,19 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
 
     /**
      * Mono uses the app's themed-icon layer (the monochrome layer of its adaptive icon), shaped like
-     * the other icons and kept as a mask. Apps without one fall back to their full icon, which the
-     * caller greys out.
+     * the other icons and kept as a mask. Apps without one get a glyph derived from their icon
+     * ([MonoGlyph], #189); only when none can be derived do they fall back to their full icon, which
+     * the caller greys out.
      */
     private fun render(app: AppInfo, mono: Boolean, sizePx: Int): AppIcon {
-        val adaptive = if (mono) app.info.getIcon(densityDpi) as? AdaptiveIconDrawable else null
-        val monochrome = adaptive?.monochrome
-        if (monochrome != null) {
-            return AppIcon(monochromeMask(adaptive, monochrome, sizePx).asImageBitmap(), mask = true, badge = badge(app, sizePx))
+        if (mono) {
+            val icon = app.info.getIcon(densityDpi)
+            val adaptive = icon as? AdaptiveIconDrawable
+            val monochrome = adaptive?.monochrome
+            val mask = if (monochrome != null) layerOnly(adaptive, monochrome, sizePx) else derivedMonoMask(icon, sizePx)
+            if (mask != null) return AppIcon(mask.asImageBitmap(), mask = true, badge = badge(app, sizePx))
         }
         return AppIcon(app.info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx).asImageBitmap(), mask = false)
-    }
-
-    /**
-     * Draws [monochrome] the way an adaptive icon draws its layers (a quarter of the size beyond each
-     * edge, clipped to the icon shape), but on a transparent bitmap. Wrapping it in a new
-     * AdaptiveIconDrawable instead would paint its layers over black, leaving an opaque square.
-     */
-    private fun monochromeMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable, sizePx: Int): Bitmap {
-        val bitmap = createBitmap(sizePx, sizePx)
-        val canvas = Canvas(bitmap)
-        // The icon mask path is in a 100 × 100 space.
-        val shape = Path(adaptive.iconMask).apply {
-            transform(Matrix().apply { setScale(sizePx / MASK_SIZE, sizePx / MASK_SIZE) })
-        }
-        canvas.clipPath(shape)
-        val inset = sizePx / 4
-        monochrome.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
-        monochrome.draw(canvas)
-        return bitmap
     }
 
     /** The work-profile (or Private Space) badge alone, on a transparent icon-sized square; null for personal apps. */
@@ -103,6 +87,41 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
 
     private companion object {
         const val MAX_ICONS = 300
-        const val MASK_SIZE = 100f
     }
 }
+
+/**
+ * A Mono mask for an icon with no monochrome layer: [MonoGlyph] run on its pixels, or null when no
+ * clear glyph shows (or the pixels can't be read).
+ */
+internal fun derivedMonoMask(icon: Drawable, sizePx: Int): Bitmap? = runCatching {
+    val full = icon.toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).pixels()
+    val foreground = (icon as? AdaptiveIconDrawable)?.let { adaptive ->
+        adaptive.foreground?.let { layerOnly(adaptive, it, sizePx).pixels() }
+    }
+    MonoGlyph.derive(full, foreground)
+        ?.let { Bitmap.createBitmap(it, sizePx, sizePx, Bitmap.Config.ARGB_8888) }
+}.getOrNull()
+
+/**
+ * Draws one [layer] of [adaptive] the way an adaptive icon draws its layers (a quarter of the size
+ * beyond each edge, clipped to the icon shape), but on a transparent bitmap. Wrapping it in a new
+ * AdaptiveIconDrawable instead would paint its layers over black, leaving an opaque square.
+ */
+private fun layerOnly(adaptive: AdaptiveIconDrawable, layer: Drawable, sizePx: Int): Bitmap {
+    val bitmap = createBitmap(sizePx, sizePx)
+    val canvas = Canvas(bitmap)
+    // The icon mask path is in a 100 × 100 space.
+    val shape = Path(adaptive.iconMask).apply {
+        transform(Matrix().apply { setScale(sizePx / MASK_SIZE, sizePx / MASK_SIZE) })
+    }
+    canvas.clipPath(shape)
+    val inset = sizePx / 4
+    layer.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
+    layer.draw(canvas)
+    return bitmap
+}
+
+private fun Bitmap.pixels(): IntArray = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+
+private const val MASK_SIZE = 100f

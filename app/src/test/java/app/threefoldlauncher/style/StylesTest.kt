@@ -25,10 +25,20 @@ class StylesTest {
 
     @Test
     fun `icons follow the setting, not the look`() {
-        assertEquals(IconStyle.Colour, StyleSettings().icons)
         val look = LookStyle.Industrial.look
         assertTrue(look.copy(icons = IconStyle.Mono).showIcons)
         assertTrue(!look.copy(icons = IconStyle.Off).showIcons)
         assertEquals(IconStyle.Mono, enumOrDefault("Mono", IconStyle.Colour))
+    }
+
+    @Test
+    fun `icons default to Mono in Industrial and Colour in every other look`() {
+        assertEquals(IconStyle.Mono, StyleSettings().icons)
+        assertEquals(IconStyle.Mono, IconStyle.defaultFor(LookStyle.Industrial))
+        LookStyle.entries.filter { it != LookStyle.Industrial }.forEach {
+            assertEquals(it.name, IconStyle.Colour, StyleSettings(look = it).icons)
+        }
+        // A picked mode stays, whatever the look.
+        assertEquals(IconStyle.Off, StyleSettings(look = LookStyle.Serif, icons = IconStyle.Off).icons)
     }
 }

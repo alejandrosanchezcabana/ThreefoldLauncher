@@ -123,7 +123,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Side padding:** 24dp for list and header text. Widgets and the search field (pill or underline) sit inset 16dp from the screen edges.
 - **Main page, top to bottom:** clock header, the now-playing strip (only while something plays, or for a couple of minutes after it's paused), widget row (short, medium or tall: 96, 128 or 168dp, tall by default, from any row widget's long-press menu), favorites (bottom-aligned, with the scene line on top when scenes exist; see [SCENES.md](SCENES.md)), search field. The A-Z rail runs down the right edge.
 - **Widget row:** spots are narrow, half or wide (weights 3, 5 and 7), with 8dp between them. Every spot keeps the dots line, so heights stay equal.
-- **App icons:** favorites and the app list show icons in one of three ways, chosen in the style sheet whatever the look: Colour, Mono or Off. Mono is the Industrial-friendly one. It draws each app's themed-icon shape (its monochrome layer) in the content colour, so it follows light or dark text, and greys out icons that have no such layer. Sizes come from the look, 28dp in Industrial.
+- **App icons:** favorites and the app list show icons in one of three ways, chosen in the style sheet whatever the look: Colour, Mono or Off. Mono is the Industrial-friendly one, and Industrial's default until a mode is picked; the other looks default to Colour. It draws each app's themed-icon shape (its monochrome layer) in the content colour, so it follows light or dark text. An app with no such layer gets a glyph derived from its icon: the foreground layer's outline when it's a mark apart from its background, otherwise the parts clearly lighter or darker than the icon's background. Only an icon with no clear mark (a flat or many-coloured picture) is greyed out instead. Sizes come from the look, 28dp in Industrial.
 - **Pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. Added widget pages follow on the right. Only an empty added page can be removed, so a slip never deletes widgets.
 - **Page indicator:** 5dp dots at the bottom, the current one in the accent, shown only with more than three pages. Every page then leaves 16dp for it.
 - **Stability:** content never moves under a finger. For example, the header stays put while the A-Z rail is held.
@@ -228,7 +228,6 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 - Switches (notification dots, scenes, feeds) are the stock Material switch (#185).
 - The style sheet lists clocks, looks and icon modes as text radios, wallpaper names truncate, and the wallpaper target menu opens over its row (#187).
 - Menus have no edge, only the app menu groups its items, and Remove widget follows a routine action (#188).
-- Mono greys out apps with no monochrome layer (#189).
 - First run shows a tall empty widget box and centred capital tips (#191).
 - Wide windows keep a phone column at the left edge (#192).
 - About shows no mark or name (#193).
