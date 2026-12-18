@@ -24,13 +24,15 @@ class WallpaperScrimTest {
 
     @Test
     fun `line art barely shows`() {
-        // Dial's major ticks, the strongest line art that reaches the headlines, at full strength.
-        for (light in listOf(false, true)) {
-            val palette = DesignWallpaper.Dial.let { if (light) it.light else it.dark }
-            val ground = Color(palette.ground)
-            val tick = Color(palette.ink).copy(alpha = .7f).compositeOver(ground)
-            val ratio = contrast(scrimmed(tick, light), scrimmed(ground, light))
-            assertTrue("light=$light: $ratio", ratio < 1.5)
+        // The strongest lines headlines cross: Scope's trace, in full ink, and Dial's major ticks, at 70%.
+        for ((design, alpha) in listOf(DesignWallpaper.Scope to 1f, DesignWallpaper.Dial to .7f)) {
+            for (light in listOf(false, true)) {
+                val palette = if (light) design.light else design.dark
+                val ground = Color(palette.ground)
+                val line = Color(palette.ink).copy(alpha = alpha).compositeOver(ground)
+                val ratio = contrast(scrimmed(line, light), scrimmed(ground, light))
+                assertTrue("$design, light=$light: $ratio", ratio < 1.5)
+            }
         }
     }
 
