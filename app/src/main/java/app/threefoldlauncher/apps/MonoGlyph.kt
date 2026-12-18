@@ -13,9 +13,9 @@ import kotlin.math.abs
  *    drawn apart from its background. If it is a plate (mostly one brightness) with a mark of another
  *    brightness on it, like a letter on a coloured disc, the mark is the glyph. Otherwise its own
  *    outline is, as a themed icon's would be.
- * 2. **Luminance.** Otherwise (a legacy icon, or a foreground that is a full picture), the [full]
- *    icon's most common brightness is taken as its background, and pixels clearly lighter or darker
- *    than it are the glyph.
+ * 2. **Luminance.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
+ *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
+ *    darker than it are the glyph.
  *
  * Returns null when neither shows a clear glyph (nothing stands out, or most of the icon does), so
  * the caller keeps its fallback.
@@ -29,7 +29,7 @@ object MonoGlyph {
         if (foreground != null) {
             val cover = foreground.count(::covered).toFloat() / shapeArea
             if (cover >= MIN_GLYPH && cover <= MAX_GLYPH) {
-                return byLuminance(foreground, minBackground = PLATE_MIN)
+                return byLuminance(foreground)
                     ?: IntArray(foreground.size) { mask(alpha(foreground[it])) }
             }
         }
@@ -38,16 +38,16 @@ object MonoGlyph {
 
     /**
      * The pixels of [full] clearly lighter or darker than its most common brightness. Null when that
-     * brightness holds under [minBackground] of the opaque pixels, or the glyph isn't a clear mark.
+     * brightness holds under [BACKGROUND_MIN] of the opaque pixels, or the glyph isn't a clear mark.
      */
-    private fun byLuminance(full: IntArray, minBackground: Float = 0f): IntArray? {
+    private fun byLuminance(full: IntArray): IntArray? {
         val opaque = full.filter(::covered)
         if (opaque.isEmpty()) return null
         // The background is the brightness band most pixels fall in; its mean is the reference.
         val bands = IntArray(BANDS)
         opaque.forEach { bands[band(it)]++ }
         val background = bands.indices.maxBy { bands[it] }
-        if (bands[background] < minBackground * opaque.size) return null
+        if (bands[background] < BACKGROUND_MIN * opaque.size) return null
         val reference = opaque.filter { band(it) == background }.map(::luminance).average().toFloat()
         val strength = FloatArray(full.size) { strength(abs(luminance(full[it]) - reference)) }
         val glyph = full.indices.filter { covered(full[it]) }.sumOf { strength[it].toDouble() } / opaque.size
@@ -75,10 +75,11 @@ object MonoGlyph {
     private const val BANDS = 16
 
     /**
-     * A foreground is a plate carrying a mark only when one brightness holds this much of it; a
-     * many-coloured logo keeps its outline instead of a fragment.
+     * One brightness must hold this much of a picture for it to count as a background carrying a
+     * mark; otherwise a many-coloured logo would give a fragment of itself (a foreground keeps its
+     * outline instead, a full icon its greyed fallback).
      */
-    private const val PLATE_MIN = 0.5f
+    private const val BACKGROUND_MIN = 0.5f
 
     /** The glyph's share of the icon (or a foreground's of the shape) must fall between these, or it isn't a clear mark. */
     private const val MIN_GLYPH = 0.02f

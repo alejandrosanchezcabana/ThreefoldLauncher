@@ -97,6 +97,13 @@ class MonoGlyphTest {
     }
 
     @Test
+    fun `a full icon of equal blocks in different brightnesses has no glyph, not a fragment`() {
+        val blocks = intArrayOf(0xFFF25022.toInt(), 0xFF7FBA00.toInt(), 0xFF00A4EF.toInt(), 0xFFFFB900.toInt())
+        val full = IntArray(size * size) { blocks[(if (it % size < size / 2) 0 else 1) + (if (it / size < size / 2) 0 else 2)] }
+        assertNull(MonoGlyph.derive(full))
+    }
+
+    @Test
     fun `a smooth gradient has no glyph`() {
         // No brightness dominates, so most of the icon would stand out: not a mark.
         val ramp = IntArray(size * size) { val v = (it % size) * 255 / (size - 1); (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
