@@ -1,6 +1,7 @@
 package app.threefoldlauncher.news
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.threefoldlauncher.style.LookStyle
 import app.threefoldlauncher.style.LookTheme
+import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.Note
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -40,12 +42,14 @@ class ArticleRowTest {
                     ArticleRow(article, now, onClick = {})
                     Note("An explanation to read")
                     Note("No places", status = true)
+                    LookTextField(TextFieldState(), onSubmit = null, error = "What went wrong")
                 }
             }
         }
         assertEquals("headline", FontFamily.SansSerif, family("A headline to read"))
         assertEquals("source and age", FontFamily.Monospace, family("Example Source"))
         assertEquals("note", FontFamily.SansSerif, family("An explanation to read"))
+        assertEquals("field error", FontFamily.SansSerif, family("What went wrong"))
         assertEquals("status note", FontFamily.Monospace, family("No places"))
     }
 }
