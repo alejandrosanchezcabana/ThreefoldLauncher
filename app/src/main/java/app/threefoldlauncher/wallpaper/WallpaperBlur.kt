@@ -23,8 +23,8 @@ import kotlin.math.roundToInt
 /**
  * Softens the wallpaper behind a page full of text: blurs it (window background blur) and
  * lays a scrim over it, both scaled by [amount] (0 = none, 1 = full) so they fade with a swipe.
- * The scrim is much stronger when cross-window blur is off (battery saver, some accessibility settings),
- * since nothing else then softens a wallpaper's lines behind the text.
+ * The scrim is much stronger without cross-window blur (a phone that doesn't support it, battery saver,
+ * some accessibility settings), since nothing else then softens a wallpaper's lines behind the text.
  * It contrasts with the text: dark behind light text, light behind dark text on a light wallpaper.
  */
 @Composable
