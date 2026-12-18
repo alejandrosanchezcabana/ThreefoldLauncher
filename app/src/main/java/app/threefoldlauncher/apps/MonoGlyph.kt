@@ -1,6 +1,7 @@
 package app.threefoldlauncher.apps
 
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * Derives a one-colour glyph for an app icon that has no monochrome layer (#189), so Mono can draw
@@ -17,8 +18,9 @@ import kotlin.math.abs
  *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
  *    darker than it are the glyph.
  *
- * Returns null when neither shows a clear glyph (nothing stands out, or most of the icon does), so
- * the caller keeps its fallback.
+ * Returns null when neither shows a clear glyph (nothing stands out, most of the icon does, or what
+ * stands out is a plain plate such as a filled disc, which would read as a disabled icon), so the
+ * caller keeps its fallback.
  */
 object MonoGlyph {
 
@@ -30,10 +32,36 @@ object MonoGlyph {
             val cover = foreground.count(::covered).toFloat() / shapeArea
             if (cover >= MIN_GLYPH && cover <= MAX_GLYPH) {
                 return byLuminance(foreground)
-                    ?: IntArray(foreground.size) { mask(alpha(foreground[it])) }
+                    ?: IntArray(foreground.size) { mask(alpha(foreground[it])) }.takeUnless { isPlate(it, size(foreground)) }
             }
         }
         return byLuminance(full)
+    }
+
+    /** The side of a square icon of [pixels]. */
+    private fun size(pixels: IntArray): Int = sqrt(pixels.size.toDouble()).toInt()
+
+    /**
+     * Whether [mask] fills most of its own bounding box, like a filled disc or rounded square: a
+     * plate, not a mark. A disc fills about 79% of its box; letters, gears and other marks far less.
+     */
+    private fun isPlate(mask: IntArray, side: Int): Boolean {
+        var left = side
+        var top = side
+        var right = -1
+        var bottom = -1
+        var ink = 0.0
+        mask.forEachIndexed { i, argb ->
+            ink += alpha(argb) / 255.0
+            if (covered(argb)) {
+                val x = i % side
+                val y = i / side
+                left = minOf(left, x); right = maxOf(right, x)
+                top = minOf(top, y); bottom = maxOf(bottom, y)
+            }
+        }
+        if (right < 0) return false
+        return ink / ((right - left + 1) * (bottom - top + 1)) >= PLATE_FILL
     }
 
     /**
@@ -52,7 +80,7 @@ object MonoGlyph {
         val strength = FloatArray(full.size) { strength(abs(luminance(full[it]) - reference)) }
         val glyph = full.indices.filter { covered(full[it]) }.sumOf { strength[it].toDouble() } / opaque.size
         if (glyph < MIN_GLYPH || glyph > MAX_GLYPH) return null
-        return IntArray(full.size) { mask((alpha(full[it]) * strength[it]).toInt()) }
+        return IntArray(full.size) { mask((alpha(full[it]) * strength[it]).toInt()) }.takeUnless { isPlate(it, size(full)) }
     }
 
     /** 0 for a pixel near the background's brightness, 1 for one clearly apart, smooth between so edges stay anti-aliased. */
@@ -84,6 +112,9 @@ object MonoGlyph {
     /** The glyph's share of the icon (or a foreground's of the shape) must fall between these, or it isn't a clear mark. */
     private const val MIN_GLYPH = 0.02f
     private const val MAX_GLYPH = 0.6f
+
+    /** A glyph filling this much of its bounding box or more is a plate (a disc fills 79%). */
+    private const val PLATE_FILL = 0.75
 
     /** Brightness differences (0–255) over which a pixel goes from background to glyph. */
     private const val SOFT_FROM = 40f

@@ -13,27 +13,25 @@ class MonoGlyphTest {
     private val white = 0xFFFFFFFF.toInt()
     private val yellow = 0xFFFFEB3B.toInt()
 
-    /** A [size]² icon: [ground] in a circle filling the square, [mark] in a centred square of side 12, clear outside. */
-    private fun icon(ground: Int, mark: Int): IntArray = IntArray(size * size) { i ->
+    /** Whether (x, y), from the centre, is on a plus 12 wide with arms 4 thick: a mark, not a plate. */
+    private fun onPlus(x: Float, y: Float) = (x in -6f..6f && y in -2f..2f) || (x in -2f..2f && y in -6f..6f)
+
+    /** A [size]² icon: [ground] in a circle of [radius] (filling the square by default), [mark] on a centred plus, clear outside. */
+    private fun icon(ground: Int, mark: Int, radius: Float = size / 2f): IntArray = IntArray(size * size) { i ->
         val x = i % size - size / 2 + 0.5f
         val y = i / size - size / 2 + 0.5f
         when {
-            x * x + y * y > (size / 2f) * (size / 2f) -> clear
-            x in -6f..6f && y in -6f..6f -> mark
+            x * x + y * y > radius * radius -> clear
+            onPlus(x, y) -> mark
             else -> ground
         }
     }
 
-    /** A foreground: a disc of radius 13 in [ground] (or per quadrant, [quadrants]) with [mark] in the middle square, clear around it. */
-    private fun plate(ground: Int, mark: Int, quadrants: IntArray? = null): IntArray = IntArray(size * size) { i ->
+    /** A plus in a different colour per quadrant, clear around it. */
+    private fun colouredPlus(quadrants: IntArray): IntArray = IntArray(size * size) { i ->
         val x = i % size - size / 2 + 0.5f
         val y = i / size - size / 2 + 0.5f
-        when {
-            x * x + y * y > 13f * 13f -> clear
-            quadrants == null && x in -6f..6f && y in -6f..6f -> mark
-            quadrants != null -> quadrants[(if (x < 0) 0 else 1) + (if (y < 0) 0 else 2)]
-            else -> ground
-        }
+        if (onPlus(x, y)) quadrants[(if (x < 0) 0 else 1) + (if (y < 0) 0 else 2)] else clear
     }
 
     private fun alphaAt(mask: IntArray, x: Int, y: Int) = mask[y * size + x] ushr 24
@@ -67,16 +65,36 @@ class MonoGlyphTest {
     @Test
     fun `a foreground plate with a mark of another brightness gives the mark, not the plate`() {
         val red = 0xFFD93025.toInt()
-        assertGlyphIsTheMark(MonoGlyph.derive(icon(white, white), foreground = plate(red, white)))
+        assertGlyphIsTheMark(MonoGlyph.derive(icon(white, white), foreground = icon(red, white, radius = 13f)))
     }
 
     @Test
     fun `a many-coloured foreground keeps its outline rather than a fragment`() {
         val greys = intArrayOf(0xFF1E1E1E.toInt(), 0xFF646464.toInt(), 0xFFAAAAAA.toInt(), 0xFFF0F0F0.toInt())
-        val mask = checkNotNull(MonoGlyph.derive(icon(white, white), foreground = plate(0, 0, greys)))
-        // Every quadrant of the plate is in the glyph, and nothing outside it.
-        listOf(14 to 14, 25 to 14, 14 to 25, 25 to 25).forEach { (x, y) -> assertEquals(255, alphaAt(mask, x, y)) }
+        val mask = checkNotNull(MonoGlyph.derive(icon(white, white), foreground = colouredPlus(greys)))
+        // Every arm of the plus is in the glyph, and nothing off it.
+        listOf(15 to 20, 24 to 19, 20 to 15, 19 to 24).forEach { (x, y) -> assertEquals(255, alphaAt(mask, x, y)) }
+        assertEquals(0, alphaAt(mask, 15, 15))
         assertEquals(0, alphaAt(mask, size / 2, 4))
+    }
+
+    @Test
+    fun `a foreground plate with no readable mark gives no glyph, not a filled disc`() {
+        // Same brightness mark, or none: the outline would be a plain disc, which reads as disabled.
+        val sameLuma = icon(0xFFFF0000.toInt(), 0xFF004C00.toInt(), radius = 13f)
+        assertNull(MonoGlyph.derive(icon(white, white), foreground = sameLuma))
+        assertNull(MonoGlyph.derive(icon(white, white), foreground = icon(blue, blue, radius = 13f)))
+    }
+
+    @Test
+    fun `a disc that stands out from its ground is a plate, not a glyph`() {
+        // A light disc on a dark square: clear contrast, but a filled disc all the same.
+        val full = IntArray(size * size) { i ->
+            val x = i % size - size / 2 + 0.5f
+            val y = i / size - size / 2 + 0.5f
+            if (x * x + y * y <= 8f * 8f) white else 0xFF202124.toInt()
+        }
+        assertNull(MonoGlyph.derive(full))
     }
 
     @Test

@@ -3,8 +3,6 @@ package app.threefoldlauncher.apps
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Matrix
-import android.graphics.Path
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -111,11 +109,10 @@ internal fun derivedMonoMask(icon: Drawable, sizePx: Int): Bitmap? = runCatching
 private fun layerOnly(adaptive: AdaptiveIconDrawable, layer: Drawable, sizePx: Int): Bitmap {
     val bitmap = createBitmap(sizePx, sizePx)
     val canvas = Canvas(bitmap)
-    // The icon mask path is in a 100 × 100 space.
-    val shape = Path(adaptive.iconMask).apply {
-        transform(Matrix().apply { setScale(sizePx / MASK_SIZE, sizePx / MASK_SIZE) })
-    }
-    canvas.clipPath(shape)
+    // Once bounds are set, the icon mask path is in their space (and stays there even after they're
+    // reset to empty, as toBitmap does), so set them here rather than scale the 100 × 100 path.
+    adaptive.setBounds(0, 0, sizePx, sizePx)
+    canvas.clipPath(adaptive.iconMask)
     val inset = sizePx / 4
     layer.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
     layer.draw(canvas)
@@ -124,4 +121,3 @@ private fun layerOnly(adaptive: AdaptiveIconDrawable, layer: Drawable, sizePx: I
 
 private fun Bitmap.pixels(): IntArray = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
 
-private const val MASK_SIZE = 100f
