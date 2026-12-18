@@ -78,8 +78,9 @@ object MonoGlyph {
         val background = bands.indices.maxBy { bands[it] }
         if (bands[background] < BACKGROUND_MIN * opaque.size) return null
         val reference = opaque.filter { band(it) == background }.map(::luminance).average().toFloat()
-        val strength = FloatArray(full.size) { strength(abs(luminance(full[it]) - reference)) }
-        clearCorners(full, strength)
+        // Faint pixels, such as a plate's soft shadow, aren't part of the mark.
+        val strength = FloatArray(full.size) { if (covered(full[it])) strength(abs(luminance(full[it]) - reference)) else 0f }
+        if (!clearCorners(strength, size(full))) return null
         val glyph = full.indices.filter { covered(full[it]) }.sumOf { strength[it].toDouble() } / opaque.size
         if (glyph < MIN_GLYPH || glyph > MAX_GLYPH) return null
         return IntArray(full.size) { mask((alpha(full[it]) * strength[it]).toInt()) }.takeUnless { isPlate(it, size(full)) }
@@ -88,14 +89,16 @@ object MonoGlyph {
     /**
      * When all four corners of the square stand out from the background, they are what shows around a
      * plate (a rounded square on white, say), not part of its mark: clears them and all they touch.
+     * False when that reaches the middle half of the square: the mark itself runs into the corners, and
+     * whatever is left would be a fragment of it.
      */
-    private fun clearCorners(full: IntArray, strength: FloatArray) {
-        val side = size(full)
+    private fun clearCorners(strength: FloatArray, side: Int): Boolean {
         val corners = listOf(0, side - 1, side * (side - 1), side * side - 1)
-        if (corners.any { !covered(full[it]) || strength[it] == 0f }) return
+        if (corners.any { strength[it] == 0f }) return true
+        val middle = side / 4 until side - side / 4
         val pending = ArrayDeque<Int>()
         fun clear(i: Int) {
-            if (covered(full[i]) && strength[i] > 0f) {
+            if (strength[i] > 0f) {
                 strength[i] = 0f
                 pending.add(i)
             }
@@ -103,11 +106,13 @@ object MonoGlyph {
         corners.forEach(::clear)
         while (pending.isNotEmpty()) {
             val i = pending.removeLast()
+            if (i % side in middle && i / side in middle) return false
             if (i % side > 0) clear(i - 1)
             if (i % side < side - 1) clear(i + 1)
             if (i >= side) clear(i - side)
             if (i < side * (side - 1)) clear(i + side)
         }
+        return true
     }
 
     /** 0 for a pixel near the background's brightness, 1 for one clearly apart, smooth between so edges stay anti-aliased. */

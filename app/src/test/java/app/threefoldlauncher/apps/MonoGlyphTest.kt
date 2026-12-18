@@ -95,6 +95,29 @@ class MonoGlyphTest {
     }
 
     @Test
+    fun `a plate's soft shadow isn't part of the glyph`() {
+        val shadow = 0x3C000000
+        val plate = icon(blue, white, radius = 16f)
+        val shadowed = icon(shadow, shadow, radius = 18f).mapIndexed { i, it -> if (plate[i] != clear) plate[i] else it }
+        val mask = checkNotNull(MonoGlyph.derive(shadowed.toIntArray()))
+        assertGlyphIsTheMark(mask)
+        assertEquals(0, alphaAt(mask, size / 2, 3))
+    }
+
+    @Test
+    fun `a mark joined to a square icon's corners gives no glyph, not what's left of it`() {
+        // A white bar across the disc runs into the white around it; the separate L below would be left alone.
+        val disc = icon(blue, blue, radius = 19f)
+        val full = IntArray(size * size) { i ->
+            val x = i % size
+            val y = i / size
+            val ground = disc[i]
+            if (ground == clear || y in 18..21 || (x in 16..18 && y in 25..32) || (x in 16..23 && y in 30..32)) white else ground
+        }
+        assertNull(MonoGlyph.derive(full))
+    }
+
+    @Test
     fun `a mark reaching the edge of a round icon stays in the glyph`() {
         // Outside the disc is clear, not a corner to drop with what touches it.
         val cross = icon(blue, blue).mapIndexed { i, it -> if (it != clear && (i / size in 18..21 || i % size in 18..21)) white else it }
