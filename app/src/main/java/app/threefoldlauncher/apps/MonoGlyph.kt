@@ -11,12 +11,12 @@ import kotlin.math.sqrt
  * pixels whose alpha is the glyph, for the caller to tint. Two ways, tried in order:
  *
  * 1. **Foreground.** An adaptive icon's [foreground] that covers well under the icon's shape is
- *    drawn apart from its background. If it is a plate (mostly one brightness) with a mark of another
- *    brightness on it, like a letter on a coloured disc, the mark is the glyph. Otherwise its own
- *    outline is, as a themed icon's would be.
+ *    drawn apart from its background. If it is a plate (a filled shape, see [isPlate]), like a
+ *    coloured disc with a letter on it, the mark on it is the glyph. Otherwise its own outline is, as
+ *    a themed icon's would be, even when parts of it differ in brightness.
  * 2. **Luminance.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
  *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
- *    darker than it are the glyph.
+ *    darker than it are the glyph, less the corners around a plate that doesn't fill its square.
  *
  * Returns null when neither shows a clear glyph (nothing stands out, most of the icon does, or what
  * stands out is a plain plate such as a filled disc, which would read as a disabled icon), so the
@@ -31,8 +31,9 @@ object MonoGlyph {
         if (foreground != null) {
             val cover = foreground.count(::covered).toFloat() / shapeArea
             if (cover >= MIN_GLYPH && cover <= MAX_GLYPH) {
-                return byLuminance(foreground)
-                    ?: IntArray(foreground.size) { mask(alpha(foreground[it])) }.takeUnless { isPlate(it, size(foreground)) }
+                val outline = IntArray(foreground.size) { mask(alpha(foreground[it])) }
+                // Only a plate's main brightness is a background; a mark's is the mark itself.
+                return if (isPlate(outline, size(foreground))) byLuminance(foreground) else outline
             }
         }
         return byLuminance(full)
@@ -78,9 +79,35 @@ object MonoGlyph {
         if (bands[background] < BACKGROUND_MIN * opaque.size) return null
         val reference = opaque.filter { band(it) == background }.map(::luminance).average().toFloat()
         val strength = FloatArray(full.size) { strength(abs(luminance(full[it]) - reference)) }
+        clearCorners(full, strength)
         val glyph = full.indices.filter { covered(full[it]) }.sumOf { strength[it].toDouble() } / opaque.size
         if (glyph < MIN_GLYPH || glyph > MAX_GLYPH) return null
         return IntArray(full.size) { mask((alpha(full[it]) * strength[it]).toInt()) }.takeUnless { isPlate(it, size(full)) }
+    }
+
+    /**
+     * When all four corners of the square stand out from the background, they are what shows around a
+     * plate (a rounded square on white, say), not part of its mark: clears them and all they touch.
+     */
+    private fun clearCorners(full: IntArray, strength: FloatArray) {
+        val side = size(full)
+        val corners = listOf(0, side - 1, side * (side - 1), side * side - 1)
+        if (corners.any { !covered(full[it]) || strength[it] == 0f }) return
+        val pending = ArrayDeque<Int>()
+        fun clear(i: Int) {
+            if (covered(full[i]) && strength[i] > 0f) {
+                strength[i] = 0f
+                pending.add(i)
+            }
+        }
+        corners.forEach(::clear)
+        while (pending.isNotEmpty()) {
+            val i = pending.removeLast()
+            if (i % side > 0) clear(i - 1)
+            if (i % side < side - 1) clear(i + 1)
+            if (i >= side) clear(i - side)
+            if (i < side * (side - 1)) clear(i + side)
+        }
     }
 
     /** 0 for a pixel near the background's brightness, 1 for one clearly apart, smooth between so edges stay anti-aliased. */

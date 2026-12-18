@@ -79,6 +79,31 @@ class MonoGlyphTest {
     }
 
     @Test
+    fun `a foreground mark mostly in one brightness keeps its outline, not just the part that differs`() {
+        // No plate behind it: the main brightness is the mark itself, not a background to drop.
+        val parts = intArrayOf(white, white, white, 0xFF202124.toInt())
+        val mask = checkNotNull(MonoGlyph.derive(icon(blue, blue), foreground = colouredPlus(parts)))
+        listOf(15 to 20, 24 to 19, 20 to 15, 19 to 24).forEach { (x, y) -> assertEquals(255, alphaAt(mask, x, y)) }
+        assertEquals(0, alphaAt(mask, 15, 15))
+    }
+
+    @Test
+    fun `a square icon's corners around its plate aren't part of the glyph`() {
+        // A blue disc with a white plus, on a white square rather than on nothing.
+        val square = icon(blue, white).map { if (it == clear) white else it }.toIntArray()
+        assertGlyphIsTheMark(MonoGlyph.derive(square))
+    }
+
+    @Test
+    fun `a mark reaching the edge of a round icon stays in the glyph`() {
+        // Outside the disc is clear, not a corner to drop with what touches it.
+        val cross = icon(blue, blue).mapIndexed { i, it -> if (it != clear && (i / size in 18..21 || i % size in 18..21)) white else it }
+        val mask = checkNotNull(MonoGlyph.derive(cross.toIntArray()))
+        assertEquals(255, alphaAt(mask, 1, size / 2))
+        assertEquals(255, alphaAt(mask, size / 2, size / 2))
+    }
+
+    @Test
     fun `a foreground plate with no readable mark gives no glyph, not a filled disc`() {
         // Same brightness mark, or none: the outline would be a plain disc, which reads as disabled.
         val sameLuma = icon(0xFFFF0000.toInt(), 0xFF004C00.toInt(), radius = 13f)
