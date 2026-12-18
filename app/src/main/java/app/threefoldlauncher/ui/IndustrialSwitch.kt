@@ -37,7 +37,7 @@ import app.threefoldlauncher.style.LocalLook
 fun IndustrialSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
     val square = LocalLook.current.squareCorners
     val trackShape: Shape = if (square) RoundedCornerShape(2.dp) else RoundedCornerShape(50)
-    val thumbShape: Shape = if (square) RoundedCornerShape(1.dp) else CircleShape
+    val thumbShape: Shape = if (square) RoundedCornerShape(2.dp) else CircleShape
     val ink = MaterialTheme.colorScheme.onSurface
     // Critically damped, so the thumb settles without overshoot (DESIGN.md § Motion and feedback).
     val thumbStart by animateDpAsState(
