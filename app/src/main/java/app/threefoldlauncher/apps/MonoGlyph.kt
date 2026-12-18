@@ -17,6 +17,7 @@ import kotlin.math.sqrt
  * 2. **Luminance.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
  *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
  *    darker than it are the glyph, less the corners around a plate that doesn't fill its square.
+ *    A legacy icon that is no plate, such as a bare logo on nothing, gives its outline, as in 1.
  *
  * Returns null when neither shows a clear glyph (nothing stands out, most of the icon does, or what
  * stands out is a plain plate such as a filled disc, which would read as a disabled icon), so the
@@ -31,12 +32,20 @@ object MonoGlyph {
         if (foreground != null) {
             val cover = foreground.count(::covered).toFloat() / shapeArea
             if (cover >= MIN_GLYPH && cover <= MAX_GLYPH) {
-                val outline = IntArray(foreground.size) { mask(alpha(foreground[it])) }
-                // Only a plate's main brightness is a background; a mark's is the mark itself.
-                return if (isPlate(outline, size(foreground))) byLuminance(foreground) else outline
+                return markOrOutline(foreground)
             }
+            return byLuminance(full)
         }
-        return byLuminance(full)
+        return markOrOutline(full)
+    }
+
+    /**
+     * The mark on [layer] when it is a plate, otherwise its own outline: only a plate's main
+     * brightness is a background, a mark's is the mark itself.
+     */
+    private fun markOrOutline(layer: IntArray): IntArray? {
+        val outline = IntArray(layer.size) { mask(alpha(layer[it])) }
+        return if (isPlate(outline, size(layer))) byLuminance(layer) else outline
     }
 
     /** The side of a square icon of [pixels]. */

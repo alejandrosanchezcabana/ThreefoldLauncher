@@ -88,6 +88,14 @@ class MonoGlyphTest {
     }
 
     @Test
+    fun `a legacy logo on nothing keeps its outline too`() {
+        val parts = intArrayOf(white, white, white, 0xFF202124.toInt())
+        val mask = checkNotNull(MonoGlyph.derive(colouredPlus(parts)))
+        listOf(15 to 20, 24 to 19, 20 to 15, 19 to 24).forEach { (x, y) -> assertEquals(255, alphaAt(mask, x, y)) }
+        assertEquals(0, alphaAt(mask, 15, 15))
+    }
+
+    @Test
     fun `a square icon's corners around its plate aren't part of the glyph`() {
         // A blue disc with a white plus, on a white square rather than on nothing.
         val square = icon(blue, white).map { if (it == clear) white else it }.toIntArray()
