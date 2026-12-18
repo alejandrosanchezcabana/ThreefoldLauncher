@@ -80,7 +80,7 @@ enum class LookStyle(@param:StringRes val label: Int, val look: Look) {
         Look(
             FontFamily.Monospace, favoriteSize = 18.sp, listSize = 15.sp, iconSize = 28.dp, rowPadding = 10.dp,
             uppercase = true, letterSpacing = 1.5.sp, search = SearchStyle.Ticks, accent = IndustrialRed,
-            squareCorners = true, rules = true,
+            squareCorners = true, rules = true, proseFamily = FontFamily.SansSerif,
         ),
     ),
 }
@@ -117,6 +117,8 @@ data class Look(
     val squareCorners: Boolean = false,
     /** Hairline tick rules next to section letters. */
     val rules: Boolean = false,
+    /** Typeface of long reading (News headlines, notes): proportional, where [fontFamily] is for labels and figures. */
+    val proseFamily: FontFamily = fontFamily,
     /** Set from [StyleSettings.icons], not by the look itself. */
     val icons: IconStyle = IconStyle.Colour,
 ) {

@@ -69,7 +69,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.threefoldlauncher.R
@@ -81,6 +80,7 @@ import app.threefoldlauncher.ui.IndustrialSwitch
 import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.MoreButton
+import app.threefoldlauncher.ui.Note
 import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
@@ -494,13 +494,23 @@ private fun AddPlaceDialog(
                 when {
                     locating -> Note(stringResource(R.string.scenes_locating), status = true)
                     off -> {
-                        Text(stringResource(R.string.scenes_location_off), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.scenes_location_off),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = LocalLook.current.proseFamily,
+                        )
                         QuietButton(onClick = {
                             val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             val _ = runCatching { context.startActivity(intent) }
                         }) { Text(cased(stringResource(R.string.scenes_turn_on_location)), letterSpacing = spacing) }
                     }
-                    failed -> Text(stringResource(R.string.scenes_no_fix), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    failed -> Text(
+                        stringResource(R.string.scenes_no_fix),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = LocalLook.current.proseFamily,
+                    )
                 }
             }
         },
@@ -697,18 +707,6 @@ private fun timeText(time: LocalTime) = minutesText(time.hour * 60 + time.minute
 private fun minutesText(minutes: Int) = "%d:%02d".format(java.util.Locale.ROOT, minutes / 60, minutes % 60)
 
 // --- Rows ---
-
-/** A note in sentence case; a [status] line (one that only reports a state) is cased like a label. */
-@Composable
-private fun Note(text: String, status: Boolean = false) {
-    Text(
-        text = if (status) cased(text) else text,
-        style = MaterialTheme.typography.bodySmall,
-        letterSpacing = if (status) LocalLook.current.letterSpacing else TextUnit.Unspecified,
-        color = LocalContentColor.current.copy(alpha = 0.6f),
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-    )
-}
 
 private fun LazyListScope.header(key: String, label: Int) {
     item(key = key) {
