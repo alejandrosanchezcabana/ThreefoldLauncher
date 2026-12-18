@@ -33,9 +33,18 @@ enum class ClockStyle(@param:StringRes val label: Int) {
 enum class IconStyle(@param:StringRes val label: Int) {
     Colour(R.string.icons_colour),
 
-    /** The app's themed-icon shape in the text colour; a greyed full icon when the app has none. */
+    /**
+     * The app's themed-icon shape in the text colour. Apps without one get a glyph derived from their
+     * icon, and only when none can be derived a greyed full icon (#189).
+     */
     Mono(R.string.icons_mono),
     Off(R.string.icons_off),
+    ;
+
+    companion object {
+        /** The mode until one is picked: Mono suits Industrial's line marks, Colour the other looks (#189). */
+        fun defaultFor(look: LookStyle): IconStyle = if (look == LookStyle.Industrial) Mono else Colour
+    }
 }
 
 /** Whole-launcher preset: typeface, text sizes, icon size, spacing and search field. */
@@ -128,7 +137,8 @@ data class Look(
 data class StyleSettings(
     val clock: ClockStyle = ClockStyle.Industrial,
     val look: LookStyle = LookStyle.Industrial,
-    val icons: IconStyle = IconStyle.Colour,
+    /** Follows [look] until a mode is picked; see [IconStyle.defaultFor]. */
+    val icons: IconStyle = IconStyle.defaultFor(look),
 )
 
 val LocalLook = staticCompositionLocalOf { LookStyle.Industrial.look }

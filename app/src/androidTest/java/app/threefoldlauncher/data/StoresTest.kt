@@ -49,10 +49,12 @@ class StoresTest {
     @Test
     fun styleDefaultsToIndustrialAndKeepsChanges() = runTest {
         val store = StyleStore(context)
-        assertEquals(StyleSettings(ClockStyle.Industrial, LookStyle.Industrial, IconStyle.Colour), store.settings.first())
+        assertEquals(StyleSettings(ClockStyle.Industrial, LookStyle.Industrial, IconStyle.Mono), store.settings.first())
 
         store.setClock(ClockStyle.Classic)
         store.setLook(LookStyle.Serif)
+        // No mode picked yet, so it follows the look (#189).
+        assertEquals(IconStyle.defaultFor(LookStyle.Serif), store.settings.first().icons)
         store.setIcons(IconStyle.Mono)
 
         // Read back through a new instance, which decodes the saved values afresh.

@@ -26,10 +26,12 @@ class StyleStore(context: Context) {
     val settings: Flow<StyleSettings> = dataStore.data
         .resilient()
         .map { prefs ->
+            val look = enumOrDefault(prefs[LOOK], LookStyle.Industrial)
             StyleSettings(
                 clock = enumOrDefault(prefs[CLOCK], ClockStyle.Industrial),
-                look = enumOrDefault(prefs[LOOK], LookStyle.Industrial),
-                icons = enumOrDefault(prefs[ICONS], IconStyle.Colour),
+                look = look,
+                // Until a mode is picked, it follows the look.
+                icons = enumOrDefault(prefs[ICONS], IconStyle.defaultFor(look)),
             )
         }
 
