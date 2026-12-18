@@ -149,6 +149,7 @@ fun LookTextField(
                         text = error,
                         color = color,
                         style = MaterialTheme.typography.bodySmall,
+                        fontFamily = look.proseFamily,
                         modifier = Modifier.padding(start = TEXT_INSET, top = 4.dp),
                     )
                 }

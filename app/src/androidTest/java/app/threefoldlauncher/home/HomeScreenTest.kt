@@ -1,7 +1,10 @@
 package app.threefoldlauncher.home
 
+import android.app.WallpaperColors
+import android.app.WallpaperManager
 import android.content.Intent
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.ViewGroup
@@ -37,6 +40,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,10 +50,13 @@ import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.WallpaperBands
+import app.threefoldlauncher.wallpaper.WallpaperStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -338,6 +345,49 @@ class HomeScreenTest {
         compose.onAllNodes(newsTitle).onFirst().assertIsNotDisplayed()
         back()
         search.assertIsDisplayed()
+    }
+
+    /** Runs [command] as the shell and waits for it to finish. */
+    private fun shell(command: String) {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
+    /**
+     * Regression test for #248: without cross-window blur, News's scrim covers the picture behind the bars, but
+     * their icons still followed the picture, so dark icons for a bright sky ended up on a dark scrim. On News
+     * they follow the screen-wide ink, which the scrim contrasts with; on Main, the picture.
+     */
+    @Test
+    fun barIconsFollowTheTextOnNewsWithoutBlur() {
+        waitFor(favoritesHint)
+        val activity = compose.activity
+        val wallpaper = WallpaperManager.getInstance(activity)
+        val darkText = wallpaper.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+            ?.let { it.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0 } ?: false
+        // A plain picture that wants the opposite of the screen-wide ink.
+        val luminance = if (darkText) 0f else 1f
+        val bands = WallpaperBands(FloatArray(WallpaperBands.BANDS) { luminance }, FloatArray(WallpaperBands.BANDS) { luminance })
+        fun waitForIcons(where: String, dark: Boolean) = compose.waitUntil("both bars' icons are ${if (dark) "dark" else "light"} on $where", TIMEOUT_MS) {
+            compose.runOnUiThread {
+                val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                bars.isAppearanceLightStatusBars == dark && bars.isAppearanceLightNavigationBars == dark
+            }
+        }
+        shell("settings put global disable_window_blurs 1")
+        try {
+            compose.waitUntil("blur is off", TIMEOUT_MS) { !activity.windowManager.isCrossWindowBlurEnabled }
+            runBlocking { WallpaperStore(activity).setStillBands(wallpaper.getWallpaperId(WallpaperManager.FLAG_SYSTEM), bands) }
+            waitForIcons("Main", dark = !darkText)
+
+            compose.onNode(hasTestTag(TestTags.HOME_PAGER)).performTouchInput { swipeRight() }
+            waitForIcons("News", dark = darkText)
+
+            back()
+            waitForIcons("Main again", dark = !darkText)
+        } finally {
+            shell("settings delete global disable_window_blurs")
+        }
     }
 
     @Test

@@ -373,7 +373,7 @@ private fun SceneDetail(scene: Scene, today: LocalDate, labels: Map<String, Stri
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            text = { Text(stringResource(R.string.scenes_delete_confirm, scene.name)) },
+            text = { Text(stringResource(R.string.scenes_delete_confirm, scene.name), fontFamily = LocalLook.current.proseFamily) },
             confirmButton = {
                 DestructiveButton(onClick = {
                     confirmDelete = false

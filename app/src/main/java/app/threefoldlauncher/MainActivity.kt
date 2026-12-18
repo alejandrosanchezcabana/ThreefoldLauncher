@@ -66,6 +66,10 @@ class MainActivity : ComponentActivity() {
 
     /** Whether the home wallpaper is one the launcher can't see (see [LocalHeaderPlate]). */
     private var headerPlate by mutableStateOf(false)
+
+    /** Whether News's no-blur scrim covers the wallpaper, bars included (see `WallpaperBlur`). */
+    private var wallpaperCovered = false
+
     private val wallpaperColorsListener = WallpaperManager.OnColorsChangedListener { colors, which ->
         if (which and WallpaperManager.FLAG_SYSTEM != 0) {
             wallpaperColors = colors
@@ -123,6 +127,12 @@ class MainActivity : ComponentActivity() {
                         onHomeSettings = ::openHomeSettings,
                         onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
                         onWidgetSettings = ::openWidgetSettings,
+                        onWallpaperCovered = {
+                            if (wallpaperCovered != it) {
+                                wallpaperCovered = it
+                                updateTextColour()
+                            }
+                        },
                     )
                 }
             }
@@ -141,9 +151,10 @@ class MainActivity : ComponentActivity() {
      * - **The launcher's own designs:** a light design version the launcher set is light while it's still the
      *   one showing, even when Android's guess misses it.
      * - **Per stretch:** for a still the launcher set and measured, each piece of text picks its own ink
-     *   ([Inked]), and the bars follow the top and bottom of the picture. For a wallpaper the launcher can't
-     *   see, the clock header gets a plate instead; the launcher's own live wallpaper needs neither, as each
-     *   design keeps to one side of the text (DESIGN.md).
+     *   ([Inked]), and the bars follow the top and bottom of the picture, except while News's no-blur scrim
+     *   covers it: that scrim contrasts with the screen-wide ink, so the bars take that too. For a wallpaper
+     *   the launcher can't see, the clock header gets a plate instead; the launcher's own live wallpaper needs
+     *   neither, as each design keeps to one side of the text (DESIGN.md).
      */
     private fun updateTextColour() {
         val hinted = wallpaperColors?.let { it.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0 } ?: false
@@ -163,7 +174,7 @@ class MainActivity : ComponentActivity() {
         // shape, not the window's, as Inked does: a half-height split window on a portrait phone still uses them.
         val screen = windowManager.maximumWindowMetrics.bounds
         val portrait = screen.height() > screen.width()
-        val barBands = measured?.takeIf { portrait }
+        val barBands = measured?.takeIf { portrait && !wallpaperCovered }
         enableEdgeToEdge(
             statusBarStyle = style(barBands?.darkInk(0f, BAR_SHARE) ?: light),
             navigationBarStyle = style(barBands?.darkInk(1f - BAR_SHARE, 1f) ?: light),

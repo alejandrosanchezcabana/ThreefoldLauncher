@@ -26,9 +26,11 @@ import kotlin.math.roundToInt
  * The scrim is much stronger without cross-window blur (a phone that doesn't support it, battery saver,
  * some accessibility settings), since nothing else then softens a wallpaper's lines behind the text.
  * It contrasts with the text: dark behind light text, light behind dark text on a light wallpaper.
+ * [onCovered] hears whether that stronger scrim is more than half in, so it, not the picture, is what the
+ * system bars' icons sit on.
  */
 @Composable
-fun WallpaperBlur(amount: () -> Float, modifier: Modifier = Modifier) {
+fun WallpaperBlur(amount: () -> Float, onCovered: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val window = LocalActivity.current?.window
     val windowManager = window?.windowManager
     var blurEnabled by remember { mutableStateOf(windowManager?.isCrossWindowBlurEnabled == true) }
@@ -48,6 +50,11 @@ fun WallpaperBlur(amount: () -> Float, modifier: Modifier = Modifier) {
         // Only whole-pixel changes reach the window, so a settled page costs nothing.
         snapshotFlow { (currentAmount().coerceIn(0f, 1f) * maxRadius).roundToInt() }
             .collect { window?.setBackgroundBlurRadius(it) }
+    }
+
+    val currentOnCovered by rememberUpdatedState(onCovered)
+    LaunchedEffect(Unit) {
+        snapshotFlow { !blurEnabled && currentAmount() > .5f }.collect { currentOnCovered(it) }
     }
 
     val textIsLight = LocalContentColor.current.luminance() > 0.5f

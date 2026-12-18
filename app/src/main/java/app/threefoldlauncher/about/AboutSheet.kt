@@ -245,7 +245,7 @@ private fun Backup() {
     pending?.let { read ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            text = { Text(stringResource(R.string.backup_confirm)) },
+            text = { Text(stringResource(R.string.backup_confirm), fontFamily = LocalLook.current.proseFamily) },
             confirmButton = {
                 DestructiveButton(onClick = {
                     pending = null
