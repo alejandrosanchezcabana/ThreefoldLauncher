@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,8 +46,10 @@ fun IndustrialSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, mo
         label = "thumb",
     )
     val interactive = if (onCheckedChange != null) {
+        // Laid out at least 48dp square. minimumInteractiveComponentSize left the switch's node 36dp
+        // wide (IndustrialSwitchTest), so the size is set outright.
         Modifier
-            .minimumInteractiveComponentSize()
+            .sizeIn(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
     } else {
         Modifier
