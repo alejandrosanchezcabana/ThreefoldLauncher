@@ -48,8 +48,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
@@ -65,7 +63,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -80,6 +77,7 @@ import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
+import app.threefoldlauncher.ui.IndustrialSwitch
 import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.MoreButton
@@ -762,13 +760,13 @@ private fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TARGET)
             .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(cased(label), letterSpacing = LocalLook.current.letterSpacing, modifier = Modifier.weight(1f))
-        // A white thumb, like the other switches: the looks only swap the primary colour.
-        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedThumbColor = Color.White))
+        IndustrialSwitch(checked = on, onCheckedChange = null)
     }
 }
 
