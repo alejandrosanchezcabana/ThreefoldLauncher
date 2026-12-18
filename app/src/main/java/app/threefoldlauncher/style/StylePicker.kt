@@ -17,18 +17,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.ui.BrandSheet
+import app.threefoldlauncher.ui.IndustrialSwitch
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import app.threefoldlauncher.wallpaper.WallpaperRow
@@ -111,6 +109,7 @@ private fun DotsSwitch(on: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TARGET)
             .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
             .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -121,8 +120,7 @@ private fun DotsSwitch(on: Boolean, onClick: () -> Unit) {
             letterSpacing = LocalLook.current.letterSpacing,
             modifier = Modifier.weight(1f),
         )
-        // A white thumb, like the feed switches: one accent per control (the track).
-        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedThumbColor = Color.White))
+        IndustrialSwitch(checked = on, onCheckedChange = null)
     }
 }
 
