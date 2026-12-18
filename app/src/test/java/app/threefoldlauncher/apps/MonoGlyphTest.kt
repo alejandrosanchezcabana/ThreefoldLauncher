@@ -113,6 +113,20 @@ class MonoGlyphTest {
     }
 
     @Test
+    fun `a bare mark's soft shadow isn't part of its outline, but its smooth edge is`() {
+        val shadow = 0x3C000000
+        val mark = icon(clear, white)
+        val shadowed = icon(shadow, shadow, radius = 12f).mapIndexed { i, it -> if (mark[i] != clear) mark[i] else it }.toIntArray()
+        listOf(MonoGlyph.derive(shadowed), MonoGlyph.derive(icon(blue, white), foreground = shadowed)).forEach { mask ->
+            checkNotNull(mask)
+            assertEquals(255, alphaAt(mask, size / 2, size / 2))
+            // Away from the plus, then right against the end of its arm.
+            assertEquals(0, alphaAt(mask, 13, 13))
+            assertEquals(0x3C, alphaAt(mask, size / 2, 13))
+        }
+    }
+
+    @Test
     fun `a mark joined to a square icon's corners gives no glyph, not what's left of it`() {
         // A white bar across the disc runs into the white around it; the separate L below would be left alone.
         val disc = icon(blue, blue, radius = 19f)

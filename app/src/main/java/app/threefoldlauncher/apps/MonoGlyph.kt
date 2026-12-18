@@ -44,8 +44,19 @@ object MonoGlyph {
      * brightness is a background, a mark's is the mark itself.
      */
     private fun markOrOutline(layer: IntArray): IntArray? {
-        val outline = IntArray(layer.size) { mask(alpha(layer[it])) }
+        val outline = outline(layer)
         return if (isPlate(outline, size(layer))) byLuminance(layer) else outline
+    }
+
+    /** [layer]'s shape, without faint pixels such as a soft shadow's, except at its edge, where they smooth it. */
+    private fun outline(layer: IntArray): IntArray {
+        val side = size(layer)
+        fun atEdge(i: Int): Boolean {
+            val rows = maxOf(i / side - 1, 0)..minOf(i / side + 1, side - 1)
+            val columns = maxOf(i % side - 1, 0)..minOf(i % side + 1, side - 1)
+            return rows.any { y -> columns.any { x -> covered(layer[y * side + x]) } }
+        }
+        return IntArray(layer.size) { mask(if (covered(layer[it]) || atEdge(it)) alpha(layer[it]) else 0) }
     }
 
     /** The side of a square icon of [pixels]. */
