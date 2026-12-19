@@ -11,41 +11,57 @@ import kotlin.math.sqrt
  * pixels whose alpha is the glyph, for the caller to tint. Two ways, tried in order:
  *
  * 1. **Foreground.** An adaptive icon's [foreground] that covers well under the icon's shape is
- *    drawn apart from its background. If it is a plate (a filled shape, see [isPlate]), like a
- *    coloured disc with a letter on it, the mark on it is the glyph. Otherwise its own outline is, as
- *    a themed icon's would be, even when parts of it differ in brightness.
- * 2. **Luminance.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
+ *    drawn apart from its background. When the background layer carries part of the mark too (a
+ *    shield behind a tick), the glyph is read from the whole icon, as in 2, so no part is lost.
+ *    When the foreground is a filled shape carrying a mark, like a coloured disc with a letter on it,
+ *    that mark is the glyph. Otherwise the foreground's own outline is, as a themed icon's would be,
+ *    even when its parts differ in colour.
+ * 2. **Contrast.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
  *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
- *    darker than it are the glyph, less the corners around a plate that doesn't fill its square.
+ *    darker than it are the glyph, less the corners around a plate that doesn't fill its square. When
+ *    brightness shows no mark, the same goes for colour, for a mark that is only a change of hue.
  *    A legacy icon that is no plate, such as a bare logo on nothing, gives its outline, as in 1.
  *
  * Returns null when neither shows a clear glyph (nothing stands out, most of the icon does, or what
  * stands out is a plain plate such as a filled disc, which would read as a disabled icon), so the
- * caller keeps its fallback.
+ * caller draws its fallback ([Monogram]).
  */
 object MonoGlyph {
 
-    /** [full] and [foreground] are the same size; [full]'s opaque pixels are the icon's shape. */
-    fun derive(full: IntArray, foreground: IntArray? = null): IntArray? {
+    /** [full] and an adaptive icon's two layers are the same size; [full]'s opaque pixels are the icon's shape. */
+    fun derive(full: IntArray, foreground: IntArray? = null, background: IntArray? = null): IntArray? {
         val shapeArea = full.count(::covered)
         if (shapeArea == 0) return null
         if (foreground != null) {
             val cover = foreground.count(::covered).toFloat() / shapeArea
-            if (cover >= MIN_GLYPH && cover <= MAX_GLYPH) {
-                return markOrOutline(foreground)
+            if (cover >= MIN_FOREGROUND && cover <= MAX_GLYPH) {
+                val mark = markOrOutline(foreground)
+                if (mark != null && background != null && markOn(background) != null) {
+                    markOn(full)?.takeIf { holds(it, mark) }?.let { return it }
+                }
+                return mark
             }
-            return byLuminance(full)
+            return markOn(full)
         }
         return markOrOutline(full)
     }
 
     /**
-     * The mark on [layer] when it is a plate, otherwise its own outline: only a plate's main
-     * brightness is a background, a mark's is the mark itself.
+     * The mark on [layer] when it is filled like a plate and carries one, otherwise its own outline:
+     * only a filled shape's main colour is a background, a mark's is the mark itself. Null for a plate
+     * with no mark on it.
      */
     private fun markOrOutline(layer: IntArray): IntArray? {
+        val side = size(layer)
         val outline = outline(layer)
-        return if (isPlate(outline, size(layer))) byLuminance(layer) else outline
+        if (!isFilled(outline, side)) return outline
+        return markOn(layer) ?: outline.takeUnless { isPlate(it, side) }
+    }
+
+    /** Whether [glyph] has nearly all of [part]. */
+    private fun holds(glyph: IntArray, part: IntArray): Boolean {
+        val wanted = part.indices.filter { covered(part[it]) }
+        return wanted.count { covered(glyph[it]) } >= MOST * wanted.size
     }
 
     /** [layer]'s shape, without faint pixels such as a soft shadow's, except at its edge, where they smooth it. */
@@ -62,48 +78,94 @@ object MonoGlyph {
     /** The side of a square icon of [pixels]. */
     private fun size(pixels: IntArray): Int = sqrt(pixels.size.toDouble()).toInt()
 
-    /**
-     * Whether [mask] fills most of its own bounding box, like a filled disc or rounded square: a
-     * plate, not a mark. A disc fills about 79% of its box; letters, gears and other marks far less.
-     */
-    private fun isPlate(mask: IntArray, side: Int): Boolean {
-        var left = side
-        var top = side
-        var right = -1
-        var bottom = -1
-        var ink = 0.0
-        mask.forEachIndexed { i, argb ->
-            ink += alpha(argb) / 255.0
-            if (covered(argb)) {
-                val x = i % side
-                val y = i / side
-                left = minOf(left, x); right = maxOf(right, x)
-                top = minOf(top, y); bottom = maxOf(bottom, y)
-            }
-        }
-        if (right < 0) return false
-        return ink / ((right - left + 1) * (bottom - top + 1)) >= PLATE_FILL
+    /** Whether [mask] fills most of its bounding box: a disc fills about 79%; letters, gears and other marks far less. */
+    private fun isFilled(mask: IntArray, side: Int): Boolean {
+        val edges = edges(mask, side)
+        if (edges.isEmpty()) return false
+        val width = edges.maxOf { it.first } - edges.minOf { it.first }
+        val height = edges.maxOf { it.second } - edges.minOf { it.second }
+        return ink(mask) >= PLATE_FILL * width * height
     }
 
     /**
-     * The pixels of [full] clearly lighter or darker than its most common brightness. Null when that
-     * brightness holds under [BACKGROUND_MIN] of the opaque pixels, or the glyph isn't a clear mark.
+     * Whether [mask] is a plate, not a mark: filled, and with no notches, like a disc or a rounded
+     * square. A solid mark such as a bold N can fill its bounding box too, but not its convex hull.
      */
-    private fun byLuminance(full: IntArray): IntArray? {
-        val opaque = full.filter(::covered)
+    private fun isPlate(mask: IntArray, side: Int): Boolean =
+        isFilled(mask, side) && ink(mask) >= PLATE_HULL_FILL * hullArea(edges(mask, side))
+
+    private fun ink(mask: IntArray): Double = mask.sumOf { alpha(it) / 255.0 }
+
+    /** The outer corners of the first and last covered pixels in each row of [mask]. */
+    private fun edges(mask: IntArray, side: Int): List<Pair<Int, Int>> = (0 until side).flatMap { y ->
+        val columns = (0 until side).filter { x -> covered(mask[y * side + x]) }
+        if (columns.isEmpty()) return@flatMap emptyList()
+        listOf(columns.first() to y, columns.first() to y + 1, columns.last() + 1 to y, columns.last() + 1 to y + 1)
+    }
+
+    /** The area of the convex hull of [points] (Andrew's monotone chain). */
+    private fun hullArea(points: List<Pair<Int, Int>>): Double {
+        val sorted = points.distinct().sortedWith(compareBy({ it.first }, { it.second }))
+        fun cross(o: Pair<Int, Int>, a: Pair<Int, Int>, b: Pair<Int, Int>) =
+            (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first)
+        fun chain(ordered: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+            val chain = ArrayList<Pair<Int, Int>>()
+            ordered.forEach { point ->
+                while (chain.size >= 2 && cross(chain[chain.size - 2], chain.last(), point) <= 0) chain.removeAt(chain.lastIndex)
+                chain.add(point)
+            }
+            return chain.dropLast(1)
+        }
+        val hull = chain(sorted) + chain(sorted.asReversed())
+        return abs(hull.indices.sumOf { i ->
+            val next = hull[(i + 1) % hull.size]
+            hull[i].first * next.second - next.first * hull[i].second
+        }) / 2.0
+    }
+
+    /** The mark on [picture]'s background: by brightness, or when that shows none, by colour. */
+    private fun markOn(picture: IntArray): IntArray? = byBrightness(picture) ?: byColour(picture)
+
+    /** The pixels of [picture] clearly lighter or darker than its most common brightness. */
+    private fun byBrightness(picture: IntArray): IntArray? {
+        val opaque = picture.filter(::covered)
         if (opaque.isEmpty()) return null
         // The background is the brightness band most pixels fall in; its mean is the reference.
-        val bands = IntArray(BANDS)
-        opaque.forEach { bands[band(it)]++ }
-        val background = bands.indices.maxBy { bands[it] }
-        if (bands[background] < BACKGROUND_MIN * opaque.size) return null
-        val reference = opaque.filter { band(it) == background }.map(::luminance).average().toFloat()
+        val background = opaque.groupBy(::band).values.maxBy { it.size }
+        if (background.size < BACKGROUND_MIN * opaque.size) return null
+        val reference = background.map(::luminance).average().toFloat()
+        return standingOut(picture) { abs(luminance(it) - reference) }
+    }
+
+    /** The pixels of [picture] clearly apart from its most common colour, so a change of hue alone shows too. */
+    private fun byColour(picture: IntArray): IntArray? {
+        val opaque = picture.filter(::covered)
+        if (opaque.isEmpty()) return null
+        // The background is the block of similar colours most pixels fall in; its mean is the reference.
+        val background = opaque.groupBy(::block).values.maxBy { it.size }
+        val red = background.map(::red).average().toFloat()
+        val green = background.map(::green).average().toFloat()
+        val blue = background.map(::blue).average().toFloat()
+        // Scaled so that two greys are as far apart as their brightnesses.
+        fun distance(argb: Int): Float {
+            val r = red(argb) - red
+            val g = green(argb) - green
+            val b = blue(argb) - blue
+            return sqrt((r * r + g * g + b * b) / 3)
+        }
+        if (opaque.count { distance(it) < SOFT_FROM } < BACKGROUND_MIN * opaque.size) return null
+        return standingOut(picture, ::distance)
+    }
+
+    /** The pixels of [picture] at a clear [distance] from its background, or null when they aren't a clear mark. */
+    private fun standingOut(picture: IntArray, distance: (Int) -> Float): IntArray? {
+        val side = size(picture)
         // Faint pixels, such as a plate's soft shadow, aren't part of the mark.
-        val strength = FloatArray(full.size) { if (covered(full[it])) strength(abs(luminance(full[it]) - reference)) else 0f }
-        if (!clearCorners(strength, size(full))) return null
-        val glyph = full.indices.filter { covered(full[it]) }.sumOf { strength[it].toDouble() } / opaque.size
+        val strength = FloatArray(picture.size) { if (covered(picture[it])) strength(distance(picture[it])) else 0f }
+        if (!clearCorners(strength, side)) return null
+        val glyph = strength.sumOf { it.toDouble() } / picture.count(::covered)
         if (glyph < MIN_GLYPH || glyph > MAX_GLYPH) return null
-        return IntArray(full.size) { mask((alpha(full[it]) * strength[it]).toInt()) }.takeUnless { isPlate(it, size(full)) }
+        return IntArray(picture.size) { mask((alpha(picture[it]) * strength[it]).toInt()) }.takeUnless { isPlate(it, side) }
     }
 
     /**
@@ -135,15 +197,23 @@ object MonoGlyph {
         return true
     }
 
-    /** 0 for a pixel near the background's brightness, 1 for one clearly apart, smooth between so edges stay anti-aliased. */
-    private fun strength(difference: Float): Float =
-        ((difference - SOFT_FROM) / (SOFT_TO - SOFT_FROM)).coerceIn(0f, 1f)
+    /** 0 for a pixel near the background, 1 for one clearly apart, smooth between so edges stay anti-aliased. */
+    private fun strength(distance: Float): Float =
+        ((distance - SOFT_FROM) / (SOFT_TO - SOFT_FROM)).coerceIn(0f, 1f)
 
     /** Rec. 709 luma on the 0–255 channel values. */
-    private fun luminance(argb: Int): Float =
-        0.2126f * (argb shr 16 and 0xFF) + 0.7152f * (argb shr 8 and 0xFF) + 0.0722f * (argb and 0xFF)
+    private fun luminance(argb: Int): Float = 0.2126f * red(argb) + 0.7152f * green(argb) + 0.0722f * blue(argb)
 
     private fun band(argb: Int): Int = (luminance(argb) * BANDS / 256f).toInt().coerceIn(0, BANDS - 1)
+
+    private fun red(argb: Int): Int = argb shr 16 and 0xFF
+
+    private fun green(argb: Int): Int = argb shr 8 and 0xFF
+
+    private fun blue(argb: Int): Int = argb and 0xFF
+
+    /** The block of similar colours [argb] falls in: its channels, cut to their top 3 bits. */
+    private fun block(argb: Int): Int = argb and 0xE0E0E0
 
     private fun alpha(argb: Int): Int = argb ushr 24
 
@@ -155,9 +225,9 @@ object MonoGlyph {
     private const val BANDS = 16
 
     /**
-     * One brightness must hold this much of a picture for it to count as a background carrying a
+     * One brightness or colour must hold this much of a picture for it to count as a background carrying a
      * mark; otherwise a many-coloured logo would give a fragment of itself (a foreground keeps its
-     * outline instead, a full icon its greyed fallback).
+     * outline instead, a full icon gets the fallback).
      */
     private const val BACKGROUND_MIN = 0.5f
 
@@ -165,10 +235,17 @@ object MonoGlyph {
     private const val MIN_GLYPH = 0.02f
     private const val MAX_GLYPH = 0.6f
 
-    /** A glyph filling this much of its bounding box or more is a plate (a disc fills 79%). */
-    private const val PLATE_FILL = 0.75
+    /** A foreground is known to be the mark, so it may be a thin one, such as a name in fine script. */
+    private const val MIN_FOREGROUND = 0.005f
 
-    /** Brightness differences (0–255) over which a pixel goes from background to glyph. */
+    /** How much of a foreground's mark the whole icon's glyph must have to stand in for it. */
+    private const val MOST = 0.9f
+
+    /** A glyph filling this much of its bounding box, and this much of its convex hull, is a plate (a disc fills 79% and all). */
+    private const val PLATE_FILL = 0.75
+    private const val PLATE_HULL_FILL = 0.9
+
+    /** Distances in brightness or colour (0–255) over which a pixel goes from background to glyph. */
     private const val SOFT_FROM = 40f
     private const val SOFT_TO = 72f
 }
