@@ -272,6 +272,22 @@ class MonoGlyphTest {
     }
 
     @Test
+    fun `an accent in front of a picture that reaches the icon's edge doesn't replace it`() {
+        // Hills along the bottom of the background layer, with a tiny sun or star in front.
+        val ground = icon(white, white).mapIndexed { i, it -> if (it != clear && i / size > 20 + abs(i % size - 20) / 2) 0xFF202124.toInt() else it }.toIntArray()
+        val shapes = listOf<(Int, Int) -> Boolean>(
+            { x, y -> x in 26..29 && y in 8..11 },
+            { x, y -> (x in 25..29 && y == 10) || (x == 27 && y in 8..12) },
+        )
+        shapes.forEach { inside ->
+            val front = IntArray(size * size) { i -> if (inside(i % size, i / size)) 0xFFD93025.toInt() else clear }
+            val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+            assertEquals(255, alphaAt(mask, 20, 30))
+            assertEquals(0, alphaAt(mask, 15, 10))
+        }
+    }
+
+    @Test
     fun `a glow on the background layer isn't part of the mark in front of it`() {
         // Light fading out beside the plus, on a dark ground: clear of the edge, but with no edge of its own.
         val ground = icon(clear, clear).indices.map { i ->

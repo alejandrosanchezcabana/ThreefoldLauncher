@@ -36,16 +36,15 @@ object MonoGlyph {
         if (shapeArea == 0) return null
         if (foreground != null) {
             val cover = foreground.count(::covered).toFloat() / shapeArea
-            if (cover >= MIN_FOREGROUND && cover <= MAX_GLYPH) {
-                val mark = markOrOutline(foreground)
-                if (background != null && carriesMark(background)) {
-                    val whole = markOn(full)
-                    // A tiny foreground is an accent on the background's mark, not the mark itself.
-                    if (whole != null && (mark == null || cover < MIN_GLYPH || shows(whole, mark))) return whole
-                }
-                return mark
+            if (cover > MAX_GLYPH) return markOn(full)
+            // One this small may be an accent on the background's picture, so the whole icon comes first.
+            if (cover < MIN_GLYPH) return markOn(full) ?: if (cover >= MIN_FOREGROUND) markOrOutline(foreground) else null
+            val mark = markOrOutline(foreground)
+            if (background != null && carriesMark(background)) {
+                val whole = markOn(full)
+                if (whole != null && (mark == null || shows(whole, mark))) return whole
             }
-            return markOn(full)
+            return mark
         }
         return markOrOutline(full)
     }
@@ -305,7 +304,7 @@ object MonoGlyph {
     private const val MIN_GLYPH = 0.02f
     private const val MAX_GLYPH = 0.6f
 
-    /** A foreground is known to be the mark, so it may be a thin one, such as a name in fine script. */
+    /** When the whole icon shows no mark, a foreground may be this thin one, such as a name in fine script. */
     private const val MIN_FOREGROUND = 0.005f
 
     /** The colour step (0–255) across a drawn shape's edge, and how much of its edge must have it. */
