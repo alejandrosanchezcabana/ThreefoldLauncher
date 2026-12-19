@@ -16,7 +16,7 @@ Threefold has no account, no analytics, no ads and no server of its own. Its dev
 
 ## What stays on your phone
 
-- **Your apps, favorites, tags, scenes, widgets, feeds and style.** Stored in the app's private storage.
+- **Your apps, favorites, tags, scenes, widgets, feeds and style,** and which first-run tips you've done. Stored in the app's private storage.
 - **Precise location,** if you add a place to a scene: the place is stored on the phone, and your location is checked against it there. Threefold never sends either anywhere, though Android's backup, below, can include the places.
 - **Notification access,** if you turn on notification dots: Threefold reads which apps have notifications, and what is playing for the media controls, to show them on the home screen. It doesn't store or send notifications.
 - **Settings exports.** An export is a file saved where you choose. It includes your scenes' places, so keep it somewhere private.

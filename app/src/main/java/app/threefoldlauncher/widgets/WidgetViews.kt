@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,12 +45,15 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.threefoldlauncher.R
+import app.threefoldlauncher.clock.TickRule
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.LookMenu
+import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.MenuContent
 import app.threefoldlauncher.ui.MenuEntry
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.theme.Inked
 
 /** One entry of a widget's long-press menu. */
 private class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
@@ -61,7 +66,8 @@ private fun WidgetMenuItem.entry() = MenuEntry(stringResource(label), onClick = 
 
 /**
  * Main's widget row: cells side by side, each a swipeable stack, all at the row's [RowHeight]. A cell's width follows
- * the widest default size of its widgets, so a 2x1 gauge and a 4x2 calendar share fairly.
+ * the widest default size of its widgets, so a 2x1 gauge and a 4x2 calendar share fairly. Without widgets it
+ * folds to one line that adds the first.
  */
 @Composable
 fun WidgetRow(
@@ -78,11 +84,11 @@ fun WidgetRow(
 ) {
     val row = layout.row
     if (row.isEmpty()) {
-        AddTile(onClick = { onAdd(AddTarget.RowNewCell(null)) }, modifier = modifier.padding(horizontal = 16.dp))
+        AddLine(onClick = { onAdd(AddTarget.RowNewCell(null)) }, modifier = modifier)
         return
     }
     Row(
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier.height(layout.height.dp.dp).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         row.forEachIndexed { index, cell ->
@@ -332,6 +338,31 @@ private fun Dots(count: Int, current: Int) {
                     .background(if (index == current) accent else color.copy(alpha = 0.35f), CircleShape),
             )
         }
+    }
+}
+
+/** The empty widget row: its label and a hairline, as tall as a touch target, in line with the text around it. */
+@Composable
+private fun AddLine(onClick: () -> Unit, modifier: Modifier = Modifier) = Inked(modifier) {
+    val look = LocalLook.current
+    val color = LocalContentColor.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TARGET)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = cased(stringResource(R.string.widget_add_tile)),
+            color = color.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.labelMedium,
+            letterSpacing = look.letterSpacing,
+        )
+        val line = color.copy(alpha = 0.3f)
+        if (look.rules) TickRule(Modifier.weight(1f), line) else HorizontalDivider(Modifier.weight(1f), 1.dp, line)
     }
 }
 

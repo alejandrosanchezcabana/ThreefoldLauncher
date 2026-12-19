@@ -3,6 +3,8 @@ package app.threefoldlauncher.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.threefoldlauncher.home.FirstRunStep
+import app.threefoldlauncher.home.FirstRunStore
 import app.threefoldlauncher.news.FeedList
 import app.threefoldlauncher.news.FeedStore
 import app.threefoldlauncher.scenes.SceneOverride
@@ -177,6 +179,19 @@ class StoresTest {
         assertNull(store.dailyLock.first()?.drawn)
         store.setDailyLock(null)
         assertNull(store.dailyLock.first())
+    }
+
+    @Test
+    fun firstRunStepsStayDone() = runTest {
+        val store = FirstRunStore(context)
+        assertNull(store.done.first())
+        store.sync(hasFavorites = false)
+        assertEquals(emptySet<FirstRunStep>(), store.done.first())
+
+        store.complete(FirstRunStep.Style)
+        store.sync(hasFavorites = true)
+        store.sync(hasFavorites = false)
+        assertEquals(setOf(FirstRunStep.Style, FirstRunStep.Favorite), FirstRunStore(context).done.first())
     }
 
     @Test
