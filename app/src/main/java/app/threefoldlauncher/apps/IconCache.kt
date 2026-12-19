@@ -62,7 +62,7 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
 
     /**
      * Mono uses the app's themed-icon layer (the monochrome layer of its adaptive icon), shaped like
-     * the other icons and kept as a mask. Apps without one, or whose layer is a solid block, get a glyph derived from their icon
+     * the other icons and kept as a mask. Apps without one, or whose layer is empty or a solid block, get a glyph derived from their icon
      * ([MonoGlyph], #189), and when none can be derived, their initial in an outline of the icon
      * shape (#252): never a greyed-out icon, which reads as disabled.
      */
@@ -97,7 +97,7 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
     }
 }
 
-/** [adaptive]'s [monochrome] layer as a mask, or null when it is a solid block with no drawing on it. */
+/** [adaptive]'s [monochrome] layer as a mask, or null when it is empty or a solid block, with no drawing on it. */
 internal fun themedMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable, sizePx: Int): Bitmap? {
     val shape = layerOnly(adaptive, ColorDrawable(Color.BLACK), sizePx).pixels()
     return layerOnly(adaptive, monochrome, sizePx).takeUnless { MonoGlyph.isBlank(it.pixels(), shape) }

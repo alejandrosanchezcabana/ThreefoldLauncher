@@ -374,7 +374,25 @@ class MonoGlyphTest {
         // A solid disc can be the mark itself, and so can a block with something cut out of it.
         assertFalse(MonoGlyph.isBlank(icon(white, white, radius = 10f), shape))
         assertFalse(MonoGlyph.isBlank(icon(white, clear), shape))
-        assertFalse(MonoGlyph.isBlank(IntArray(size * size), shape))
+    }
+
+    @Test
+    fun `a solid themed layer is blank with smoothed edges or see-through, and so is an empty one`() {
+        val shape = icon(white, white)
+        fun white(alpha: Int) = (alpha shl 24) or 0xFFFFFF
+        // A square of [alpha], 20 wide, with a border of [edge] around it.
+        fun square(alpha: Int, edge: Int) = IntArray(size * size) { i ->
+            val out = maxOf(abs(i % size - 19.5f), abs(i / size - 19.5f))
+            if (out < 10) white(alpha) else if (out < 11) white(edge) else clear
+        }
+        assertTrue(MonoGlyph.isBlank(square(alpha = 255, edge = 130), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 255, edge = 120), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 150, edge = 0), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 60, edge = 0), shape))
+        assertTrue(MonoGlyph.isBlank(IntArray(size * size), shape))
+        // A drawing in shades of one block, as Samsung's own icons do.
+        val shaded = square(alpha = 150, edge = 0).mapIndexed { i, it -> if (i % size < 20 && it != clear) white else it }.toIntArray()
+        assertFalse(MonoGlyph.isBlank(shaded, shape))
     }
 
     @Test

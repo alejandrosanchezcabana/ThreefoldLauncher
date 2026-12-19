@@ -50,12 +50,23 @@ object MonoGlyph {
     }
 
     /**
-     * Whether a themed-icon [layer] has no drawing on it: a solid block that fills its own box or the
-     * icon's whole shape (as many pixels as [shape] covers), where the app left its background in.
+     * Whether a themed-icon [layer] has no drawing on it: nothing but faint pixels, or a solid block
+     * that fills its own box or the icon's whole shape (as many pixels as [shape] covers), where the
+     * app left its background in. A block in several shades is a drawing. Counts whole pixels, so a
+     * block's smoothed edges don't matter.
      */
     fun isBlank(layer: IntArray, shape: IntArray): Boolean {
-        val box = boxArea(edges(layer, size(layer)))
-        return box > 0 && ink(layer) >= BLANK_FILL * minOf(box, shape.count(::covered))
+        val side = size(layer)
+        val box = boxArea(edges(layer, side))
+        if (layer.count(::covered) < BLANK_FILL * minOf(box, shape.count(::covered))) return false
+        fun inside(x: Int, y: Int) = x in 0 until side && y in 0 until side && covered(layer[y * side + x])
+        val inner = layer.indices.filter { i ->
+            val x = i % side
+            val y = i / side
+            inside(x, y) && inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)
+        }.map { alpha(layer[it]) }
+        val solid = inner.maxOrNull() ?: return true
+        return inner.count { it > solid - SHADE } >= BLANK_FILL * inner.size
     }
 
     /**
@@ -344,6 +355,9 @@ object MonoGlyph {
 
     /** A themed-icon layer filling this much of its box, or of the icon's shape, is a solid block. */
     private const val BLANK_FILL = 0.97
+
+    /** Alphas (0–255) this far apart are two shades of a themed-icon layer. */
+    private const val SHADE = 24
 
     /** Distances in brightness or colour (0–255) over which a pixel goes from background to glyph. */
     private const val SOFT_FROM = 40f
