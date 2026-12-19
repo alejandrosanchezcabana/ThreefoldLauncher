@@ -46,9 +46,9 @@ class WideScreenTest {
 
     private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntilAtLeastOneExists(matcher, TIMEOUT_MS)
 
-    /** The leftmost match: the Widgets page, waiting off to the right, has an add tile too. */
+    /** The one match on the screen: the Widgets page, waiting off to the side with empty bounds, has an add tile too. */
     private fun bounds(matcher: SemanticsMatcher): Rect =
-        compose.onAllNodes(matcher).fetchSemanticsNodes().map { it.boundsInRoot }.minBy { it.left }
+        compose.onAllNodes(matcher).fetchSemanticsNodes().map { it.boundsInRoot }.single { !it.isEmpty }
 
     private val root: Rect get() = compose.onRoot().fetchSemanticsNode().boundsInRoot
 
