@@ -30,13 +30,15 @@ class FirstRunStore(context: Context) {
 
     suspend fun sync(hasFavorites: Boolean) = update { FirstRun.sync(it, hasFavorites) }
 
-    suspend fun complete(step: FirstRunStep) = update { it.orEmpty() + step }
+    /** Ignored before the first [sync], which decides whether this is a first run at all. */
+    suspend fun complete(step: FirstRunStep) = update { it?.plus(step) }
 
     /** A failed write (e.g. disk full) is logged and dropped rather than crashing the home screen. */
-    private suspend fun update(change: (Set<FirstRunStep>?) -> Set<FirstRunStep>) {
+    private suspend fun update(change: (Set<FirstRunStep>?) -> Set<FirstRunStep>?) {
         try {
             dataStore.edit { prefs ->
-                prefs[DONE] = change(prefs[DONE]?.let(FirstRun::parse)).mapTo(HashSet()) { it.name }
+                val done = change(prefs[DONE]?.let(FirstRun::parse)) ?: return@edit
+                prefs[DONE] = done.mapTo(HashSet()) { it.name }
             }
         } catch (e: IOException) {
             Log.w(TAG, "Couldn't save the first-run steps", e)

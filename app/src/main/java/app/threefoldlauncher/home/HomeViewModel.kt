@@ -313,11 +313,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun onStyleOpened() = completeFirstRun(FirstRunStep.Style)
 
     init {
-        // An app in any group counts, whether or not its scene is on.
+        // A failed read shows as no favorites, so "none" is checked first: the first sync decides for good
+        // whether this is a first run.
         viewModelScope.launch {
-            scenes.filterNotNull().map { stored -> stored.config.groups.any { it.apps.isNotEmpty() } }
+            scenes.filterNotNull().map { it.config.hasApps }
                 .distinctUntilChanged()
-                .collect { firstRunStore.sync(hasFavorites = it) }
+                .collect { if (it || sceneStore.isEmpty()) firstRunStore.sync(hasFavorites = it) }
         }
         // Typing leaves an open tag, so the results show.
         viewModelScope.launch {

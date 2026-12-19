@@ -110,8 +110,10 @@ class StoresTest {
         val empty = Scenes.migrate(emptyList())
         assertEquals(empty, store.stored.first().config)
         assertNull(store.stored.first().override)
+        assertTrue(store.isEmpty())
 
         store.edit { Scenes.addScene(Scenes.setAlways(it, "0/a", true), "s1", "Work", firstApp = "0/b") }
+        assertEquals(false, store.isEmpty())
         val config = Scenes.addScene(Scenes.setAlways(empty, "0/a", true), "s1", "Work", firstApp = "0/b")
         assertEquals(config, store.stored.first().config)
         store.edit { Scenes.setPaused(it, "s1", paused = true) }
@@ -184,6 +186,9 @@ class StoresTest {
     @Test
     fun firstRunStepsStayDone() = runTest {
         val store = FirstRunStore(context)
+        assertNull(store.done.first())
+        // Not before it's known whether this is a first run.
+        store.complete(FirstRunStep.Style)
         assertNull(store.done.first())
         store.sync(hasFavorites = false)
         assertEquals(emptySet<FirstRunStep>(), store.done.first())

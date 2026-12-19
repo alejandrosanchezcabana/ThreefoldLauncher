@@ -264,7 +264,7 @@ class HomeScreenTest {
         waitFor(item(SETTINGS))
         FirstRunStep.entries.forEach { waitGone(step(it)) }
 
-        // Saved: it doesn't come back.
+        // It stays away when the activity is recreated; that it's saved is StoresTest's to check.
         compose.activityRule.scenario.recreate()
         waitFor(item(SETTINGS))
         FirstRunStep.entries.forEach { waitGone(step(it)) }
