@@ -194,6 +194,7 @@ private fun shortcutEntry(shortcut: AppShortcut, look: Look, onClick: () -> Unit
         } else {
             null
         },
+        singleLine = true,
         onClick = onClick,
     )
 }

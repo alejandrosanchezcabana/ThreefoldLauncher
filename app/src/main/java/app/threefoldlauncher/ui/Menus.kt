@@ -15,8 +15,16 @@ import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 
-/** One line of a [LookMenu]. [label] is cased by the menu; [icon] sits before it. */
-class MenuEntry(val label: String, val icon: (@Composable () -> Unit)? = null, val onClick: () -> Unit)
+/**
+ * One entry of a [LookMenu]. [label] is cased by the menu; [icon] sits before it. [singleLine] cuts a label
+ * the launcher doesn't write itself (an app's shortcut) to one line; the others wrap.
+ */
+class MenuEntry(
+    val label: String,
+    val icon: (@Composable () -> Unit)? = null,
+    val singleLine: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /**
  * What a [LookMenu] shows: [groups] of related entries, with a hairline between them, then [destructive]
@@ -58,7 +66,7 @@ fun LookMenu(
                         Text(
                             text = cased(entry.label),
                             letterSpacing = LocalLook.current.letterSpacing,
-                            maxLines = if (entry.icon != null) 1 else Int.MAX_VALUE,
+                            maxLines = if (entry.singleLine) 1 else Int.MAX_VALUE,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
