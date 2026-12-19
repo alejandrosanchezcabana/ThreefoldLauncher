@@ -141,7 +141,12 @@ data class StyleSettings(
     val look: LookStyle = LookStyle.Industrial,
     /** Follows [look] until a mode is picked; see [IconStyle.defaultFor]. */
     val icons: IconStyle = IconStyle.defaultFor(look),
-)
+    /** Whether [icons] was picked, rather than following [look]. */
+    val iconsPicked: Boolean = icons != IconStyle.defaultFor(look),
+) {
+    /** The icons [other] would show if it were picked now. */
+    fun iconsFor(other: LookStyle): IconStyle = if (iconsPicked) icons else IconStyle.defaultFor(other)
+}
 
 val LocalLook = staticCompositionLocalOf { LookStyle.Industrial.look }
 

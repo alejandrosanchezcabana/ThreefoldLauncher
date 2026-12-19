@@ -19,10 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.clock.TickRule
@@ -57,6 +60,19 @@ fun BrandSheet(
 }
 
 /**
+ * The window is too short (a phone on its side) to share between two things, such as a sheet and the home
+ * screen above it, or a picture and the choices under it.
+ */
+@Composable
+fun isShortWindow(): Boolean = windowHeight() < 480.dp
+
+@Composable
+fun windowHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+
+/** The height of the [SheetHandle], above a sheet's content. */
+val SHEET_HANDLE_HEIGHT = 48.dp
+
+/**
  * The drag handle: a 32dp hairline in ink at 50%, with end ticks like a short [TickRule] in looks with
  * rules (Industrial), centred in a 48dp square, since Material gives it the sheet's Dismiss action.
  */
@@ -67,7 +83,7 @@ fun SheetHandle(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.sheet_handle)
     Box(
         modifier
-            .size(48.dp)
+            .size(SHEET_HANDLE_HEIGHT)
             .semantics { contentDescription = description }
             .testTag(TestTags.SHEET_HANDLE),
         contentAlignment = Alignment.Center,

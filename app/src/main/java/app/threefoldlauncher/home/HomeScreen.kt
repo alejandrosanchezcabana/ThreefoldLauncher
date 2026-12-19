@@ -449,6 +449,9 @@ fun HomeScreen(
             if (stylePickerOpen) {
                 StylePicker(
                     settings = style,
+                    weather = weather,
+                    sample = state.favorites.firstOrNull() ?: state.apps?.firstOrNull(),
+                    icons = viewModel.icons,
                     onClock = viewModel::setClockStyle,
                     onLook = viewModel::setLookStyle,
                     onIcons = viewModel::setIconStyle,

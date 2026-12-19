@@ -32,6 +32,7 @@ class StyleStore(context: Context) {
                 look = look,
                 // Until a mode is picked, it follows the look.
                 icons = enumOrDefault(prefs[ICONS], IconStyle.defaultFor(look)),
+                iconsPicked = IconStyle.entries.any { it.name == prefs[ICONS] },
             )
         }
 

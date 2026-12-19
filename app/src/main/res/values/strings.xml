@@ -59,6 +59,7 @@
     <string name="wallpaper_target_home">Home screen</string>
     <string name="wallpaper_target_lock">Lock screen</string>
     <string name="wallpaper_target_both">Home and lock screens</string>
+    <string name="wallpaper_cancel">Cancel</string>
     <string name="wallpaper_set">Wallpaper set</string>
     <string name="wallpaper_failed">Can\'t set the wallpaper</string>
     <string name="wallpaper_dial">Dial</string>
