@@ -35,7 +35,7 @@ enum class IconStyle(@param:StringRes val label: Int) {
 
     /**
      * The app's themed-icon shape in the text colour. Apps without one get a glyph derived from their
-     * icon, and only when none can be derived a greyed full icon (#189).
+     * icon, and only when none can be derived their initial in an outline of the icon shape (#189, #252).
      */
     Mono(R.string.icons_mono),
     Off(R.string.icons_off),

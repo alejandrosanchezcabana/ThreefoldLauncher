@@ -258,6 +258,42 @@ class MonoGlyphTest {
         assertNull(MonoGlyph.derive(ramp))
     }
 
+    /** A disc shaded from [top] to [bottom], with [mark] (if any) on a centred plus. */
+    private fun shaded(top: Int, bottom: Int, mark: Int? = null): IntArray = icon(white, mark ?: white).mapIndexed { i, it ->
+        val x = i % size - size / 2 + 0.5f
+        val y = i / size - size / 2 + 0.5f
+        fun channel(shift: Int): Int {
+            val from = top shr shift and 0xFF
+            val to = bottom shr shift and 0xFF
+            return (from + (to - from) * (i / size) / (size - 1)) shl shift
+        }
+        if (it == clear || (mark != null && onPlus(x, y))) it else (0xFF shl 24) or channel(16) or channel(8) or channel(0)
+    }.toIntArray()
+
+    @Test
+    fun `one end of a coloured gradient isn't a mark, alone or beside one`() {
+        // Gradients mild enough that over half of each is near one colour.
+        val gradients = listOf(0xFFFC466B.toInt() to 0xFF3F5EFB.toInt(), 0xFF42A5F5.toInt() to 0xFF0D47A1.toInt(), 0xFFBA68C8.toInt() to 0xFF4A148C.toInt())
+        gradients.forEach { (top, bottom) ->
+            assertNull(MonoGlyph.derive(shaded(top, bottom)))
+            // Over it, a foreground mark comes through alone.
+            assertGlyphIsTheMark(MonoGlyph.derive(shaded(top, bottom, mark = white), icon(clear, white), shaded(top, bottom)))
+        }
+        // On one layer the mark can't be told from a band that wide: no glyph rather than both.
+        assertNull(MonoGlyph.derive(shaded(0xFFBA68C8.toInt(), 0xFF4A148C.toInt(), mark = white)))
+    }
+
+    @Test
+    fun `a two-tone background isn't part of the mark in front of it`() {
+        // Split along a diagonal, the darker part the smaller one.
+        val ground = icon(blue, blue).mapIndexed { i, it -> if (it != clear && i % size + i / size > 44) 0xFF0D2F6B.toInt() else it }.toIntArray()
+        val front = icon(clear, white)
+        val full = ground.mapIndexed { i, it -> if (front[i] != clear) front[i] else it }.toIntArray()
+        val mask = checkNotNull(MonoGlyph.derive(full, front, ground))
+        assertGlyphIsTheMark(mask)
+        assertEquals(0, alphaAt(mask, 30, 30))
+    }
+
     @Test
     fun `nothing to read gives nothing`() {
         assertNull(MonoGlyph.derive(IntArray(size * size)))

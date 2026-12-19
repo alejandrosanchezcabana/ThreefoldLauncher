@@ -19,7 +19,8 @@ import kotlin.math.sqrt
  * 2. **Contrast.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
  *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
  *    darker than it are the glyph, less the corners around a plate that doesn't fill its square. When
- *    brightness shows no mark, the same goes for colour, for a mark that is only a change of hue.
+ *    brightness shows no mark, the same goes for colour, for a mark that is only a change of hue, as
+ *    long as it has a crisp edge: one end of a gradient isn't a mark.
  *    A legacy icon that is no plate, such as a bare logo on nothing, gives its outline, as in 1.
  *
  * Returns null when neither shows a clear glyph (nothing stands out, most of the icon does, or what
@@ -36,7 +37,7 @@ object MonoGlyph {
             val cover = foreground.count(::covered).toFloat() / shapeArea
             if (cover >= MIN_FOREGROUND && cover <= MAX_GLYPH) {
                 val mark = markOrOutline(foreground)
-                if (mark != null && background != null && markOn(background) != null) {
+                if (mark != null && background != null && carriesMark(background)) {
                     markOn(full)?.takeIf { holds(it, mark) }?.let { return it }
                 }
                 return mark
@@ -57,6 +58,54 @@ object MonoGlyph {
         if (!isFilled(outline, side)) return outline
         return markOn(layer) ?: outline.takeUnless { isPlate(it, side) }
     }
+
+    /**
+     * Whether an icon's [background] layer carries part of its mark, not just decoration: a shape of
+     * its own, clear of the icon's edge (which a two-tone split or a band reaches) and crisp (which a
+     * gradient or a glow isn't).
+     */
+    private fun carriesMark(background: IntArray): Boolean {
+        val mark = markOn(background) ?: return false
+        val side = size(background)
+        fun inside(x: Int, y: Int) = x in 0 until side && y in 0 until side && covered(background[y * side + x])
+        val reachesEdge = mark.indices.any { i ->
+            val x = i % side
+            val y = i / side
+            alpha(mark[i]) > 0 && !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1))
+        }
+        return !reachesEdge && isCrisp(mark, background)
+    }
+
+    /**
+     * Whether [mark] ends in a clear step of colour in [picture] along most of its edge, as a drawn
+     * shape does. Faint parts count, so a gradient's haze beside a mark shows too. The end of a smooth gradient stands out from its middle too, but with no step.
+     */
+    private fun isCrisp(mark: IntArray, picture: IntArray): Boolean {
+        val side = size(mark)
+        var edge = 0
+        var crisp = 0
+        // Each pair of neighbours with the edge between them, compared one pixel further out on each
+        // side, past the smoothing, where the icon reaches that far.
+        fun compare(position: Int, i: Int, step: Int) {
+            if (position == side - 1 || (alpha(mark[i]) > 0) == (alpha(mark[i + step]) > 0)) return
+            if (!covered(picture[i]) || !covered(picture[i + step])) return
+            val before = if (position > 0 && covered(picture[i - step])) i - step else i
+            val after = if (position < side - 2 && covered(picture[i + 2 * step])) i + 2 * step else i + step
+            edge++
+            if (distance(picture[before], picture[after]) >= CRISP_STEP) crisp++
+        }
+        mark.indices.forEach { i ->
+            compare(i % side, i, 1)
+            compare(i / side, i, side)
+        }
+        return edge > 0 && crisp >= CRISP_EDGE * edge
+    }
+
+    private fun distance(a: Int, b: Int): Float =
+        distance((red(a) - red(b)).toFloat(), (green(a) - green(b)).toFloat(), (blue(a) - blue(b)).toFloat())
+
+    /** How far apart two colours are, from their channels' differences; two greys are as far apart as their brightnesses. */
+    private fun distance(red: Float, green: Float, blue: Float): Float = sqrt((red * red + green * green + blue * blue) / 3)
 
     /** Whether [glyph] has nearly all of [part]. */
     private fun holds(glyph: IntArray, part: IntArray): Boolean {
@@ -146,15 +195,9 @@ object MonoGlyph {
         val red = background.map(::red).average().toFloat()
         val green = background.map(::green).average().toFloat()
         val blue = background.map(::blue).average().toFloat()
-        // Scaled so that two greys are as far apart as their brightnesses.
-        fun distance(argb: Int): Float {
-            val r = red(argb) - red
-            val g = green(argb) - green
-            val b = blue(argb) - blue
-            return sqrt((r * r + g * g + b * b) / 3)
-        }
-        if (opaque.count { distance(it) < SOFT_FROM } < BACKGROUND_MIN * opaque.size) return null
-        return standingOut(picture, ::distance)
+        fun fromBackground(argb: Int) = distance(red(argb) - red, green(argb) - green, blue(argb) - blue)
+        if (opaque.count { fromBackground(it) < SOFT_FROM } < BACKGROUND_MIN * opaque.size) return null
+        return standingOut(picture, ::fromBackground)?.takeIf { isCrisp(it, picture) }
     }
 
     /** The pixels of [picture] at a clear [distance] from its background, or null when they aren't a clear mark. */
@@ -237,6 +280,10 @@ object MonoGlyph {
 
     /** A foreground is known to be the mark, so it may be a thin one, such as a name in fine script. */
     private const val MIN_FOREGROUND = 0.005f
+
+    /** The colour step (0–255) across a drawn shape's edge, and how much of its edge must have it. */
+    private const val CRISP_STEP = 24f
+    private const val CRISP_EDGE = 0.8f
 
     /** How much of a foreground's mark the whole icon's glyph must have to stand in for it. */
     private const val MOST = 0.9f
