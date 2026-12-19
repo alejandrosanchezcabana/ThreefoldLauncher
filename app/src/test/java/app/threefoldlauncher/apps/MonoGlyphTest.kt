@@ -1,9 +1,12 @@
 package app.threefoldlauncher.apps
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.hypot
 
 class MonoGlyphTest {
 
@@ -56,10 +59,11 @@ class MonoGlyphTest {
     }
 
     @Test
-    fun `a small foreground is used as a silhouette, even in a brightness close to its ground`() {
-        // White on yellow is too close in brightness for the luminance test; the layer's outline still shows.
-        assertNull(MonoGlyph.derive(icon(yellow, white)))
-        assertGlyphIsTheMark(MonoGlyph.derive(icon(yellow, white), foreground = icon(clear, white)))
+    fun `a small foreground is used as a silhouette, even in a colour close to its ground`() {
+        // Cream on white is too close for contrast to tell them apart; the layer's outline still shows.
+        val cream = 0xFFFFF8E1.toInt()
+        assertNull(MonoGlyph.derive(icon(white, cream)))
+        assertGlyphIsTheMark(MonoGlyph.derive(icon(white, cream), foreground = icon(clear, cream)))
     }
 
     @Test
@@ -150,9 +154,9 @@ class MonoGlyphTest {
 
     @Test
     fun `a foreground plate with no readable mark gives no glyph, not a filled disc`() {
-        // Same brightness mark, or none: the outline would be a plain disc, which reads as disabled.
-        val sameLuma = icon(0xFFFF0000.toInt(), 0xFF004C00.toInt(), radius = 13f)
-        assertNull(MonoGlyph.derive(icon(white, white), foreground = sameLuma))
+        // A mark in nearly the same colour, or none: the outline would be a plain disc, which reads as disabled.
+        val faint = icon(blue, 0xFF1A6BD8.toInt(), radius = 13f)
+        assertNull(MonoGlyph.derive(icon(white, white), foreground = faint))
         assertNull(MonoGlyph.derive(icon(white, white), foreground = icon(blue, blue, radius = 13f)))
     }
 
@@ -179,9 +183,137 @@ class MonoGlyphTest {
     }
 
     @Test
-    fun `a mark the same brightness as its ground has no glyph`() {
-        // Pure red and a green of the same luma: colour only, nothing to see in one colour.
-        assertNull(MonoGlyph.derive(icon(0xFFFF0000.toInt(), 0xFF004C00.toInt())))
+    fun `a mark that differs from its ground only in hue becomes the glyph`() {
+        // Pure red and a green of the same luma, as a whole icon and as a foreground plate.
+        val red = 0xFFFF0000.toInt()
+        val green = 0xFF004C00.toInt()
+        assertGlyphIsTheMark(MonoGlyph.derive(icon(red, green)))
+        assertGlyphIsTheMark(MonoGlyph.derive(icon(white, white), foreground = icon(red, green, radius = 13f)))
+        assertGlyphIsTheMark(MonoGlyph.derive(icon(yellow, white)))
+    }
+
+    @Test
+    fun `a solid letter keeps its outline though it fills its box like a plate`() {
+        // An N, as bold as Netflix's: two stems and a wide diagonal, over 75% of its 12 × 20 box.
+        val red = 0xFFE50914.toInt()
+        val letter = IntArray(size * size) { i ->
+            val x = i % size - 14
+            val y = i / size - 10
+            val diagonal = x - (y * 8 / 19)
+            if (x in 0..11 && y in 0..19 && (x < 4 || x > 7 || diagonal in 0..3)) red else clear
+        }
+        assertTrue(letter.count { it == red } >= 0.75 * 12 * 20)
+        val black = 0xFF000000.toInt()
+        val full = icon(black, black).mapIndexed { i, it -> if (letter[i] == red) red else it }.toIntArray()
+        val mask = checkNotNull(MonoGlyph.derive(full, foreground = letter))
+        letter.indices.forEach { assertEquals(if (letter[it] == red) 255 else 0, mask[it] ushr 24) }
+    }
+
+    @Test
+    fun `a mark split between the two layers is kept whole`() {
+        // A frame on the background layer around a plus on the foreground, like a shield behind a tick.
+        val ground = framed(blue, white)
+        val front = icon(clear, white)
+        val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+        assertGlyphIsTheMark(mask)
+        assertEquals(255, alphaAt(mask, 10, 20))
+        assertEquals(0, alphaAt(mask, 13, 13))
+    }
+
+    /** [front]'s opaque pixels over [ground]. */
+    private fun over(ground: IntArray, front: IntArray) = ground.mapIndexed { i, it -> if (front[i] != clear) front[i] else it }.toIntArray()
+
+    /** A [ground] disc with a frame on it, around where the plus goes. */
+    private fun framed(ground: Int, frame: Int) = icon(ground, ground).mapIndexed { i, it ->
+        val x = i % size
+        val y = i / size
+        if (x in 10..29 && y in 10..29 && (x !in 12..27 || y !in 12..27)) frame else it
+    }.toIntArray()
+
+    @Test
+    fun `a mark the whole icon doesn't show clearly comes from the foreground`() {
+        // The plus is nearly its ground's blue: read from the whole icon, only the frame would show.
+        val ground = framed(blue, white)
+        val front = icon(clear, 0xFF2A7DE8.toInt())
+        val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+        assertGlyphIsTheMark(mask)
+        assertEquals(0, alphaAt(mask, 10, 20))
+    }
+
+    @Test
+    fun `a mark in front of a solid shape isn't lost in it`() {
+        // A black plus on a bigger, thicker blue one, on white: both stand out from the white, as one blob.
+        val ground = icon(white, white).mapIndexed { i, it ->
+            val x = i % size
+            val y = i / size
+            if ((x in 6..33 && y in 14..25) || (x in 14..25 && y in 6..33)) blue else it
+        }.toIntArray()
+        val front = icon(clear, 0xFF000000.toInt())
+        val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+        assertGlyphIsTheMark(mask)
+        assertEquals(0, alphaAt(mask, 8, 20))
+    }
+
+    @Test
+    fun `an accent in front of the background layer's mark doesn't replace it`() {
+        // Inside the frame: a small dot that shows on the ground or hardly does, tiny or not, and a tiny star.
+        val ground = framed(white, 0xFF000000.toInt())
+        val shapes = listOf<(Int, Int) -> Boolean>(
+            { x, y -> x in 20..23 && y in 20..23 },
+            { x, y -> x in 20..25 && y in 20..25 },
+            { x, y -> (x in 19..23 && y == 21) || (x == 21 && y in 19..23) },
+        )
+        listOf(0xFFD93025.toInt(), yellow).forEach { accent ->
+            shapes.forEach { inside ->
+                val front = IntArray(size * size) { i -> if (inside(i % size, i / size)) accent else clear }
+                val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+                assertEquals(255, alphaAt(mask, 10, 20))
+                assertEquals(0, alphaAt(mask, 15, 15))
+            }
+        }
+    }
+
+    @Test
+    fun `an accent in front of a picture that reaches the icon's edge doesn't replace it`() {
+        // Hills along the bottom of the background layer, with a tiny sun or star in front.
+        val ground = icon(white, white).mapIndexed { i, it -> if (it != clear && i / size > 20 + abs(i % size - 20) / 2) 0xFF202124.toInt() else it }.toIntArray()
+        val shapes = listOf<(Int, Int) -> Boolean>(
+            { x, y -> x in 26..29 && y in 8..11 },
+            { x, y -> (x in 25..29 && y == 10) || (x == 27 && y in 8..12) },
+        )
+        shapes.forEach { inside ->
+            val front = IntArray(size * size) { i -> if (inside(i % size, i / size)) 0xFFD93025.toInt() else clear }
+            val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+            assertEquals(255, alphaAt(mask, 20, 30))
+            assertEquals(0, alphaAt(mask, 15, 10))
+        }
+    }
+
+    @Test
+    fun `a glow on the background layer isn't part of the mark in front of it`() {
+        // Light fading out beside the plus, on a dark ground: clear of the edge, but with no edge of its own.
+        val ground = icon(clear, clear).indices.map { i ->
+            val x = i % size - size / 2 + 0.5f
+            val y = i / size - size / 2 + 0.5f
+            val light = 16 + (88 - 7 * (abs(x - 8.5f) + abs(y + 8.5f))).toInt().coerceAtLeast(0)
+            if (x * x + y * y > size * size / 4) clear else (0xFF shl 24) or (light shl 16) or (light shl 8) or light
+        }.toIntArray()
+        val front = icon(clear, white)
+        val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+        assertGlyphIsTheMark(mask)
+        assertEquals(0, alphaAt(mask, 28, 11))
+    }
+
+    @Test
+    fun `a thin foreground mark is still the glyph`() {
+        // A hairline plus, under 2% of the icon.
+        val thin = IntArray(size * size) { i ->
+            val x = i % size
+            val y = i / size
+            if ((y == 20 && x in 15..25) || (x == 20 && y in 15..25)) white else clear
+        }
+        val mask = checkNotNull(MonoGlyph.derive(icon(blue, blue), foreground = thin))
+        thin.indices.forEach { assertEquals(if (thin[it] == white) 255 else 0, mask[it] ushr 24) }
     }
 
     @Test
@@ -196,6 +328,103 @@ class MonoGlyphTest {
         // No brightness dominates, so most of the icon would stand out: not a mark.
         val ramp = IntArray(size * size) { val v = (it % size) * 255 / (size - 1); (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
         assertNull(MonoGlyph.derive(ramp))
+    }
+
+    /** A disc shaded from [top] to [bottom], with [mark] (if any) on a centred plus. */
+    private fun shaded(top: Int, bottom: Int, mark: Int? = null): IntArray = icon(white, mark ?: white).mapIndexed { i, it ->
+        val x = i % size - size / 2 + 0.5f
+        val y = i / size - size / 2 + 0.5f
+        fun channel(shift: Int): Int {
+            val from = top shr shift and 0xFF
+            val to = bottom shr shift and 0xFF
+            return (from + (to - from) * (i / size) / (size - 1)) shl shift
+        }
+        if (it == clear || (mark != null && onPlus(x, y))) it else (0xFF shl 24) or channel(16) or channel(8) or channel(0)
+    }.toIntArray()
+
+    @Test
+    fun `one end of a coloured gradient isn't a mark, alone or beside one`() {
+        // Gradients mild enough that over half of each is near one colour.
+        val gradients = listOf(0xFFFC466B.toInt() to 0xFF3F5EFB.toInt(), 0xFF42A5F5.toInt() to 0xFF0D47A1.toInt(), 0xFFBA68C8.toInt() to 0xFF4A148C.toInt())
+        gradients.forEach { (top, bottom) ->
+            assertNull(MonoGlyph.derive(shaded(top, bottom)))
+            // Over it, a foreground mark comes through alone.
+            assertGlyphIsTheMark(MonoGlyph.derive(shaded(top, bottom, mark = white), icon(clear, white), shaded(top, bottom)))
+        }
+        // On one layer the mark can't be told from a band that wide: no glyph rather than both.
+        assertNull(MonoGlyph.derive(shaded(0xFFBA68C8.toInt(), 0xFF4A148C.toInt(), mark = white)))
+    }
+
+    @Test
+    fun `a two-tone background isn't part of the mark in front of it`() {
+        // Split along a diagonal, the darker part the smaller one.
+        val ground = icon(blue, blue).mapIndexed { i, it -> if (it != clear && i % size + i / size > 44) 0xFF0D2F6B.toInt() else it }.toIntArray()
+        val front = icon(clear, white)
+        val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
+        assertGlyphIsTheMark(mask)
+        assertEquals(0, alphaAt(mask, 30, 30))
+    }
+
+    @Test
+    fun `a themed layer left as a solid block is blank, a drawing isn't`() {
+        val shape = icon(white, white)
+        fun square(width: Int) = IntArray(size * size) { i -> if (abs(i % size - 19.5f) < width / 2f && abs(i / size - 19.5f) < width / 2f) white else clear }
+        assertTrue(MonoGlyph.isBlank(shape, shape))
+        assertTrue(MonoGlyph.isBlank(square(20), shape))
+        assertFalse(MonoGlyph.isBlank(icon(clear, white), shape))
+        // A solid disc can be the mark itself, and so can a block with something cut out of it.
+        assertFalse(MonoGlyph.isBlank(icon(white, white, radius = 10f), shape))
+        assertFalse(MonoGlyph.isBlank(icon(white, clear), shape))
+    }
+
+    @Test
+    fun `a solid themed layer is blank with smoothed edges or see-through, and so is an empty one`() {
+        val shape = icon(white, white)
+        fun white(alpha: Int) = (alpha shl 24) or 0xFFFFFF
+        // A square of [alpha], 20 wide, with a border of [edge] around it.
+        fun square(alpha: Int, edge: Int) = IntArray(size * size) { i ->
+            val out = maxOf(abs(i % size - 19.5f), abs(i / size - 19.5f))
+            if (out < 10) white(alpha) else if (out < 11) white(edge) else clear
+        }
+        assertTrue(MonoGlyph.isBlank(square(alpha = 255, edge = 130), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 255, edge = 120), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 150, edge = 0), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 100, edge = 0), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 60, edge = 0), shape))
+        assertTrue(MonoGlyph.isBlank(IntArray(size * size), shape))
+        // Rounded corners, 7 of its 28 wide.
+        val rounded = IntArray(size * size) { i ->
+            val x = maxOf(abs(i % size - 19.5f) - 7f, 0f)
+            val y = maxOf(abs(i / size - 19.5f) - 7f, 0f)
+            if (hypot(x, y) < 7f) white else clear
+        }
+        assertTrue(MonoGlyph.isBlank(rounded, shape))
+        // A drawing in shades of one block, as Samsung's own icons do.
+        listOf(150, 100, 76).forEach { pale ->
+            val shaded = square(alpha = pale, edge = 0).mapIndexed { i, it -> if (i % size < 20 && it != clear) white else it }.toIntArray()
+            assertFalse("$pale", MonoGlyph.isBlank(shaded, shape))
+        }
+        // A thin ring cut out of a full plate, its smoothed sides half there.
+        val ring = shape.mapIndexed { i, it ->
+            val off = abs(hypot(i % size - 19.5f, i / size - 19.5f) - 5f)
+            if (off < 0.5f) clear else if (off < 1.2f) white(120) else it
+        }.toIntArray()
+        assertFalse(MonoGlyph.isBlank(ring, shape))
+    }
+
+    @Test
+    fun `a shaded mark that brightness only sees in parts is found by colour`() {
+        // A purple cross on black, shaded in soft stripes: brightness shows only the lighter ones.
+        val black = 0xFF000000.toInt()
+        val full = icon(black, black).mapIndexed { i, it ->
+            val x = i % size
+            val y = i / size
+            val shade = 100 + 8 * abs((x + y) % 24 - 12)
+            if (it != clear && ((x in 16..23 && y in 5..34) || (y in 16..23 && x in 5..34))) (0xFF shl 24) or (shade shl 16) or shade else it
+        }.toIntArray()
+        val mask = checkNotNull(MonoGlyph.derive(full, foreground = full))
+        listOf(20 to 7, 20 to 20, 20 to 32, 7 to 20, 32 to 20).forEach { (x, y) -> assertEquals("$x, $y", 255, alphaAt(mask, x, y)) }
+        assertEquals(0, alphaAt(mask, 10, 10))
     }
 
     @Test

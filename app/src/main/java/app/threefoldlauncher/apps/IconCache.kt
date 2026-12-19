@@ -3,8 +3,13 @@ package app.threefoldlauncher.apps
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
@@ -14,6 +19,7 @@ import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 
 /**
  * An icon ready to draw. A [mask] is a one-colour shape for the caller to tint; otherwise it's the full icon.
@@ -56,17 +62,18 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
 
     /**
      * Mono uses the app's themed-icon layer (the monochrome layer of its adaptive icon), shaped like
-     * the other icons and kept as a mask. Apps without one get a glyph derived from their icon
-     * ([MonoGlyph], #189); only when none can be derived do they fall back to their full icon, which
-     * the caller greys out.
+     * the other icons and kept as a mask. Apps without one, or whose layer is empty or a solid block, get a glyph derived from their icon
+     * ([MonoGlyph], #189), and when none can be derived, their initial in an outline of the icon
+     * shape (#252): never a greyed-out icon, which reads as disabled.
      */
     private fun render(app: AppInfo, mono: Boolean, sizePx: Int): AppIcon {
         if (mono) {
             val icon = app.info.getIcon(densityDpi)
             val adaptive = icon as? AdaptiveIconDrawable
             val monochrome = adaptive?.monochrome
-            val mask = if (monochrome != null) layerOnly(adaptive, monochrome, sizePx) else derivedMonoMask(icon, sizePx)
-            if (mask != null) return AppIcon(mask.asImageBitmap(), mask = true, badge = badge(app, sizePx))
+            val themed = monochrome?.let { themedMask(adaptive, it, sizePx) }
+            val mask = themed ?: derivedMonoMask(icon, sizePx) ?: monogramMask(app.label, sizePx)
+            return AppIcon(mask.asImageBitmap(), mask = true, badge = badge(app, sizePx))
         }
         return AppIcon(app.info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx).asImageBitmap(), mask = false)
     }
@@ -81,25 +88,73 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
     }
 
     // The size leads the key, so evict() still finds the package after the first '|'.
-    private fun cacheKey(app: AppInfo, mono: Boolean, size: Int) = "$size/" + (if (mono) "mono|" else "colour|") + app.key
+    private fun cacheKey(app: AppInfo, mono: Boolean, size: Int) = "$size/" + (if (mono) "mono|" else "colour|") + app.key +
+        // Its initial may be drawn, and the label changes with the phone's language.
+        (if (mono) "|${app.label}" else "")
 
     private companion object {
         const val MAX_ICONS = 300
     }
 }
 
+/** [adaptive]'s [monochrome] layer as a mask, or null when it is empty or a solid block, with no drawing on it. */
+internal fun themedMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable, sizePx: Int): Bitmap? {
+    val shape = layerOnly(adaptive, ColorDrawable(Color.BLACK), sizePx).pixels()
+    return layerOnly(adaptive, monochrome, sizePx).takeUnless { MonoGlyph.isBlank(it.pixels(), shape) }
+}
+
 /**
- * A Mono mask for an icon with no monochrome layer: [MonoGlyph] run on its pixels, or null when no
+ * A Mono mask for an icon with no usable monochrome layer: [MonoGlyph] run on its pixels, or null when no
  * clear glyph shows (or the pixels can't be read).
  */
 internal fun derivedMonoMask(icon: Drawable, sizePx: Int): Bitmap? = runCatching {
     val full = icon.toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).pixels()
-    val foreground = (icon as? AdaptiveIconDrawable)?.let { adaptive ->
-        adaptive.foreground?.let { layerOnly(adaptive, it, sizePx).pixels() }
-    }
-    MonoGlyph.derive(full, foreground)
+    val adaptive = icon as? AdaptiveIconDrawable
+    val foreground = adaptive?.foreground?.let { layerOnly(adaptive, it, sizePx).pixels() }
+    val background = adaptive?.background?.let { layerOnly(adaptive, it, sizePx).pixels() }
+    MonoGlyph.derive(full, foreground, background)
         ?.let { Bitmap.createBitmap(it, sizePx, sizePx, Bitmap.Config.ARGB_8888) }
 }.getOrNull()
+
+/**
+ * The Mono mask for an icon that gives no glyph: the [label]'s initial ([Monogram]) inside an outline
+ * of the system's icon shape, a line drawing like the glyphs around it.
+ */
+internal fun monogramMask(label: String, sizePx: Int): Bitmap {
+    val bitmap = createBitmap(sizePx, sizePx)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = sizePx * MONOGRAM_STROKE
+    }
+    // As large as the marks in themed icons, not the full plate, so it doesn't outweigh its neighbours.
+    val inset = (sizePx * MONOGRAM_INSET).roundToInt()
+    val shape = AdaptiveIconDrawable(null, null).apply { setBounds(inset, inset, sizePx - inset, sizePx - inset) }
+    canvas.drawPath(shape.iconMask, paint)
+
+    val letter = Monogram.of(label)
+    paint.style = Paint.Style.FILL
+    paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    paint.textSize = sizePx * MONOGRAM_TEXT
+    // Centred on its ink, not its line, and kept inside the outline in scripts with wide letters.
+    val ink = Rect()
+    paint.getTextBounds(letter, 0, letter.length, ink)
+    val room = sizePx * MONOGRAM_ROOM
+    val longest = maxOf(ink.width(), ink.height())
+    if (longest > room) {
+        paint.textSize *= room / longest
+        paint.getTextBounds(letter, 0, letter.length, ink)
+    }
+    canvas.drawText(letter, sizePx / 2f - ink.exactCenterX(), sizePx / 2f - ink.exactCenterY(), paint)
+    return bitmap
+}
+
+/** The monogram's measures, as shares of the icon's size. */
+private const val MONOGRAM_INSET = 0.14f
+private const val MONOGRAM_STROKE = 0.055f
+private const val MONOGRAM_TEXT = 0.5f
+private const val MONOGRAM_ROOM = 0.44f
 
 /**
  * Draws one [layer] of [adaptive] the way an adaptive icon draws its layers (a quarter of the size

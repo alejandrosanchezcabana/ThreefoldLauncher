@@ -335,11 +335,7 @@ fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
     val size = Modifier.size(iconSize)
     val tint = LocalContentColor.current
     icon?.let {
-        val filter = when {
-            it.mask -> ColorFilter.tint(tint)
-            mono -> GREYSCALE
-            else -> null
-        }
+        val filter = if (it.mask) ColorFilter.tint(tint) else null
         Box(size) {
             Image(bitmap = it.bitmap, contentDescription = null, modifier = size, colorFilter = filter)
             it.badge?.let { badge -> Image(bitmap = badge, contentDescription = null, modifier = size) }

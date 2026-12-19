@@ -1,5 +1,6 @@
 package app.threefoldlauncher.apps
 
+import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -9,15 +10,19 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.OvalShape
+import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.roundToInt
 
 /**
- * #189: Mono derives a glyph for icons with no monochrome layer, drawn through real drawables and
+ * #189, #252: Mono derives a glyph for icons with no monochrome layer, or draws a monogram, drawn through real drawables and
  * bitmaps. The derivation itself is tested on the JVM (`MonoGlyphTest`).
  */
 @RunWith(AndroidJUnit4::class)
@@ -81,5 +86,60 @@ class DerivedMonoMaskTest {
         // Its outline would be a filled disc, which reads as disabled.
         val disc = InsetDrawable(ShapeDrawable(OvalShape()).apply { paint.color = Color.WHITE }, 0.3f)
         assertNull(derivedMonoMask(AdaptiveIconDrawable(ColorDrawable(yellow), disc), 96))
+    }
+
+    @Test
+    fun aMarkOnTheBackgroundLayerIsKept() {
+        // The shield of a "shield and tick" icon can be on the background layer, the tick alone in front.
+        val ground = LayerDrawable(arrayOf(ColorDrawable(blue), plus(centre = 0.35f, arm = 0.08f)))
+        val mask = checkNotNull(derivedMonoMask(AdaptiveIconDrawable(ground, plus(centre = 0.6f)), 96))
+        // Layers reach a quarter beyond each edge: 0.35 and 0.6 of the layer are 0.275 and 0.65 of the icon.
+        assertEquals(255, alpha(mask, 0.275f, 0.275f))
+        assertEquals(255, alpha(mask, 0.65f, 0.65f))
+        assertEquals(0, alpha(mask, 0.5f, 0.15f))
+    }
+
+    @Test
+    fun aThemedLayerLeftSolidOrEmptyIsNotUsed() {
+        fun themed(monochrome: Drawable): Bitmap? {
+            val icon = AdaptiveIconDrawable(ColorDrawable(blue), plus(), monochrome)
+            return themedMask(icon, monochrome, 96)
+        }
+        // The whole layer filled, or a square in the middle of it: a solid block in Mono.
+        assertNull(themed(ColorDrawable(Color.BLACK)))
+        assertNull(themed(InsetDrawable(ColorDrawable(Color.BLACK), 0.3f)))
+        assertNull(themed(ColorDrawable(Color.TRANSPARENT)))
+        assertPlusOnly(themed(plus()))
+    }
+
+    @Test
+    fun aMonogramIsALineDrawingInsideTheIcon() {
+        // Latin, accented, wide and full-width letters, at a small and a large size.
+        listOf("Balatro", "Ñandú", "Wallet", "Щука", "設定", "").forEach { label ->
+            listOf(64, 160).forEach { size ->
+                val mask = monogramMask(label, size)
+                val pixels = IntArray(size * size).also { mask.getPixels(it, 0, size, 0, 0, size, size) }
+                val ink = pixels.count { it ushr 24 >= 128 }.toFloat() / pixels.size
+                assertTrue("$label at $size: $ink", ink in 0.08f..0.4f)
+                // Nothing at the edges, and a gap all round between the letter and the outline.
+                assertTrue(label, (0 until size).all { i -> listOf(i, i * size, i * size + size - 1, (size - 1) * size + i).all { pixels[it] ushr 24 == 0 } })
+                assertEquals(label, 0, alpha(mask, 0.5f, 0.23f))
+                assertEquals(label, 0, alpha(mask, 0.5f, 0.77f))
+                assertEquals(label, 0, alpha(mask, 0.23f, 0.5f))
+                assertEquals(label, 0, alpha(mask, 0.77f, 0.5f))
+            }
+        }
+    }
+
+    @Test
+    fun everyAppGetsAOneColourIconInMono() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val icons = IconCache(context) { 96 }
+        val apps = checkNotNull(context.getSystemService(LauncherApps::class.java)).getActivityList(null, Process.myUserHandle())
+        assertTrue(apps.isNotEmpty())
+        apps.forEach { info ->
+            val app = AppInfo("0/${info.componentName.flattenToString()}", info.label.toString(), info)
+            assertTrue(app.key, icons.load(app, mono = true).mask)
+        }
     }
 }
