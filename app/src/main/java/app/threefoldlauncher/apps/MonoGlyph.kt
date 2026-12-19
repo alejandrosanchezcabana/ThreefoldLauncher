@@ -12,7 +12,8 @@ import kotlin.math.sqrt
  *
  * 1. **Foreground.** An adaptive icon's [foreground] that covers well under the icon's shape is
  *    drawn apart from its background. When the background layer carries part of the mark too (a
- *    shield behind a tick), the glyph is read from the whole icon, as in 2, so no part is lost.
+ *    shield behind a tick), the glyph is read from the whole icon, as in 2, so no part is lost,
+ *    unless the foreground would be lost in it.
  *    When the foreground is a filled shape carrying a mark, like a coloured disc with a letter on it,
  *    that mark is the glyph. Otherwise the foreground's own outline is, as a themed icon's would be,
  *    even when its parts differ in colour.
@@ -37,8 +38,10 @@ object MonoGlyph {
             val cover = foreground.count(::covered).toFloat() / shapeArea
             if (cover >= MIN_FOREGROUND && cover <= MAX_GLYPH) {
                 val mark = markOrOutline(foreground)
-                if (mark != null && background != null && carriesMark(background)) {
-                    markOn(full)?.takeIf { holds(it, mark) }?.let { return it }
+                if (background != null && carriesMark(background)) {
+                    val whole = markOn(full)
+                    // A tiny foreground is an accent on the background's mark, not the mark itself.
+                    if (whole != null && (mark == null || cover < MIN_GLYPH || shows(whole, mark))) return whole
                 }
                 return mark
             }
@@ -107,10 +110,34 @@ object MonoGlyph {
     /** How far apart two colours are, from their channels' differences; two greys are as far apart as their brightnesses. */
     private fun distance(red: Float, green: Float, blue: Float): Float = sqrt((red * red + green * green + blue * blue) / 3)
 
-    /** Whether [glyph] has nearly all of [part]. */
-    private fun holds(glyph: IntArray, part: IntArray): Boolean {
-        val wanted = part.indices.filter { covered(part[it]) }
-        return wanted.count { covered(glyph[it]) } >= MOST * wanted.size
+    /**
+     * Whether [part] can be seen in [glyph]: nearly all of it is there, and most of its edge is an edge
+     * of [glyph] too, so it isn't lost in a solid shape behind it.
+     */
+    private fun shows(glyph: IntArray, part: IntArray): Boolean {
+        val side = size(part)
+        var ink = 0
+        var kept = 0
+        var edge = 0
+        var seen = 0
+        part.indices.forEach { i ->
+            if (!covered(part[i])) return@forEach
+            ink++
+            if (covered(glyph[i])) kept++
+            fun look(position: Int, step: Int, direction: Int) {
+                // The next pixel out, and the one after it, past the smoothing.
+                val next = position + direction
+                if (next !in 0 until side || covered(part[i + direction * step])) return
+                val past = if (next + direction in 0 until side) i + 2 * direction * step else i + direction * step
+                edge++
+                if (!covered(glyph[i + direction * step]) || !covered(glyph[past])) seen++
+            }
+            look(i % side, 1, 1)
+            look(i % side, 1, -1)
+            look(i / side, side, 1)
+            look(i / side, side, -1)
+        }
+        return kept >= MOST * ink && seen >= EDGE_SEEN * edge
     }
 
     /** [layer]'s shape, without faint pixels such as a soft shadow's, except at its edge, where they smooth it. */
@@ -287,6 +314,9 @@ object MonoGlyph {
 
     /** How much of a foreground's mark the whole icon's glyph must have to stand in for it. */
     private const val MOST = 0.9f
+
+    /** How much of that mark's edge must still be an edge in the whole icon's glyph. */
+    private const val EDGE_SEEN = 0.75f
 
     /** A glyph filling this much of its bounding box, and this much of its convex hull, is a plate (a disc fills 79% and all). */
     private const val PLATE_FILL = 0.75
