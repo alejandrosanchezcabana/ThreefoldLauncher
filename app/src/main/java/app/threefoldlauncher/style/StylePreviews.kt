@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.sp
 import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppInfo
 import app.threefoldlauncher.apps.IconCache
-import app.threefoldlauncher.clock.AccentDot
 import app.threefoldlauncher.clock.ClockHeader
 import app.threefoldlauncher.clock.HeaderActions
 import app.threefoldlauncher.clock.WeatherUi
@@ -133,7 +132,10 @@ private fun <T> PreviewRow(
     }
 }
 
-/** A choice shown as a picture of itself, its full name under it. The picked one has an ink edge and the red dot. */
+/**
+ * A choice shown as a picture of itself, its full name under it. The picked one has a thick ink edge, not a red
+ * mark: the picture may hold a clock's own red one.
+ */
 @Composable
 private fun PreviewTile(
     label: String,
@@ -155,14 +157,13 @@ private fun PreviewTile(
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.CenterStart,
         ) { preview() }
-        Row(
-            Modifier.padding(top = 6.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (selected) AccentDot()
-            Text(cased(label), fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = LocalLook.current.letterSpacing)
-        }
+        Text(
+            cased(label),
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            letterSpacing = LocalLook.current.letterSpacing,
+            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+        )
     }
 }
 

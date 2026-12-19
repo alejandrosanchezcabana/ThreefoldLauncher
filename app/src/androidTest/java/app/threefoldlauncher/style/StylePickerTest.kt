@@ -112,6 +112,10 @@ class StylePickerTest {
         val handle = compose.onNodeWithTag(TestTags.SHEET_HANDLE, useUnmergedTree = true).assertIsDisplayed()
         val screen = compose.activity.windowManager.currentWindowMetrics.bounds.height()
         val top = handle.fetchSemanticsNode().positionOnScreen.y
-        assertTrue("the sheet starts at $top of $screen", top >= screen * .45f)
+        assertTrue("the sheet starts at $top of $screen", top >= screen / 2 - ROUNDING_PX)
+    }
+
+    private companion object {
+        const val ROUNDING_PX = 4f
     }
 }

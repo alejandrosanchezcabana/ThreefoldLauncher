@@ -56,6 +56,7 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.isShortWindow
 
 /** What the wallpaper row can do; the work happens in the view model. */
 class WallpaperActions(
@@ -157,7 +158,8 @@ private fun TargetTile(
             if (onDailyLock != null) add(R.string.wallpaper_daily_lock to onDailyLock)
             if (onTarget != null) for ((target, text) in TARGETS) add(text to { onTarget(target) })
         }
-        TargetDialog(label, aspect, choices, preview, onDismiss = { asking = false })
+        // On a short window the picture would push every choice out of view.
+        TargetDialog(label, aspect, choices, preview.takeUnless { isShortWindow() }, onDismiss = { asking = false })
     }
 }
 

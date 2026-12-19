@@ -4,9 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -18,8 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -31,6 +32,9 @@ import app.threefoldlauncher.clock.WeatherUi
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.IndustrialSwitch
 import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.SHEET_HANDLE_HEIGHT
+import app.threefoldlauncher.ui.isShortWindow
+import app.threefoldlauncher.ui.windowHeight
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import app.threefoldlauncher.wallpaper.WallpaperRow
 
@@ -60,8 +64,9 @@ fun StylePicker(
     onDismiss: () -> Unit,
 ) {
     // Read outside the sheet, which is a window of its own.
-    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val maxHeight = if (window < SHORT_WINDOW) Dp.Unspecified else window / 2 - HANDLE_HEIGHT
+    // The sheet adds its handle and the navigation bar's room to the content.
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val maxHeight = if (isShortWindow()) Dp.Unspecified else windowHeight() / 2 - SHEET_HANDLE_HEIGHT - navigationBar
     BrandSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -139,9 +144,3 @@ private fun SectionTitle(title: String) {
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
 }
-
-/** The sheet's drag handle ([app.threefoldlauncher.ui.SheetHandle]), above the content. */
-private val HANDLE_HEIGHT = 48.dp
-
-/** Below this, half the window is too little for the sheet. */
-private val SHORT_WINDOW = 480.dp
