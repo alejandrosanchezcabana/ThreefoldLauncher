@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +53,10 @@ import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.Look
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.tags.AppTags
+import app.threefoldlauncher.ui.LookMenu
+import app.threefoldlauncher.ui.MenuContent
+import app.threefoldlauncher.ui.MenuEntry
+import app.threefoldlauncher.ui.ROW_MENU_OFFSET
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -151,61 +152,37 @@ fun AppRow(
             )
         }
 
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        LookMenu(menuOpen, onDismissRequest = { menuOpen = false }, offset = ROW_MENU_OFFSET) {
             val onShortcut = actions.onShortcut
-            if (shortcuts.isNotEmpty() && onShortcut != null) {
-                shortcuts.forEach { shortcut ->
-                    ShortcutItem(shortcut, look) {
-                        menuOpen = false
-                        onShortcut(shortcut)
-                    }
-                }
-                HorizontalDivider(thickness = 1.dp, color = LocalContentColor.current.copy(alpha = 0.18f))
-            }
-            MenuItem(R.string.menu_favorites) {
-                menuOpen = false
-                actions.onFavorites(app)
-            }
-            MenuItem(R.string.menu_tags) {
-                menuOpen = false
-                actions.onTags(app)
-            }
-            actions.onMove?.let { move ->
-                if (canMoveUp) {
-                    MenuItem(R.string.menu_move_up) {
-                        menuOpen = false
-                        move(app, -1)
-                    }
-                }
-                if (canMoveDown) {
-                    MenuItem(R.string.menu_move_down) {
-                        menuOpen = false
-                        move(app, 1)
-                    }
-                }
-            }
-            MenuItem(R.string.menu_app_info) {
-                menuOpen = false
-                actions.onAppInfo(app)
-            }
+            val move = actions.onMove
             val uninstall = actions.onUninstall
-            if (uninstall != null && canUninstall) {
-                MenuItem(R.string.menu_uninstall) {
-                    menuOpen = false
-                    uninstall(app)
-                }
-            }
+            MenuContent(
+                groups = listOf(
+                    if (onShortcut != null) shortcuts.map { shortcutEntry(it, look) { onShortcut(it) } } else emptyList(),
+                    listOfNotNull(
+                        MenuEntry(stringResource(R.string.menu_favorites)) { actions.onFavorites(app) },
+                        MenuEntry(stringResource(R.string.menu_tags)) { actions.onTags(app) },
+                        if (move != null && canMoveUp) MenuEntry(stringResource(R.string.menu_move_up)) { move(app, -1) } else null,
+                        if (move != null && canMoveDown) MenuEntry(stringResource(R.string.menu_move_down)) { move(app, 1) } else null,
+                    ),
+                    listOf(MenuEntry(stringResource(R.string.menu_app_info)) { actions.onAppInfo(app) }),
+                ),
+                destructive = if (uninstall != null && canUninstall) {
+                    MenuEntry(stringResource(R.string.menu_uninstall)) { uninstall(app) }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
 
-/** A shortcut: the app's own label, cased like the rest of the menu, with its icon per the icon setting. */
-@Composable
-private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit) {
+/** A shortcut: the app's own label, with its icon per the icon setting. */
+private fun shortcutEntry(shortcut: AppShortcut, look: Look, onClick: () -> Unit): MenuEntry {
     val icon = shortcut.icon
-    DropdownMenuItem(
-        text = { Text(cased(shortcut.label), letterSpacing = look.letterSpacing, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = if (icon != null && look.showIcons) {
+    return MenuEntry(
+        label = shortcut.label,
+        icon = if (icon != null && look.showIcons) {
             {
                 Image(
                     bitmap = icon,
@@ -217,6 +194,7 @@ private fun ShortcutItem(shortcut: AppShortcut, look: Look, onClick: () -> Unit)
         } else {
             null
         },
+        singleLine = true,
         onClick = onClick,
     )
 }
@@ -347,14 +325,6 @@ private val SHORTCUT_ICON_SIZE = 20.dp
 private val NOTIFICATION_DOT = 6.dp
 private const val SHORTCUTS_TIMEOUT_MS = 300L
 
-@Composable
-private fun MenuItem(label: Int, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing) },
-        onClick = onClick,
-    )
-}
-
 /** [app]'s icon at [iconSize]: in colour, or with [mono] its one-colour shape in the content colour. */
 @Composable
 fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
@@ -420,11 +390,8 @@ fun TagRow(
             Spacer(Modifier.width(10.dp))
             Text(text = tag.apps.size.toString(), fontSize = fontSize * 0.7f, color = faded)
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            MenuItem(R.string.menu_delete_tag) {
-                menuOpen = false
-                onDelete(tag)
-            }
+        LookMenu(menuOpen, onDismissRequest = { menuOpen = false }, offset = ROW_MENU_OFFSET) {
+            MenuContent(emptyList(), destructive = MenuEntry(stringResource(R.string.menu_delete_tag)) { onDelete(tag) })
         }
     }
 }

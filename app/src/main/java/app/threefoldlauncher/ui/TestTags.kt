@@ -8,4 +8,6 @@ object TestTags {
     const val WALLPAPER_ROW = "wallpaper_row"
     const val PAUSE_DATE_SAVE = "pause_date_save"
     const val SHEET_HANDLE = "sheet_handle"
+    const val MENU = "menu"
+    const val MENU_DIVIDER = "menu_divider"
 }
