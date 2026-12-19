@@ -25,12 +25,12 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
-/** The home screen on an unfolded foldable, 2208×1840 at 420dpi (841×701dp), and turned upright (#192). */
+/** The home screen on an unfolded foldable (841×701dp), and turned upright (#192). */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class WideScreenTest {
 
-    private val screen = ScreenSizeRule(LONG, SHORT, dpi = 420)
+    private val screen = ScreenSizeRule(LONG, SHORT, dpi = 320)
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
@@ -100,8 +100,8 @@ class WideScreenTest {
     }
 
     private companion object {
-        const val LONG = 2208
-        const val SHORT = 1840
+        const val LONG = 1682
+        const val SHORT = 1402
         const val TIMEOUT_MS = 10_000L
     }
 }

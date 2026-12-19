@@ -29,7 +29,7 @@ class RedrawStillTest {
 
     /** A folded phone; the test opens it. */
     @get:Rule
-    val screen = ScreenSizeRule(1080, 2092, dpi = 420)
+    val screen = ScreenSizeRule(822, 1594, dpi = 320)
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val manager = WallpaperManager.getInstance(context)
@@ -55,7 +55,7 @@ class RedrawStillTest {
         repository.redrawStill()
         assertEquals("same shape: left alone", folded, store.stillDesign.first())
 
-        screen.set(2208, 1840)
+        screen.set(1682, 1402)
         waitForShape(wide = true)
         repository.redrawStill()
         val open = store.stillDesign.first()!!
@@ -79,7 +79,7 @@ class RedrawStillTest {
         val panel = store.stillDesign.first()!!
         ActivityScenario.launch(MainActivity::class.java).use {
             store.setStillDesign(panel.copy(width = panel.width / 2))
-            screen.set(1840, 2208)
+            screen.set(1402, 1682)
             val redrawn = withTimeout(15_000) { store.stillDesign.first { it != null && it.id != panel.id } }!!
             assertEquals(panel.copy(id = homeId()), redrawn)
         }
@@ -95,7 +95,7 @@ class RedrawStillTest {
             .use { manager.setStream(it, null, true, WallpaperManager.FLAG_SYSTEM) }
         val other = homeId()
 
-        screen.set(2208, 1840)
+        screen.set(1682, 1402)
         waitForShape(wide = true)
         repository.redrawStill()
         assertEquals(other, homeId())

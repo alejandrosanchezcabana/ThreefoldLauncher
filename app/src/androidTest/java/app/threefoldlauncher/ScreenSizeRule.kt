@@ -13,7 +13,8 @@ import org.junit.rules.ExternalResource
 /**
  * Gives the emulator's screen another size for a test, as `wm size` does, and puts it back afterwards. Order it
  * outside the Compose rule, so the launcher starts at the size [set] before it. Each change waits until the app
- * sees it, so the activity isn't recreated in the middle of this test or the next.
+ * sees it, so the activity isn't recreated in the middle of this test or the next. Keep both sides under 1920px:
+ * Android allows three times the panel's long side at most, and CI's emulator has a 320×640 one.
  */
 class ScreenSizeRule(private val width: Int, private val height: Int, private val dpi: Int) : ExternalResource() {
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
