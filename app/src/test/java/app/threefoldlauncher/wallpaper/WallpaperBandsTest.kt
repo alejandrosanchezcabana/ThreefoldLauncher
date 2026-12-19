@@ -70,6 +70,29 @@ class WallpaperBandsTest {
         val back = WallpaperBands.decode(bands.encode())!!
         assertArrayEquals(bands.min, back.min, 1e-4f)
         assertArrayEquals(bands.max, back.max, 1e-4f)
+        assertEquals(54f / 120, back.aspect!!, 1e-4f)
+    }
+
+    @Test
+    fun bandsFitOnlyAScreenOfThePicturesShape() {
+        // A 108-pixel-wide copy of a 1080×2092 outer screen's picture.
+        val folded = WallpaperBands.measure(IntArray(108 * 209) { white }, 108, 209, DP)
+        assertTrue(folded.fits(1080, 2092))
+        assertFalse("turned", folded.fits(2092, 1080))
+        assertFalse("opened", folded.fits(2208, 1840))
+        assertFalse("opened and turned upright", folded.fits(1840, 2208))
+        val open = WallpaperBands.measure(IntArray(108 * 90) { white }, 108, 90, DP)
+        assertTrue(open.fits(2208, 1840))
+        assertFalse("closed", open.fits(1080, 2092))
+    }
+
+    /** Stored before the shape was: those pictures were always upright. */
+    @Test
+    fun bandsWithNoShapeFitAnUprightScreen() {
+        val old = WallpaperBands.decode(List(WallpaperBands.BANDS * 2) { "0.5" }.joinToString(","))!!
+        assertNull(old.aspect)
+        assertTrue(old.fits(1080, 2400))
+        assertFalse(old.fits(2400, 1080))
     }
 
     @Test

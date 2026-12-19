@@ -5,7 +5,8 @@ import kotlin.math.min
 
 /**
  * The open space on the home screen where nothing is drawn: below the widget row, above the favorites
- * and beside the A-Z rail (left of it, or right of it in right-to-left languages). In window pixels,
+ * and beside the A-Z rail (left of it, or right of it in right-to-left languages). With two panes
+ * ([app.threefoldlauncher.home.HomeLayout]), the rest of the pane with the widgets. In window pixels,
  * which are the wallpaper's own pixels, since both fill the screen.
  * The bold designs put their one big shape here, so it never sits behind text (#203).
  */
@@ -54,10 +55,12 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
 
         /**
          * Roughly where the band is with a short widget row and a few favorites, beside a rail on the right,
-         * or on the left when [rtl]: used for thumbnails and previews, and until the launcher sends one.
+         * or on the left when [rtl]. On a screen wider than it's tall, under the widgets in the first of two panes.
+         * Used for thumbnails and previews, and until the launcher sends one.
          */
         fun typical(w: Float, h: Float, rtl: Boolean = false) =
-            if (rtl) FreeBand(top = h * .3f, bottom = h * .6f, left = w * .1f, right = w)
+            if (w > h) FreeBand(top = h * .55f, bottom = h * .95f, left = if (rtl) w / 2 else 0f, right = if (rtl) w else w / 2)
+            else if (rtl) FreeBand(top = h * .3f, bottom = h * .6f, left = w * .1f, right = w)
             else FreeBand(top = h * .3f, bottom = h * .6f, left = 0f, right = w * .9f)
 
         /**
@@ -77,20 +80,21 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
          * - **Held** while the pager is [scrolling] (the page's edges move with the finger) or [loading]
          *   (the empty column would read as all free), and off the main page: the wallpaper stays the same
          *   behind every page, so swiping to News or Widgets and back doesn't make the shape vanish and return.
-         * - **None** on the main page with the app list, search or a tag open ([resting] is false).
+         * - **None** on the main page with the app list, search or a tag over it ([uncovered] is false). With
+         *   two panes those are in the other pane, so it always shows.
          */
         fun forHome(
             scrolling: Boolean,
             loading: Boolean,
             onMainPage: Boolean,
-            resting: Boolean,
-            widgetsBottom: Float,
-            favoritesTop: Float,
+            uncovered: Boolean,
+            top: Float,
+            bottom: Float,
             left: Float,
             right: Float,
         ): FreeBand? = when {
             scrolling || loading || !onMainPage -> null
-            resting -> between(widgetsBottom, favoritesTop, left, right)
+            uncovered -> between(top, bottom, left, right)
             else -> NONE
         }
 
@@ -102,12 +106,12 @@ data class FreeBand(val top: Float, val bottom: Float, val left: Float, val righ
             viewportTop + (firstRowOffset ?: viewportEnd)
 
         /**
-         * The band between [widgetsBottom] and [favoritesTop], across the favorites column from [left] to
-         * [right] (everything but the rail), or [NONE] when the favorites reach up to the widgets.
-         * All in window pixels.
+         * The band from [top] (the widgets' bottom edge) to [bottom] (the favorites' top, or the pane's bottom
+         * edge with two panes), across the column or pane from [left] to [right] (everything but the rail), or
+         * [NONE] when there's no room between them. All in window pixels.
          */
-        fun between(widgetsBottom: Float, favoritesTop: Float, left: Float, right: Float): FreeBand =
-            if (favoritesTop <= widgetsBottom || right <= left) NONE else FreeBand(widgetsBottom, favoritesTop, left, right)
+        fun between(top: Float, bottom: Float, left: Float, right: Float): FreeBand =
+            if (bottom <= top || right <= left) NONE else FreeBand(top, bottom, left, right)
     }
 }
 

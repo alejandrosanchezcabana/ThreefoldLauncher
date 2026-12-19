@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -182,12 +183,14 @@ private fun Overview(
 
 /** The mark, the name and the version, in place of a title: the one screen about the app itself (#193). */
 @Composable
-private fun BrandHeader() {
+internal fun BrandHeader() {
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
-        Row(
+        // On a narrow screen with large text the text moves under the mark, so the name never breaks inside the word.
+        FlowRow(
             modifier = Modifier.padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Mark()
             Column {

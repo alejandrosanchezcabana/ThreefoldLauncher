@@ -2,7 +2,10 @@ package app.threefoldlauncher.wallpaper
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -10,6 +13,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.threefoldlauncher.data.resilient
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -24,12 +28,33 @@ internal val Context.wallpaperDataStore by preferencesDataStore(
 )
 
 /**
- * The design the theme-following live wallpaper shows, which still wallpaper the launcher knows is light,
- * and the daily design it keeps on the lock screen.
+ * The still design's own file, kept out of Android's backup: on another phone its wallpaper id could match a
+ * picture the launcher never set, and a redraw would replace it.
+ */
+private object StillDataStore {
+    private var instance: DataStore<Preferences>? = null
+
+    @Synchronized
+    fun get(context: Context): DataStore<Preferences> = instance ?: PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        produceFile = { File(context.applicationContext.noBackupFilesDir, "still_design.preferences_pb") },
+    ).also { instance = it }
+}
+
+/**
+ * A still [design] the launcher set as the home wallpaper [id], in its [night] or day version, drawn at
+ * [width] × [height].
+ */
+data class StillDesign(val id: Int, val design: DesignWallpaper, val night: Boolean, val width: Int, val height: Int)
+
+/**
+ * The design the theme-following live wallpaper shows, which still wallpaper the launcher set and
+ * what it knows about it, and the daily design it keeps on the lock screen.
  */
 class WallpaperStore(context: Context) {
 
     private val dataStore = context.applicationContext.wallpaperDataStore
+    private val stillDataStore = StillDataStore.get(context)
 
     val themeDesign: Flow<DesignWallpaper> = dataStore.data
         .resilient()
@@ -72,6 +97,38 @@ class WallpaperStore(context: Context) {
             }
         } catch (e: IOException) {
             Log.w(TAG, "Couldn't save the wallpaper bands", e)
+        }
+    }
+
+    /** The still design the launcher set on the home screen, so it can be drawn again for another screen shape. */
+    val stillDesign: Flow<StillDesign?> = stillDataStore.data
+        .resilient()
+        .map { prefs ->
+            StillDesign(
+                id = prefs[STILL_DESIGN_ID] ?: return@map null,
+                design = DesignWallpaper.entries.firstOrNull { it.name == prefs[STILL_DESIGN] } ?: return@map null,
+                night = prefs[STILL_DESIGN_NIGHT] ?: return@map null,
+                width = prefs[STILL_DESIGN_WIDTH] ?: return@map null,
+                height = prefs[STILL_DESIGN_HEIGHT] ?: return@map null,
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setStillDesign(still: StillDesign?) {
+        try {
+            stillDataStore.edit {
+                if (still == null) {
+                    listOf(STILL_DESIGN_ID, STILL_DESIGN, STILL_DESIGN_NIGHT, STILL_DESIGN_WIDTH, STILL_DESIGN_HEIGHT).forEach { key -> it.remove(key) }
+                } else {
+                    it[STILL_DESIGN_ID] = still.id
+                    it[STILL_DESIGN] = still.design.name
+                    it[STILL_DESIGN_NIGHT] = still.night
+                    it[STILL_DESIGN_WIDTH] = still.width
+                    it[STILL_DESIGN_HEIGHT] = still.height
+                }
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't save the still design", e)
         }
     }
 
@@ -147,6 +204,11 @@ class WallpaperStore(context: Context) {
         val LIGHT_STILL_ID = intPreferencesKey("light_still_id")
         val STILL_BANDS_ID = intPreferencesKey("still_bands_id")
         val STILL_BANDS = stringPreferencesKey("still_bands")
+        val STILL_DESIGN_ID = intPreferencesKey("still_design_id")
+        val STILL_DESIGN = stringPreferencesKey("still_design")
+        val STILL_DESIGN_NIGHT = booleanPreferencesKey("still_design_night")
+        val STILL_DESIGN_WIDTH = intPreferencesKey("still_design_width")
+        val STILL_DESIGN_HEIGHT = intPreferencesKey("still_design_height")
         val DAILY_LOCK_DESIGN = stringPreferencesKey("daily_lock_design")
         val DAILY_LOCK_ID = intPreferencesKey("daily_lock_id")
         val DAILY_LOCK_DATE = stringPreferencesKey("daily_lock_date")

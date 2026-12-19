@@ -3,6 +3,8 @@ package app.threefoldlauncher.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.threefoldlauncher.home.FirstRunStep
+import app.threefoldlauncher.home.FirstRunStore
 import app.threefoldlauncher.news.FeedList
 import app.threefoldlauncher.news.FeedStore
 import app.threefoldlauncher.scenes.SceneOverride
@@ -18,6 +20,7 @@ import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagStore
 import app.threefoldlauncher.wallpaper.DailyLock
 import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.StillDesign
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
 import app.threefoldlauncher.widgets.AddTarget
@@ -108,8 +111,10 @@ class StoresTest {
         val empty = Scenes.migrate(emptyList())
         assertEquals(empty, store.stored.first().config)
         assertNull(store.stored.first().override)
+        assertTrue(store.isEmpty())
 
         store.edit { Scenes.addScene(Scenes.setAlways(it, "0/a", true), "s1", "Work", firstApp = "0/b") }
+        assertEquals(false, store.isEmpty())
         val config = Scenes.addScene(Scenes.setAlways(empty, "0/a", true), "s1", "Work", firstApp = "0/b")
         assertEquals(config, store.stored.first().config)
         store.edit { Scenes.setPaused(it, "s1", paused = true) }
@@ -156,6 +161,13 @@ class StoresTest {
         assertEquals(bands.encode(), saved?.second?.encode())
         store.setStillBands(8, null)
         assertNull(store.stillBands.first())
+
+        assertNull(store.stillDesign.first())
+        val still = StillDesign(id = 9, design = other, night = true, width = 2208, height = 1840)
+        store.setStillDesign(still)
+        assertEquals(still, WallpaperStore(context).stillDesign.first())
+        store.setStillDesign(null)
+        assertNull(store.stillDesign.first())
     }
 
     @Test
@@ -177,6 +189,22 @@ class StoresTest {
         assertNull(store.dailyLock.first()?.drawn)
         store.setDailyLock(null)
         assertNull(store.dailyLock.first())
+    }
+
+    @Test
+    fun firstRunStepsStayDone() = runTest {
+        val store = FirstRunStore(context)
+        assertNull(store.done.first())
+        // Not before it's known whether this is a first run.
+        store.complete(FirstRunStep.Style)
+        assertNull(store.done.first())
+        store.sync(hasFavorites = false)
+        assertEquals(emptySet<FirstRunStep>(), store.done.first())
+
+        store.complete(FirstRunStep.Style)
+        store.sync(hasFavorites = true)
+        store.sync(hasFavorites = false)
+        assertEquals(setOf(FirstRunStep.Style, FirstRunStep.Favorite), FirstRunStore(context).done.first())
     }
 
     @Test

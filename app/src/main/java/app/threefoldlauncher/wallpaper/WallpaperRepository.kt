@@ -13,14 +13,17 @@ import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.util.Log
-import android.view.View
 import android.view.Display
+import android.view.Surface
+import android.view.View
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import app.threefoldlauncher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -61,7 +64,46 @@ class WallpaperRepository(context: Context) {
             val (width, height) = screenSize()
             render(design, width, height, night, density())
         }
-        return set(bitmap, target, light = !night)
+        return set(bitmap, target, design, night)
+    }
+
+    /**
+     * Draws the home screen's still design again when the screen has another shape than it was drawn for (a
+     * foldable opened or closed), in the version it was set in. A photo keeps Android's own crop, since the
+     * launcher doesn't keep the picture. Cheap when there's nothing to do.
+     */
+    suspend fun redrawStill() {
+        stillMutex.withLock {
+            val still = store.stillDesign.first() ?: return
+            if (screenSize() == still.width to still.height) return
+            // While a foldable opens or closes, the screen's size and its resolution can disagree for a moment.
+            delay(SCREEN_SETTLE_MS)
+            val (width, height) = screenSize()
+            if (width == still.width && height == still.height) return
+            if (redrawTarget(still) == null) {
+                // Another wallpaper has taken its place.
+                store.setStillDesign(null)
+                return
+            }
+            val bitmap = withContext(Dispatchers.Default) { render(still.design, width, height, still.night, density()) }
+            // Not cancellable: once the picture is set, an unrecorded id would read as someone else's.
+            withContext(NonCancellable) { setLocked(bitmap, WallpaperTarget.Home, still.design, still.night, redraws = still) }
+        }
+    }
+
+    /**
+     * Where a redraw of [still] goes, or null when it's no longer the home wallpaper. A lock screen with no
+     * picture of its own shows the home one, and keeps doing so.
+     */
+    private suspend fun redrawTarget(still: StillDesign): WallpaperTarget? = try {
+        when {
+            manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) != still.id -> null
+            manager.getWallpaperId(WallpaperManager.FLAG_LOCK) < 0 && store.dailyLock.first() == null -> WallpaperTarget.Both
+            else -> WallpaperTarget.Home
+        }
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Can't read the wallpaper ids", e)
+        null
     }
 
     /**
@@ -217,7 +259,7 @@ class WallpaperRepository(context: Context) {
             toast(appContext.getString(R.string.wallpaper_failed))
             return false
         }
-        return set(bitmap, target, light = false)
+        return set(bitmap, target)
     }
 
     /** Opens the system's own wallpaper screen, for other live wallpapers and manual cropping. */
@@ -233,21 +275,38 @@ class WallpaperRepository(context: Context) {
         }
     }
 
+    /** [setLocked] for a wallpaper the user picked, and a toast saying whether it worked, which it returns. */
+    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, design: DesignWallpaper? = null, night: Boolean = false): Boolean {
+        val done = stillMutex.withLock { setLocked(bitmap, target, design, night) }
+        toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
+        return done
+    }
+
     /**
-     * Sets [bitmap] for [target]. When it goes on the home screen, it also measures it and stores its bands
-     * ([WallpaperStore.stillBands]), holding off the header plate meanwhile ([WallpaperBands.measuring]), and
-     * remembers whether it's a [light] design version ([WallpaperStore.lightStillId]). Returns whether it worked.
+     * Sets [bitmap] for [target], with [stillMutex] held. When it goes on the home screen, it also measures it
+     * and stores its bands ([WallpaperStore.stillBands]), holding off the header plate meanwhile
+     * ([WallpaperBands.measuring]), and remembers which [design] it is, if any, in its [night] or day version
+     * ([WallpaperStore.stillDesign], [WallpaperStore.lightStillId]). When it [redraws] a still, [redrawTarget]
+     * decides the target at the last moment, so it can't replace a picture set meanwhile. Returns whether it worked.
      */
-    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, light: Boolean): Boolean {
+    private suspend fun setLocked(
+        bitmap: Bitmap,
+        target: WallpaperTarget,
+        design: DesignWallpaper?,
+        night: Boolean,
+        redraws: StillDesign? = null,
+    ): Boolean {
+        val width = bitmap.width
+        val height = bitmap.height
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
         val lock = target.flags and WallpaperManager.FLAG_LOCK != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
         if (home) WallpaperBands.measuring.update { it + 1 }
-        val done = try {
-            val setBitmap: suspend () -> Int = {
+        return try {
+            val setBitmap: suspend (Int) -> Int = { flags ->
                 withContext(Dispatchers.IO) {
                     try {
-                        manager.setBitmap(bitmap, null, true, target.flags)
+                        manager.setBitmap(bitmap, null, true, flags)
                     } catch (e: IOException) {
                         Log.w(TAG, "Couldn't set the wallpaper", e)
                         0
@@ -262,11 +321,13 @@ class WallpaperRepository(context: Context) {
             // A picture for the lock screen replaces the daily one there. Under the daily lock's mutex, so a
             // refresh drawing at the same moment can't land on top of it; and only once it's set, so a
             // failure leaves the daily picture changing.
-            val id = if (!lock) {
-                setBitmap()
+            val id = if (redraws != null) {
+                dailyLockMutex.withLock { redrawTarget(redraws)?.let { setBitmap(it.flags) } ?: 0 }
+            } else if (!lock) {
+                setBitmap(target.flags)
             } else {
                 dailyLockMutex.withLock {
-                    setBitmap().also { id ->
+                    setBitmap(target.flags).also { id ->
                         if (id != 0 && store.dailyLock.first() != null) {
                             store.setDailyLock(null)
                             DailyLockReceiver.cancel(appContext)
@@ -275,7 +336,8 @@ class WallpaperRepository(context: Context) {
                 }
             }
             if (id != 0 && home) {
-                store.setLightStillId(if (light) id else null)
+                store.setLightStillId(if (design != null && !night) id else null)
+                store.setStillDesign(design?.let { StillDesign(id, it, night, width, height) })
                 store.setStillBands(id, bands)
             }
             id != 0
@@ -283,8 +345,6 @@ class WallpaperRepository(context: Context) {
             // Also on cancellation or an unexpected error, so the plate is never held off for good.
             if (home) WallpaperBands.measuring.update { it - 1 }
         }
-        toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
-        return done
     }
 
     /** How light [bitmap] (screen-sized) is down its text column, from a small copy. */
@@ -326,32 +386,48 @@ class WallpaperRepository(context: Context) {
      * modes, not the window's size, so split screen and the taskbar don't skew it.
      */
     private fun density(): Float {
-        val display = appContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
-        val current = min(display.mode.physicalWidth, display.mode.physicalHeight).coerceAtLeast(1)
-        return appContext.resources.displayMetrics.density * screenSize().first / current
+        val mode = display().mode
+        val current = min(mode.physicalWidth, mode.physicalHeight).coerceAtLeast(1)
+        val (width, height) = screenSize()
+        return appContext.resources.displayMetrics.density * min(width, height) / current
     }
 
     private fun isNight(): Boolean =
         appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    /** The screen's portrait width / height, the same shape the thumbnails and wallpapers are drawn in. */
+    /** The screen's width / height held its natural way, the shape the thumbnails and wallpapers are drawn in. */
     fun screenAspect(): Float = screenSize().let { (width, height) -> width.toFloat() / height }
 
     /**
-     * The panel's full resolution in portrait: the largest supported mode, not the current one,
-     * so a design stays sharp if the screen resolution setting is raised later.
+     * The panel's full resolution, held its natural way (upright for a phone, on its side for many tablets
+     * and open foldables), so it doesn't change as the screen turns, only when a foldable opens or closes.
+     * The largest supported mode, not the current one, so a design stays sharp if the screen resolution
+     * setting is raised later. Which way is natural comes from the screen, not the mode, as a panel can be
+     * mounted sideways.
      */
     private fun screenSize(): Pair<Int, Int> {
-        val display = appContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        val display = display()
         val mode = display.supportedModes.maxByOrNull { it.physicalWidth.toLong() * it.physicalHeight } ?: display.mode
-        return min(mode.physicalWidth, mode.physicalHeight) to max(mode.physicalWidth, mode.physicalHeight)
+        val bounds = appContext.createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION, null)
+            .getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val turned = display.rotation == Surface.ROTATION_90 || display.rotation == Surface.ROTATION_270
+        val short = min(mode.physicalWidth, mode.physicalHeight)
+        val long = max(mode.physicalWidth, mode.physicalHeight)
+        return if ((bounds.width() > bounds.height()) != turned) long to short else short to long
     }
+
+    private fun display(): Display =
+        appContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
 
     private companion object {
         const val TAG = "WallpaperRepository"
+        const val SCREEN_SETTLE_MS = 1_000L
 
         /** The launcher and the midnight alarm can refresh at once; one draws, the other then keeps it. */
         val dailyLockMutex = Mutex()
+
+        /** A redraw for a new screen shape must not land on top of a wallpaper picked meanwhile. Taken before [dailyLockMutex]. */
+        val stillMutex = Mutex()
 
         /** Width of the copy a wallpaper's bands are measured on: plenty for 32 bands, and fast. */
         const val BANDS_WIDTH = 108

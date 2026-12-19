@@ -27,19 +27,19 @@ class FreeBandTest {
 
     @Test
     fun favoritesReachingTheWidgetsLeaveNoBand() {
-        assertEquals(FreeBand.NONE, FreeBand.between(widgetsBottom = 900f, favoritesTop = 850f, left = 0f, right = 980f))
-        assertEquals(FreeBand(900f, 1500f, 0f, 980f), FreeBand.between(widgetsBottom = 900f, favoritesTop = 1500f, left = 0f, right = 980f))
+        assertEquals(FreeBand.NONE, FreeBand.between(top = 900f, bottom = 850f, left = 0f, right = 980f))
+        assertEquals(FreeBand(900f, 1500f, 0f, 980f), FreeBand.between(top = 900f, bottom = 1500f, left = 0f, right = 980f))
     }
 
     @Test
     fun aColumnWithNoWidthMeansNoBand() {
-        assertEquals(FreeBand.NONE, FreeBand.between(widgetsBottom = 900f, favoritesTop = 1500f, left = 500f, right = 500f))
+        assertEquals(FreeBand.NONE, FreeBand.between(top = 900f, bottom = 1500f, left = 500f, right = 500f))
     }
 
     @Test
     fun rightToLeftPutsTheStageRightOfTheRail() {
         // The rail on the left, as in Arabic or Hebrew: the column runs from its edge to the screen's.
-        val stage = required(FreeBand.between(widgetsBottom = 700f, favoritesTop = 1400f, left = 100f, right = w).stage(w, h))
+        val stage = required(FreeBand.between(top = 700f, bottom = 1400f, left = 100f, right = w).stage(w, h))
         assertTrue(stage.left > 100f && stage.right < w)
     }
 
@@ -63,6 +63,16 @@ class FreeBandTest {
         val rtl = FreeBand.typical(w, h, rtl = true)
         assertEquals(w - ltr.right, rtl.left, 0f)
         assertEquals(w, rtl.right, 0f)
+    }
+
+    @Test
+    fun typicalBandOnAnOpenFoldableIsInTheFirstPane() {
+        val ltr = FreeBand.typical(2208f, 1840f)
+        assertEquals(1104f, ltr.right, 0f)
+        assertNotNull(ltr.stage(2208f, 1840f))
+        val rtl = FreeBand.typical(2208f, 1840f, rtl = true)
+        assertEquals(1104f, rtl.left, 0f)
+        assertEquals(2208f, rtl.right, 0f)
     }
 
     @Test
@@ -99,12 +109,12 @@ class FreeBandTest {
     @Test
     fun homeHoldsTheBandOffTheMainPage() {
         assertNull(home(onMainPage = false))
-        assertNull(home(onMainPage = false, resting = false))
+        assertNull(home(onMainPage = false, uncovered = false))
     }
 
     @Test
-    fun homeSendsNoBandWhenNotResting() {
-        assertEquals(FreeBand.NONE, home(resting = false))
+    fun homeSendsNoBandUnderTheListOrSearch() {
+        assertEquals(FreeBand.NONE, home(uncovered = false))
     }
 
     @Test
@@ -116,8 +126,8 @@ class FreeBandTest {
         scrolling: Boolean = false,
         loading: Boolean = false,
         onMainPage: Boolean = true,
-        resting: Boolean = true,
-    ) = FreeBand.forHome(scrolling, loading, onMainPage, resting, widgetsBottom = 700f, favoritesTop = 1400f, left = 0f, right = 980f)
+        uncovered: Boolean = true,
+    ) = FreeBand.forHome(scrolling, loading, onMainPage, uncovered, top = 700f, bottom = 1400f, left = 0f, right = 980f)
 
     private fun required(stage: Stage?): Stage {
         assertNotNull(stage)
