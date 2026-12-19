@@ -21,7 +21,13 @@ class ScreenSizeRule(private val width: Int, private val height: Int, private va
 
     override fun before() {
         original = screen()
-        set(width, height)
+        try {
+            set(width, height)
+        } catch (e: Throwable) {
+            // JUnit skips after() when before() fails, and the size would stay for every test after this one.
+            reset()
+            throw e
+        }
     }
 
     fun set(width: Int, height: Int) {
@@ -31,9 +37,13 @@ class ScreenSizeRule(private val width: Int, private val height: Int, private va
     }
 
     override fun after() {
+        reset()
+        waitFor { it == original }
+    }
+
+    private fun reset() {
         shell("wm size reset")
         shell("wm density reset")
-        waitFor { it == original }
     }
 
     /** The screen's bounds and density now, read afresh. */

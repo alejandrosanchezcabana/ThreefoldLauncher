@@ -2,9 +2,11 @@ package app.threefoldlauncher.wallpaper
 
 import android.app.WallpaperManager
 import android.content.Context
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.ScreenSizeRule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -63,6 +65,24 @@ class RedrawStillTest {
         assertNotEquals(folded.id, open.id)
         assertEquals(homeId(), open.id)
         assertTrue("the bands were measured again", store.stillBands.first()!!.let { (id, bands) -> id == open.id && bands.aspect!! > 1 })
+    }
+
+    /**
+     * Both screens upright at one density: Android keeps the activity, so only its configuration callback sees the
+     * change. `wm size` leaves the panel's own resolution alone, which is what a still is drawn at, so the record
+     * says it was drawn for another panel.
+     */
+    @Test
+    fun theLauncherRedrawsWhenTheScreenOpensInFrontOfIt() = runBlocking {
+        waitForShape(wide = false)
+        withContext(Dispatchers.Main) { assertTrue(repository.apply(DesignWallpaper.Ruler, WallpaperTarget.Home)) }
+        val panel = store.stillDesign.first()!!
+        ActivityScenario.launch(MainActivity::class.java).use {
+            store.setStillDesign(panel.copy(width = panel.width / 2))
+            screen.set(1840, 2208)
+            val redrawn = withTimeout(15_000) { store.stillDesign.first { it != null && it.id != panel.id } }!!
+            assertEquals(panel.copy(id = homeId()), redrawn)
+        }
     }
 
     @Test

@@ -40,7 +40,7 @@ class WideScreenTest {
     private val rail = hasTestTag(TestTags.ALPHABET_RAIL)
     private val search = hasTestTag(TestTags.SEARCH_FIELD)
     private val addWidget get() = text(R.string.widget_add_tile)
-    private val favoritesHint get() = text(R.string.favorites_empty)
+    private val checklist get() = text(R.string.first_run_favorite)
 
     private fun text(id: Int) = hasText(compose.activity.getString(id), ignoreCase = true)
 
@@ -57,12 +57,12 @@ class WideScreenTest {
     @Test
     fun anOpenFoldableShowsTwoPanesAndKeepsTheClockWhileTheListIsOpen() {
         waitFor(pane)
-        waitFor(favoritesHint)
+        waitFor(checklist)
         val middle = root.width / 2
         val start = bounds(pane)
         assertEquals("the start pane ends in the middle", middle, start.right, 2f)
         assertTrue("widgets are in the start pane", bounds(addWidget).right <= middle)
-        assertTrue("favorites are in the end pane", bounds(favoritesHint).left >= middle)
+        assertTrue("the first-run checklist is in the end pane", bounds(checklist).left >= middle)
         assertTrue("search is in the end pane", bounds(search).left >= middle)
         assertTrue("the rail is in the end pane", bounds(rail).left >= middle)
 
@@ -80,12 +80,12 @@ class WideScreenTest {
     @Test
     fun turnedUprightTheColumnIsCentredWithItsRail() {
         waitFor(pane)
-        waitFor(favoritesHint)
+        waitFor(checklist)
         screen.set(SHORT, LONG)
         compose.waitUntil("the launcher is upright with one column", TIMEOUT_MS) {
             try {
                 root.height > root.width && compose.onAllNodes(pane).fetchSemanticsNodes().isEmpty() &&
-                    compose.onAllNodes(favoritesHint).fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodes(checklist).fetchSemanticsNodes().isNotEmpty()
             } catch (e: IllegalStateException) {
                 // The activity is being recreated: no hierarchy for a moment.
                 false

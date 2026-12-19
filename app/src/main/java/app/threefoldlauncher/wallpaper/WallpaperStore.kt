@@ -2,7 +2,10 @@ package app.threefoldlauncher.wallpaper
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -10,6 +13,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.threefoldlauncher.data.resilient
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -24,6 +28,20 @@ internal val Context.wallpaperDataStore by preferencesDataStore(
 )
 
 /**
+ * The still design's own file, kept out of Android's backup: on another phone its wallpaper id could match a
+ * picture the launcher never set, and a redraw would replace it.
+ */
+private object StillDataStore {
+    private var instance: DataStore<Preferences>? = null
+
+    @Synchronized
+    fun get(context: Context): DataStore<Preferences> = instance ?: PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        produceFile = { File(context.applicationContext.noBackupFilesDir, "still_design.preferences_pb") },
+    ).also { instance = it }
+}
+
+/**
  * A still [design] the launcher set as the home wallpaper [id], in its [night] or day version, drawn at
  * [width] × [height].
  */
@@ -36,6 +54,7 @@ data class StillDesign(val id: Int, val design: DesignWallpaper, val night: Bool
 class WallpaperStore(context: Context) {
 
     private val dataStore = context.applicationContext.wallpaperDataStore
+    private val stillDataStore = StillDataStore.get(context)
 
     val themeDesign: Flow<DesignWallpaper> = dataStore.data
         .resilient()
@@ -82,7 +101,7 @@ class WallpaperStore(context: Context) {
     }
 
     /** The still design the launcher set on the home screen, so it can be drawn again for another screen shape. */
-    val stillDesign: Flow<StillDesign?> = dataStore.data
+    val stillDesign: Flow<StillDesign?> = stillDataStore.data
         .resilient()
         .map { prefs ->
             StillDesign(
@@ -97,7 +116,7 @@ class WallpaperStore(context: Context) {
 
     suspend fun setStillDesign(still: StillDesign?) {
         try {
-            dataStore.edit {
+            stillDataStore.edit {
                 if (still == null) {
                     listOf(STILL_DESIGN_ID, STILL_DESIGN, STILL_DESIGN_NIGHT, STILL_DESIGN_WIDTH, STILL_DESIGN_HEIGHT).forEach { key -> it.remove(key) }
                 } else {

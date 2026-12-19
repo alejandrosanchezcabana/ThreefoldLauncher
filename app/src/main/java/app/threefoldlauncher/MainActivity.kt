@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -216,7 +217,17 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshDotsAllowed()
         // A new day or theme since the lock picture was drawn, or a restart that lost its alarm.
         viewModel.refreshDailyLock()
-        // The screen may have another shape now: a foldable opened or closed, which recreates this activity.
+        // The screen may have another shape now: a foldable opened or closed while the launcher was away.
+        viewModel.redrawStillWallpaper()
+    }
+
+    /**
+     * A foldable opened or closed in front of the launcher, when Android keeps this activity: it only recreates it
+     * when the change matters to the app's resources, and these have no variants by size.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateTextColour()
         viewModel.redrawStillWallpaper()
     }
 

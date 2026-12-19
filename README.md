@@ -25,9 +25,10 @@ More in [docs/screenshots](docs/screenshots/README.md).
 - **Main page:**
   - A clock header with the full date and the weather. Tap any of them to open its app.
   - Media controls under the clock while something plays, and for a couple of minutes after it's paused: play/pause, skip when the app allows it, and the title opens the app.
-  - A widget row of narrow, half or wide spots, with swipeable stacks.
+  - A widget row of narrow, half or wide spots, with swipeable stacks. It takes one slim line until you add a widget.
   - Favorites in thumb reach, a search field and an A-Z rail into the full app list, work profile and Private Space included.
   - On an open foldable or a tablet, two panes: clock and widgets on one side, favorites, the app list and search on the other. Held upright, one centred column.
+  - On a new install, a short checklist of the gestures to know. It ticks off as you go, then disappears.
 - **Apps:** long-press for shortcuts, favorite, reorder, app info or uninstall. Notification dots mark apps with unread notifications. Tags group apps and show as chips in the list; tap one to see its apps.
 - **Scenes:** favorites that change with the time of day, Android Auto or a place. See [docs/SCENES.md](docs/SCENES.md).
 - **Widgets page:** a full-page widget stack, with a searchable picker and per-widget settings (opacity, colours).

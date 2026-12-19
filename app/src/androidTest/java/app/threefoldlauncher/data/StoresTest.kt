@@ -3,6 +3,8 @@ package app.threefoldlauncher.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.threefoldlauncher.home.FirstRunStep
+import app.threefoldlauncher.home.FirstRunStore
 import app.threefoldlauncher.news.FeedList
 import app.threefoldlauncher.news.FeedStore
 import app.threefoldlauncher.scenes.SceneOverride
@@ -109,8 +111,10 @@ class StoresTest {
         val empty = Scenes.migrate(emptyList())
         assertEquals(empty, store.stored.first().config)
         assertNull(store.stored.first().override)
+        assertTrue(store.isEmpty())
 
         store.edit { Scenes.addScene(Scenes.setAlways(it, "0/a", true), "s1", "Work", firstApp = "0/b") }
+        assertEquals(false, store.isEmpty())
         val config = Scenes.addScene(Scenes.setAlways(empty, "0/a", true), "s1", "Work", firstApp = "0/b")
         assertEquals(config, store.stored.first().config)
         store.edit { Scenes.setPaused(it, "s1", paused = true) }
@@ -185,6 +189,22 @@ class StoresTest {
         assertNull(store.dailyLock.first()?.drawn)
         store.setDailyLock(null)
         assertNull(store.dailyLock.first())
+    }
+
+    @Test
+    fun firstRunStepsStayDone() = runTest {
+        val store = FirstRunStore(context)
+        assertNull(store.done.first())
+        // Not before it's known whether this is a first run.
+        store.complete(FirstRunStep.Style)
+        assertNull(store.done.first())
+        store.sync(hasFavorites = false)
+        assertEquals(emptySet<FirstRunStep>(), store.done.first())
+
+        store.complete(FirstRunStep.Style)
+        store.sync(hasFavorites = true)
+        store.sync(hasFavorites = false)
+        assertEquals(setOf(FirstRunStep.Style, FirstRunStep.Favorite), FirstRunStore(context).done.first())
     }
 
     @Test

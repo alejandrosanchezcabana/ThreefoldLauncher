@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -137,6 +136,7 @@ fun HomeScreen(
     onWallpaperCovered: (Boolean) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val firstRun by viewModel.firstRun.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
@@ -333,7 +333,10 @@ fun HomeScreen(
                                                 onCalendar = viewModel::openCalendar,
                                                 onWeather = viewModel::openWeather,
                                                 onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                                                onLongPress = { stylePickerOpen = true },
+                                                onLongPress = {
+                                                    stylePickerOpen = true
+                                                    viewModel.onStyleOpened()
+                                                },
                                             ),
                                         )
                                     }
@@ -360,7 +363,6 @@ fun HomeScreen(
                                     onEditStack = widgets::openStackEditor,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(widgetLayout.height.dp.dp)
                                         .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
                                 )
                             }
@@ -391,6 +393,7 @@ fun HomeScreen(
                                         state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
                                         else -> FavoritesList(
                                             state = state,
+                                            firstRun = firstRun,
                                             icons = viewModel.icons,
                                             actions = AppActions(
                                                 onLaunch = actions.onLaunch,
@@ -726,19 +729,17 @@ private fun sectionStartIndex(state: HomeState, letter: Char): Int {
 @Composable
 private fun FavoritesList(
     state: HomeState,
+    /** The first-run steps done, or null until known. */
+    firstRun: Set<FirstRunStep>?,
     icons: IconCache,
     actions: AppActions,
     canUninstall: (AppInfo) -> Boolean,
     onSceneLine: () -> Unit,
-    /** Where the top row (or the empty hint) starts, in window pixels, as it moves. */
+    /** Where the top row (or the first-run checklist) starts, in window pixels, as it moves. */
     onTop: (Float) -> Unit,
 ) {
     val line = state.sceneLine
     val currentOnTop by rememberUpdatedState(onTop)
-    if (state.apps != null && state.favorites.isEmpty() && line == null) {
-        Hint(stringResource(R.string.favorites_empty), Modifier.onGloballyPositioned { currentOnTop(it.boundsInWindow().top) })
-        return
-    }
     val listState = rememberLazyListState()
     var viewportTop by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(listState) {
@@ -757,6 +758,9 @@ private fun FavoritesList(
         modifier = Modifier.fillMaxSize().onGloballyPositioned { viewportTop = it.positionInWindow().y },
         verticalArrangement = Arrangement.Bottom,
     ) {
+        if (state.apps != null && firstRun != null && FirstRun.shows(firstRun)) {
+            item(key = "first-run") { FirstRunChecklist(firstRun) }
+        }
         if (line != null) item(key = "scene-line") { Inked { SceneLineRow(line, onSceneLine) } }
         items(state.favorites, key = { it.key }) { app ->
             val move = moves[app.key]
@@ -915,14 +919,12 @@ private fun SectionHeader(title: String) = Inked {
     }
 }
 
-/** [modifier] goes on the text itself, so a caller can find where the text sits. */
 @Composable
-private fun Hint(text: String, modifier: Modifier = Modifier) {
+private fun Hint(text: String) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
         // Inked around the text alone, so it takes the ink for where the text is, not the empty area above.
         Inked {
             Text(
-                modifier = modifier,
                 text = cased(text),
                 textAlign = TextAlign.Center,
                 letterSpacing = LocalLook.current.letterSpacing,

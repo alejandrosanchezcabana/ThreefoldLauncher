@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.threefoldlauncher.data.resilient
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 // The only delegate for this file: two DataStores on one file throw.
@@ -36,6 +37,14 @@ class SceneStore(context: Context) {
     val stored: Flow<StoredScenes> = dataStore.data
         .resilient()
         .map { prefs -> StoredScenes(config(prefs), prefs[OVERRIDE]?.let(Scenes::decodeOverride)) }
+
+    /** Whether the saved favorites can be read and there are none; unlike [stored], a read error isn't empty. */
+    suspend fun isEmpty(): Boolean = try {
+        !config(dataStore.data.first()).hasApps
+    } catch (e: IOException) {
+        Log.w(TAG, "Couldn't read favorites", e)
+        false
+    }
 
     /** Applies [transform] to the saved config, and [overrideChange] to the override, in one transaction. */
     suspend fun edit(
