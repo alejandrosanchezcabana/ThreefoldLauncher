@@ -94,12 +94,13 @@ private fun FavoriteSample(app: AppInfo?, icons: IconCache) {
 
 /**
  * Lays [content] out as on the home screen, then shows it at [scale]: every dp and sp shrinks, so it's drawn
- * sharp rather than resampled. The system font size is left out, so a miniature keeps its proportions.
+ * sharp rather than resampled. It follows a smaller system font size, as the home screen does, but not a larger
+ * one, which wouldn't fit the tile.
  */
 @Composable
 private fun Miniature(scale: Float, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, fontScale = 1f), content = content)
+    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale.coerceAtMost(1f)), content = content)
 }
 
 /** A sideways row of [PreviewTile]s, one per option, opening with the [selected] one in view. */
@@ -209,8 +210,8 @@ fun <T> ButtonGroup(options: List<T>, selected: T, label: (T) -> Int, onSelect: 
     }
 }
 
-/** The width the header is laid out at before it's shrunk: a usual phone's. */
-private val CLOCK_DESIGN_WIDTH = 360.dp
+/** The width the header is laid out at before it's shrunk: a large phone's, so the HUD's readout fits beside its time. */
+private val CLOCK_DESIGN_WIDTH = 410.dp
 
 /** Wide enough for every name at a 200% font size without breaking inside a word. */
 private val CLOCK_TILE_WIDTH = 176.dp
