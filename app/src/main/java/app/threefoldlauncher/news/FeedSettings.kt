@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +36,12 @@ import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.IndustrialSwitch
+import app.threefoldlauncher.ui.LookMenu
 import app.threefoldlauncher.ui.LookTextField
+import app.threefoldlauncher.ui.MenuContent
+import app.threefoldlauncher.ui.MenuEntry
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.ROW_MENU_OFFSET
 import app.threefoldlauncher.ui.SheetTitle
 
 /**
@@ -150,23 +152,16 @@ private fun FeedItemRow(
             Spacer(Modifier.width(12.dp))
             IndustrialSwitch(checked = feed.enabled, onCheckedChange = onEnabled)
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            if (canMoveUp) {
-                MenuItem(R.string.menu_move_up) {
-                    menuOpen = false
-                    onMove(-1)
-                }
-            }
-            if (canMoveDown) {
-                MenuItem(R.string.menu_move_down) {
-                    menuOpen = false
-                    onMove(1)
-                }
-            }
-            MenuItem(R.string.news_feed_remove) {
-                menuOpen = false
-                onRemove()
-            }
+        LookMenu(menuOpen, onDismissRequest = { menuOpen = false }, offset = ROW_MENU_OFFSET) {
+            MenuContent(
+                groups = listOf(
+                    listOfNotNull(
+                        if (canMoveUp) MenuEntry(stringResource(R.string.menu_move_up)) { onMove(-1) } else null,
+                        if (canMoveDown) MenuEntry(stringResource(R.string.menu_move_down)) { onMove(1) } else null,
+                    ),
+                ),
+                destructive = MenuEntry(stringResource(R.string.news_feed_remove), onClick = onRemove),
+            )
         }
     }
 }
@@ -199,13 +194,5 @@ private fun AddFeedField(onAdd: (String) -> Boolean) {
         } else {
             null
         },
-    )
-}
-
-@Composable
-private fun MenuItem(label: Int, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(cased(stringResource(label)), letterSpacing = LocalLook.current.letterSpacing) },
-        onClick = onClick,
     )
 }

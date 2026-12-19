@@ -20,8 +20,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,10 +45,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.LookMenu
+import app.threefoldlauncher.ui.MenuContent
+import app.threefoldlauncher.ui.MenuEntry
 import app.threefoldlauncher.ui.QuietButton
 
 /** One entry of a widget's long-press menu. */
-class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
+private class WidgetMenuItem(val label: Int, val onClick: () -> Unit)
+
+/** A widget's long-press menu: what it offers, by group, and removing the widget, which comes last. */
+private class WidgetMenu(val groups: List<List<WidgetMenuItem>>, val remove: WidgetMenuItem)
+
+@Composable
+private fun WidgetMenuItem.entry() = MenuEntry(stringResource(label), onClick = onClick)
 
 /**
  * Main's widget row: cells side by side, each a swipeable stack, all at the row's [RowHeight]. A cell's width follows
@@ -87,24 +94,31 @@ fun WidgetRow(
                     ids = cell,
                     repository = repository,
                     menu = { id ->
-                        buildList {
-                            replaceItem(repository, id, onAdd)?.let(::add)
-                            settingsItem(repository, id, onSettings)?.let(::add)
-                            add(WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) })
-                            if (cell.size > 1) add(WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) })
-                            add(WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) })
-                            if (row.size > 1) {
-                                CellWidth.entries.filter { it != width }.forEach { option ->
-                                    add(WidgetMenuItem(option.label) { onResize(id, option) })
-                                }
-                            }
-                            RowHeight.entries.filter { it != layout.height }.forEach { option ->
-                                add(WidgetMenuItem(option.label) { onHeight(option) })
-                            }
-                            if (index > 0) add(WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) })
-                            if (index < row.lastIndex) add(WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) })
-                            add(WidgetMenuItem(R.string.widget_remove) { onRemove(id) })
-                        }
+                        WidgetMenu(
+                            groups = listOf(
+                                listOfNotNull(replaceItem(repository, id, onAdd), settingsItem(repository, id, onSettings)),
+                                listOfNotNull(
+                                    WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) },
+                                    if (cell.size > 1) WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) } else null,
+                                    WidgetMenuItem(R.string.widget_add_beside) { onAdd(AddTarget.RowNewCell(id)) },
+                                ),
+                                buildList {
+                                    if (row.size > 1) {
+                                        CellWidth.entries.filter { it != width }.forEach { option ->
+                                            add(WidgetMenuItem(option.label) { onResize(id, option) })
+                                        }
+                                    }
+                                    RowHeight.entries.filter { it != layout.height }.forEach { option ->
+                                        add(WidgetMenuItem(option.label) { onHeight(option) })
+                                    }
+                                },
+                                listOfNotNull(
+                                    if (index > 0) WidgetMenuItem(R.string.widget_move_left) { onMoveCell(index, -1) } else null,
+                                    if (index < row.lastIndex) WidgetMenuItem(R.string.widget_move_right) { onMoveCell(index, 1) } else null,
+                                ),
+                            ),
+                            remove = WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
+                        )
                     },
                     modifier = Modifier.weight(width.weight.toFloat()).fillMaxHeight(),
                     // Every cell keeps the dots line, so stacked and single widgets line up.
@@ -149,13 +163,16 @@ fun WidgetPageStack(
         ids = ids,
         repository = repository,
         menu = { id ->
-            listOfNotNull(
-                replaceItem(repository, id, onAdd),
-                settingsItem(repository, id, onSettings),
-                WidgetMenuItem(R.string.widget_add) { onAdd(target) },
-                if (ids.size > 1) WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) } else null,
-                WidgetMenuItem(R.string.widget_page_add, onAddPage),
-                WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
+            WidgetMenu(
+                groups = listOf(
+                    listOfNotNull(replaceItem(repository, id, onAdd), settingsItem(repository, id, onSettings)),
+                    listOfNotNull(
+                        WidgetMenuItem(R.string.widget_add) { onAdd(target) },
+                        if (ids.size > 1) WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) } else null,
+                        WidgetMenuItem(R.string.widget_page_add, onAddPage),
+                    ),
+                ),
+                remove = WidgetMenuItem(R.string.widget_remove) { onRemove(id) },
             )
         },
         modifier = inset,
@@ -177,7 +194,7 @@ private fun PageButton(label: Int, onClick: () -> Unit) {
 private fun WidgetCell(
     ids: List<Int>,
     repository: WidgetRepository,
-    menu: (Int) -> List<WidgetMenuItem>,
+    menu: (Int) -> WidgetMenu,
     modifier: Modifier = Modifier,
     reserveDots: Boolean = false,
 ) {
@@ -206,7 +223,7 @@ private fun WidgetCell(
 private fun HostedWidget(
     id: Int,
     repository: WidgetRepository,
-    menu: () -> List<WidgetMenuItem>,
+    menu: () -> WidgetMenu,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var sizeDp by remember { mutableStateOf<SizeF?>(null) }
@@ -242,18 +259,9 @@ private fun HostedWidget(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            if (menuOpen) {
-                menu().forEach { item ->
-                    DropdownMenuItem(
-                        text = { Text(cased(stringResource(item.label)), letterSpacing = LocalLook.current.letterSpacing) },
-                        onClick = {
-                            menuOpen = false
-                            item.onClick()
-                        },
-                    )
-                }
-            }
+        LookMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
+            val shown = menu()
+            MenuContent(shown.groups.map { group -> group.map { it.entry() } }, destructive = shown.remove.entry())
         }
     }
 }

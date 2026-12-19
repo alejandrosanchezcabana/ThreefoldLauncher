@@ -1,0 +1,80 @@
+package app.threefoldlauncher.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import app.threefoldlauncher.style.LocalLook
+import app.threefoldlauncher.style.cased
+
+/** One line of a [LookMenu]. [label] is cased by the menu; [icon] sits before it. */
+class MenuEntry(val label: String, val icon: (@Composable () -> Unit)? = null, val onClick: () -> Unit)
+
+/**
+ * What a [LookMenu] shows: [groups] of related entries, with a hairline between them, then [destructive]
+ * (remove, delete, uninstall) last, always behind a hairline of its own. Empty groups leave no hairline.
+ */
+class MenuContent(groups: List<List<MenuEntry>>, destructive: MenuEntry? = null) {
+    val groups: List<List<MenuEntry>> = (groups + listOf(listOfNotNull(destructive))).filter { it.isNotEmpty() }
+}
+
+/**
+ * Every long-press and ⋯ menu in the launcher (#188): the brand surface with a 1dp hairline edge, so it
+ * doesn't melt into a dark wallpaper, and no shadow. It opens under (or over) the box it's in; a full-width
+ * row passes [ROW_MENU_OFFSET] so the menu lines up with the row's content. Picking an entry closes it.
+ */
+@Composable
+fun LookMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    offset: DpOffset = DpOffset.Zero,
+    content: @Composable () -> MenuContent,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.testTag(TestTags.MENU),
+        offset = offset,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, ink.copy(alpha = EDGE_ALPHA)),
+    ) {
+        content().groups.forEachIndexed { index, group ->
+            if (index > 0) {
+                HorizontalDivider(Modifier.testTag(TestTags.MENU_DIVIDER), thickness = 1.dp, color = ink.copy(alpha = DIVIDER_ALPHA))
+            }
+            group.forEach { entry ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = cased(entry.label),
+                            letterSpacing = LocalLook.current.letterSpacing,
+                            maxLines = if (entry.icon != null) 1 else Int.MAX_VALUE,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingIcon = entry.icon,
+                    onClick = {
+                        onDismissRequest()
+                        entry.onClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Lines a full-width row's menu up with the row's content, past its 24dp side padding. */
+val ROW_MENU_OFFSET = DpOffset(24.dp, 0.dp)
+
+private const val EDGE_ALPHA = .5f
+private const val DIVIDER_ALPHA = .18f

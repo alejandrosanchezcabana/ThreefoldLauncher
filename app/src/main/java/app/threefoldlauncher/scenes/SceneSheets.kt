@@ -37,8 +37,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -77,12 +75,16 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
 import app.threefoldlauncher.ui.IndustrialSwitch
+import app.threefoldlauncher.ui.LookMenu
 import app.threefoldlauncher.ui.LookTextField
 import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.MenuContent
+import app.threefoldlauncher.ui.MenuEntry
 import app.threefoldlauncher.ui.MoreButton
 import app.threefoldlauncher.ui.Note
 import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.ROW_MENU_OFFSET
 import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
 import java.time.DayOfWeek
@@ -810,35 +812,18 @@ private fun MenuRow(
                 MoreButton(onClick = { menuOpen = true })
             }
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            if (canMoveUp) {
-                MenuItem(stringResource(R.string.menu_move_up)) {
-                    menuOpen = false
-                    onMove(-1)
-                }
-            }
-            if (canMoveDown) {
-                MenuItem(stringResource(R.string.menu_move_down)) {
-                    menuOpen = false
-                    onMove(1)
-                }
-            }
-            remove?.let { (label, action) ->
-                MenuItem(label) {
-                    menuOpen = false
-                    action()
-                }
-            }
+        LookMenu(menuOpen, onDismissRequest = { menuOpen = false }, offset = ROW_MENU_OFFSET) {
+            MenuContent(
+                groups = listOf(
+                    listOfNotNull(
+                        if (canMoveUp) MenuEntry(stringResource(R.string.menu_move_up)) { onMove(-1) } else null,
+                        if (canMoveDown) MenuEntry(stringResource(R.string.menu_move_down)) { onMove(1) } else null,
+                    ),
+                ),
+                destructive = remove?.let { (label, action) -> MenuEntry(label, onClick = action) },
+            )
         }
     }
-}
-
-@Composable
-private fun MenuItem(label: String, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(cased(label), letterSpacing = LocalLook.current.letterSpacing) },
-        onClick = onClick,
-    )
 }
 
 /** A name to add or save: the IME action submits it, and [button] shows once there's something new. */
