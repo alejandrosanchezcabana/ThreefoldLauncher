@@ -231,7 +231,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 
 Where the app still breaks the rules above, with the issue that fixes each. Close the gap and remove its line in the same PR.
 
-- Mono greys out the few icons it can't derive a glyph from: no monochrome layer and no clear mark, such as a flat disc whose mark is only a change of hue, or a many-coloured picture that fills its icon, and square icons whose mark runs into the corners around their plate (#189).
+- Mono greys out the few icons it can't derive a glyph from: no monochrome layer and no clear mark, such as a flat disc whose mark is only a change of hue, or a many-coloured picture that fills its icon, and square icons whose mark runs into the corners around their plate (#252).
 - Wide windows keep a phone column at the left edge (#192).
 - About shows no mark or name (#193).
 - The scene line doesn't look tappable, and the Favorites sheet's "Default" checkbox needs the model explained (#194).
