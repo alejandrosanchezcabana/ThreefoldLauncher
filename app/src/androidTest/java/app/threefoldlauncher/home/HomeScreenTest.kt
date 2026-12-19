@@ -21,7 +21,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.filterToOne
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -43,7 +42,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -53,6 +51,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
+import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.wallpaper.DesignWallpaper
 import app.threefoldlauncher.wallpaper.WallpaperBands
@@ -229,8 +228,10 @@ class HomeScreenTest {
         // #191: one line at the height of a touch target, not a box the size of the row it stands in for.
         // The Widgets page, composed next door, has an add tile too, so this takes the one on screen.
         val height = compose.onAllNodes(item(string(R.string.widget_add_tile))).filterToOne(isOnScreen())
-            .getUnclippedBoundsInRoot().height
-        assertTrue("the empty widget row is $height tall", height >= 48.dp && height < RowHeight.Short.dp.dp)
+            .fetchSemanticsNode().size.height
+        // In whole pixels: bounds in dp can round to just under 48.
+        val (target, shortRow) = with(compose.density) { MIN_TARGET.roundToPx() to RowHeight.Short.dp.dp.roundToPx() }
+        assertTrue("the empty widget row is $height px tall", height in target until shortRow)
     }
 
     /** Whether the node's left edge is within the window, unlike those on the pages beside Main. */
