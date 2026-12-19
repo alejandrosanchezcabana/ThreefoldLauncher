@@ -1,6 +1,7 @@
 package app.threefoldlauncher.apps
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -361,6 +362,34 @@ class MonoGlyphTest {
         val mask = checkNotNull(MonoGlyph.derive(over(ground, front), front, ground))
         assertGlyphIsTheMark(mask)
         assertEquals(0, alphaAt(mask, 30, 30))
+    }
+
+    @Test
+    fun `a themed layer left as a solid block is blank, a drawing isn't`() {
+        val shape = icon(white, white)
+        fun square(width: Int) = IntArray(size * size) { i -> if (abs(i % size - 19.5f) < width / 2f && abs(i / size - 19.5f) < width / 2f) white else clear }
+        assertTrue(MonoGlyph.isBlank(shape, shape))
+        assertTrue(MonoGlyph.isBlank(square(20), shape))
+        assertFalse(MonoGlyph.isBlank(icon(clear, white), shape))
+        // A solid disc can be the mark itself, and so can a block with something cut out of it.
+        assertFalse(MonoGlyph.isBlank(icon(white, white, radius = 10f), shape))
+        assertFalse(MonoGlyph.isBlank(icon(white, clear), shape))
+        assertFalse(MonoGlyph.isBlank(IntArray(size * size), shape))
+    }
+
+    @Test
+    fun `a shaded mark that brightness only sees in parts is found by colour`() {
+        // A purple cross on black, shaded in soft stripes: brightness shows only the lighter ones.
+        val black = 0xFF000000.toInt()
+        val full = icon(black, black).mapIndexed { i, it ->
+            val x = i % size
+            val y = i / size
+            val shade = 100 + 8 * abs((x + y) % 24 - 12)
+            if (it != clear && ((x in 16..23 && y in 5..34) || (y in 16..23 && x in 5..34))) (0xFF shl 24) or (shade shl 16) or shade else it
+        }.toIntArray()
+        val mask = checkNotNull(MonoGlyph.derive(full, foreground = full))
+        listOf(20 to 7, 20 to 20, 20 to 32, 7 to 20, 32 to 20).forEach { (x, y) -> assertEquals("$x, $y", 255, alphaAt(mask, x, y)) }
+        assertEquals(0, alphaAt(mask, 10, 10))
     }
 
     @Test

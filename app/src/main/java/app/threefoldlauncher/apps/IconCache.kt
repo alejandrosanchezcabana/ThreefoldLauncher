@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
@@ -61,7 +62,7 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
 
     /**
      * Mono uses the app's themed-icon layer (the monochrome layer of its adaptive icon), shaped like
-     * the other icons and kept as a mask. Apps without one get a glyph derived from their icon
+     * the other icons and kept as a mask. Apps without one, or whose layer is a solid block, get a glyph derived from their icon
      * ([MonoGlyph], #189), and when none can be derived, their initial in an outline of the icon
      * shape (#252): never a greyed-out icon, which reads as disabled.
      */
@@ -70,7 +71,8 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
             val icon = app.info.getIcon(densityDpi)
             val adaptive = icon as? AdaptiveIconDrawable
             val monochrome = adaptive?.monochrome
-            val mask = if (monochrome != null) layerOnly(adaptive, monochrome, sizePx) else derivedMonoMask(icon, sizePx) ?: monogramMask(app.label, sizePx)
+            val themed = monochrome?.let { themedMask(adaptive, it, sizePx) }
+            val mask = themed ?: derivedMonoMask(icon, sizePx) ?: monogramMask(app.label, sizePx)
             return AppIcon(mask.asImageBitmap(), mask = true, badge = badge(app, sizePx))
         }
         return AppIcon(app.info.getBadgedIcon(densityDpi).toBitmap(sizePx, sizePx).asImageBitmap(), mask = false)
@@ -95,8 +97,14 @@ class IconCache(context: Context, private val sizePx: () -> Int) {
     }
 }
 
+/** [adaptive]'s [monochrome] layer as a mask, or null when it is a solid block with no drawing on it. */
+internal fun themedMask(adaptive: AdaptiveIconDrawable, monochrome: Drawable, sizePx: Int): Bitmap? {
+    val shape = layerOnly(adaptive, ColorDrawable(Color.BLACK), sizePx).pixels()
+    return layerOnly(adaptive, monochrome, sizePx).takeUnless { MonoGlyph.isBlank(it.pixels(), shape) }
+}
+
 /**
- * A Mono mask for an icon with no monochrome layer: [MonoGlyph] run on its pixels, or null when no
+ * A Mono mask for an icon with no usable monochrome layer: [MonoGlyph] run on its pixels, or null when no
  * clear glyph shows (or the pixels can't be read).
  */
 internal fun derivedMonoMask(icon: Drawable, sizePx: Int): Bitmap? = runCatching {

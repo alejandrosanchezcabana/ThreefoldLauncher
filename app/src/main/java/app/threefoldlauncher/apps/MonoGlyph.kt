@@ -20,8 +20,8 @@ import kotlin.math.sqrt
  * 2. **Contrast.** Otherwise (a legacy icon, or a foreground that is a full picture), when one
  *    brightness holds most of the [full] icon, it is the background, and pixels clearly lighter or
  *    darker than it are the glyph, less the corners around a plate that doesn't fill its square. When
- *    brightness shows no mark, the same goes for colour, for a mark that is only a change of hue, as
- *    long as it has a crisp edge: one end of a gradient isn't a mark.
+ *    brightness shows no crisp mark, the same goes for colour, for a mark that is only a change of hue,
+ *    as long as it has a crisp edge: one end of a gradient isn't a mark.
  *    A legacy icon that is no plate, such as a bare logo on nothing, gives its outline, as in 1.
  *
  * Returns null when neither shows a clear glyph (nothing stands out, most of the icon does, or what
@@ -47,6 +47,15 @@ object MonoGlyph {
             return mark
         }
         return markOrOutline(full)
+    }
+
+    /**
+     * Whether a themed-icon [layer] has no drawing on it: a solid block that fills its own box or the
+     * icon's whole shape (as many pixels as [shape] covers), where the app left its background in.
+     */
+    fun isBlank(layer: IntArray, shape: IntArray): Boolean {
+        val box = boxArea(edges(layer, size(layer)))
+        return box > 0 && ink(layer) >= BLANK_FILL * minOf(box, shape.count(::covered))
     }
 
     /**
@@ -80,7 +89,8 @@ object MonoGlyph {
 
     /**
      * Whether [mark] ends in a clear step of colour in [picture] along most of its edge, as a drawn
-     * shape does. Faint parts count, so a gradient's haze beside a mark shows too. The end of a smooth gradient stands out from its middle too, but with no step.
+     * shape does. Faint parts count, so a gradient's haze beside a mark shows too. The end of a smooth
+     * gradient stands out from its middle too, but with no step.
      */
     private fun isCrisp(mark: IntArray, picture: IntArray): Boolean {
         val side = size(mark)
@@ -155,11 +165,15 @@ object MonoGlyph {
 
     /** Whether [mask] fills most of its bounding box: a disc fills about 79%; letters, gears and other marks far less. */
     private fun isFilled(mask: IntArray, side: Int): Boolean {
-        val edges = edges(mask, side)
-        if (edges.isEmpty()) return false
+        val box = boxArea(edges(mask, side))
+        return box > 0 && ink(mask) >= PLATE_FILL * box
+    }
+
+    /** The area of the box around [edges]; 0 when there are none. */
+    private fun boxArea(edges: List<Pair<Int, Int>>): Int {
+        if (edges.isEmpty()) return 0
         val width = edges.maxOf { it.first } - edges.minOf { it.first }
-        val height = edges.maxOf { it.second } - edges.minOf { it.second }
-        return ink(mask) >= PLATE_FILL * width * height
+        return width * (edges.maxOf { it.second } - edges.minOf { it.second })
     }
 
     /**
@@ -198,8 +212,15 @@ object MonoGlyph {
         }) / 2.0
     }
 
-    /** The mark on [picture]'s background: by brightness, or when that shows none, by colour. */
-    private fun markOn(picture: IntArray): IntArray? = byBrightness(picture) ?: byColour(picture)
+    /**
+     * The mark on [picture]'s background: by brightness, or when that shows none, or only shaded parts
+     * of one, by colour.
+     */
+    private fun markOn(picture: IntArray): IntArray? {
+        val mark = byBrightness(picture)
+        if (mark != null && isCrisp(mark, picture)) return mark
+        return byColour(picture) ?: mark
+    }
 
     /** The pixels of [picture] clearly lighter or darker than its most common brightness. */
     private fun byBrightness(picture: IntArray): IntArray? {
@@ -320,6 +341,9 @@ object MonoGlyph {
     /** A glyph filling this much of its bounding box, and this much of its convex hull, is a plate (a disc fills 79% and all). */
     private const val PLATE_FILL = 0.75
     private const val PLATE_HULL_FILL = 0.9
+
+    /** A themed-icon layer filling this much of its box, or of the icon's shape, is a solid block. */
+    private const val BLANK_FILL = 0.97
 
     /** Distances in brightness or colour (0–255) over which a pixel goes from background to glyph. */
     private const val SOFT_FROM = 40f

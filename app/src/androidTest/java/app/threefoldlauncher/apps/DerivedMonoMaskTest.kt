@@ -100,6 +100,18 @@ class DerivedMonoMaskTest {
     }
 
     @Test
+    fun aThemedLayerLeftSolidIsNotUsed() {
+        fun themed(monochrome: Drawable): Bitmap? {
+            val icon = AdaptiveIconDrawable(ColorDrawable(blue), plus(), monochrome)
+            return themedMask(icon, monochrome, 96)
+        }
+        // The whole layer filled, or a square in the middle of it: a solid block in Mono.
+        assertNull(themed(ColorDrawable(Color.BLACK)))
+        assertNull(themed(InsetDrawable(ColorDrawable(Color.BLACK), 0.3f)))
+        assertPlusOnly(themed(plus()))
+    }
+
+    @Test
     fun aMonogramIsALineDrawingInsideTheIcon() {
         // Latin, accented, wide and full-width letters, at a small and a large size.
         listOf("Balatro", "Ñandú", "Wallet", "Щука", "設定", "").forEach { label ->
