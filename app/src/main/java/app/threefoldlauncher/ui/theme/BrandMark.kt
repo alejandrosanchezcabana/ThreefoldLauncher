@@ -4,8 +4,8 @@ package app.threefoldlauncher.ui.theme
  * The three-panel mark's geometry (docs/DESIGN.md § Name and mark), in dp of the app icon's 108dp
  * canvas: the original mark's shape (8dp panels, 5dp gaps, 20dp and 30dp tall, 3dp corners, a 2dp
  * dot 4dp below) scaled by 1.25 (#190, #235). The icon's vector drawables and docs/icon.svg are
- * written from it (`BrandMarkTest` checks they match), and the Signal wallpaper draws it at poster
- * size with [layout].
+ * written from it (`BrandMarkTest` checks they match), and the Signal wallpaper (at poster
+ * size) and About draw it with [layout].
  */
 object BrandMark {
     const val PANEL_WIDTH = 10f

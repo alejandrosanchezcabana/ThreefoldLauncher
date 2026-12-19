@@ -5,13 +5,16 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -30,17 +33,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.BuildConfig
 import app.threefoldlauncher.R
+import app.threefoldlauncher.clock.TickRule
 import app.threefoldlauncher.data.BackupRead
 import app.threefoldlauncher.data.SettingsBackup
 import app.threefoldlauncher.style.LocalLook
+import app.threefoldlauncher.style.Look
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.DestructiveButton
@@ -49,6 +61,9 @@ import app.threefoldlauncher.ui.Note
 import app.threefoldlauncher.ui.PrimaryButton
 import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.SheetTitle
+import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.theme.Brand
+import app.threefoldlauncher.ui.theme.BrandMark
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -127,11 +142,7 @@ private fun Overview(
         } catch (_: IllegalArgumentException) {
         }
     }
-    SheetTitle(stringResource(R.string.about_title))
-    Value(
-        stringResource(R.string.about_version),
-        stringResource(R.string.about_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
-    )
+    BrandHeader()
     Value(
         stringResource(R.string.about_built_from),
         stringResource(R.string.about_built_from_value, BuildConfig.GIT_COMMIT, commitDate(BuildConfig.GIT_COMMIT_TIME)),
@@ -167,6 +178,50 @@ private fun Overview(
     Link(stringResource(R.string.about_privacy)) { openUrl(PRIVACY_URL) }
     Link(stringResource(R.string.about_source)) { openUrl(REPO_URL) }
     Link(stringResource(R.string.about_licenses), onClick = onLicenses)
+}
+
+/** The mark, the name and the version, in place of a title: the one screen about the app itself (#193). */
+@Composable
+private fun BrandHeader() {
+    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
+        Row(
+            modifier = Modifier.padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Mark()
+            Column {
+                Text(
+                    text = cased(stringResource(R.string.app_name)),
+                    style = MaterialTheme.typography.headlineSmall,
+                    letterSpacing = LocalLook.current.letterSpacing,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Label(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()))
+            }
+        }
+        if (LocalLook.current.rules) TickRule()
+    }
+}
+
+/** [BrandMark] in the sheet's ink, at the app icon's size, growing with the name beside it. */
+@Composable
+private fun Mark() {
+    val ink = LocalContentColor.current
+    val scale = Look.iconScale(LocalDensity.current.fontScale)
+    Canvas(Modifier.size((BrandMark.WIDTH * scale).dp, (BrandMark.HEIGHT * scale).dp).testTag(TestTags.BRAND_MARK)) {
+        val mark = BrandMark.layout(center.x, center.y, size.height / BrandMark.HEIGHT)
+        fun panel(box: BrandMark.Box, alpha: Float) = drawRoundRect(
+            color = ink,
+            topLeft = Offset(box.left, box.top),
+            size = Size(box.right - box.left, box.bottom - box.top),
+            cornerRadius = CornerRadius(mark.corner),
+            alpha = alpha,
+        )
+        panel(mark.centre, 1f)
+        mark.sides.forEach { panel(it, BrandMark.SIDE_ALPHA) }
+        drawCircle(Brand.Red, mark.dotRadius, Offset(mark.dotX, mark.dotY))
+    }
 }
 
 /** Export the settings to a file, or replace them with a file's (after a confirmation). */
