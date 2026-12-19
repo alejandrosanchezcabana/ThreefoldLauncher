@@ -71,6 +71,9 @@ class ThemeWallpaperService : WallpaperService() {
         private var locale = resources.configuration.locales[0]
         private var layoutDirection = resources.configuration.layoutDirection
 
+        /** The density last drawn at: margin marks are in dp, and a foldable's screens can differ. */
+        private var densityDpi = resources.configuration.densityDpi
+
         /** The latest band the launcher sent; null until it sends one, as in Android's preview. */
         private var band: FreeBand? = null
 
@@ -137,7 +140,8 @@ class ThemeWallpaperService : WallpaperService() {
         fun configurationChanged() {
             themeChanged()
             val config = resources.configuration
-            if (config.locales[0] == locale && config.layoutDirection == layoutDirection) return
+            if (config.locales[0] == locale && config.layoutDirection == layoutDirection && config.densityDpi == densityDpi) return
+            densityDpi = config.densityDpi
             locale = config.locales[0]
             layoutDirection = config.layoutDirection
             draw()

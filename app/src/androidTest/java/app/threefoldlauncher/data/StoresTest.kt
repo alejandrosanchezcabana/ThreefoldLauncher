@@ -18,6 +18,7 @@ import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagStore
 import app.threefoldlauncher.wallpaper.DailyLock
 import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.StillDesign
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
 import app.threefoldlauncher.widgets.AddTarget
@@ -156,6 +157,13 @@ class StoresTest {
         assertEquals(bands.encode(), saved?.second?.encode())
         store.setStillBands(8, null)
         assertNull(store.stillBands.first())
+
+        assertNull(store.stillDesign.first())
+        val still = StillDesign(id = 9, design = other, night = true, width = 2208, height = 1840)
+        store.setStillDesign(still)
+        assertEquals(still, WallpaperStore(context).stillDesign.first())
+        store.setStillDesign(null)
+        assertNull(store.stillDesign.first())
     }
 
     @Test

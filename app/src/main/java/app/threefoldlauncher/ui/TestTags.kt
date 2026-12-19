@@ -4,6 +4,8 @@ package app.threefoldlauncher.ui
 object TestTags {
     const val SEARCH_FIELD = "search_field"
     const val ALPHABET_RAIL = "alphabet_rail"
+    /** Clock and widgets, on a window wide enough for two panes. */
+    const val HOME_START_PANE = "home_start_pane"
     const val HOME_PAGER = "home_pager"
     const val WALLPAPER_ROW = "wallpaper_row"
     const val PAUSE_DATE_SAVE = "pause_date_save"

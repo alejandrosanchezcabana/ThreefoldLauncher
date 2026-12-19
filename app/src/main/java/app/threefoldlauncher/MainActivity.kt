@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
     /** Whether the stored bands have been read yet; until then the plate isn't decided. */
     private var bandsLoaded by mutableStateOf(false)
 
-    /** The home wallpaper's bands, while it's still the one the launcher set and measured. */
+    /** The home wallpaper's bands, while it's still the one the launcher set and measured, and the screen shows it whole. */
     private var bands by mutableStateOf<WallpaperBands?>(null)
 
     /** Whether the home wallpaper is one the launcher can't see (see [LocalHeaderPlate]). */
@@ -163,18 +163,19 @@ class MainActivity : ComponentActivity() {
         val light = hinted || ownLight
         lightWallpaper = light
         val measured = stillBands?.takeIf { id != null && it.first == id }?.second
-        bands = measured
+        // Only while the screen shows the whole picture: turned, or opened after a photo was set closed, it shows
+        // a crop the bands don't match, and text and bars take the screen-wide choice. The screen's shape, not
+        // the window's: a half-height split window on an upright phone still uses them.
+        val screen = windowManager.maximumWindowMetrics.bounds
+        val shown = measured?.takeIf { it.fits(screen.width(), screen.height()) }
+        bands = shown
         val ownLive = wallpaperManager.wallpaperInfo?.component == ComponentName(this, ThemeWallpaperService::class.java)
         // Not before the stored bands are read, nor while the launcher is setting a still it measures; and not
         // on a light design it set before bands were stored, which keeps to one side of the text anyway.
         headerPlate = bandsLoaded && WallpaperBands.measuring.value == 0 && measured == null && !ownLive && !ownLight
         val transparent = android.graphics.Color.TRANSPARENT
         fun style(dark: Boolean) = if (dark) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
-        // The bands fit the portrait picture; in landscape the bars follow the screen-wide choice. The screen's
-        // shape, not the window's, as Inked does: a half-height split window on a portrait phone still uses them.
-        val screen = windowManager.maximumWindowMetrics.bounds
-        val portrait = screen.height() > screen.width()
-        val barBands = measured?.takeIf { portrait && !wallpaperCovered }
+        val barBands = shown?.takeIf { !wallpaperCovered }
         enableEdgeToEdge(
             statusBarStyle = style(barBands?.darkInk(0f, BAR_SHARE) ?: light),
             navigationBarStyle = style(barBands?.darkInk(1f - BAR_SHARE, 1f) ?: light),
@@ -215,6 +216,8 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshDotsAllowed()
         // A new day or theme since the lock picture was drawn, or a restart that lost its alarm.
         viewModel.refreshDailyLock()
+        // The screen may have another shape now: a foldable opened or closed, which recreates this activity.
+        viewModel.redrawStillWallpaper()
     }
 
     /** Home pressed while the launcher is already open: go back to favorites. */

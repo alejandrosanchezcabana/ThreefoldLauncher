@@ -28,7 +28,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /** True when the home wallpaper is light enough for dark text, so the launcher uses its light scheme. */
 val LocalLightWallpaper = staticCompositionLocalOf { false }
 
-/** How light the home wallpaper is down the screen, when the launcher set it and knows; see [Inked]. */
+/** How light the home wallpaper is down the screen, when the launcher set it, knows, and the screen shows it whole; see [Inked]. */
 val LocalWallpaperBands = staticCompositionLocalOf<WallpaperBands?> { null }
 
 /**
@@ -84,8 +84,8 @@ private fun Tone(light: Boolean, content: @Composable () -> Unit) {
  * wallpaper's [WallpaperBands]: dark on a light stretch, light on a dark one, whatever the rest of the
  * screen gets (#177). Otherwise it keeps the screen-wide choice.
  *
- * Positions are on the screen, not the window, so split screen maps right. The bands were measured on the
- * portrait picture, so a landscape screen, which shows another crop of it, keeps the screen-wide choice.
+ * Positions are on the screen, not the window, so split screen maps right. The caller gives no bands while
+ * the screen shows another crop of the picture than was measured ([WallpaperBands.fits]).
  * Until the stored bands have been read (a cold start), it stays hidden rather than show the screen-wide ink
  * first. A newly composed piece (a row scrolling in) only learns where it is once placed. When every band wants the
  * same ink it takes that at once; otherwise it stays invisible for that one frame rather than flash the
@@ -97,7 +97,7 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val screen = remember(context, LocalConfiguration.current) {
         context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds
     }
-    val bands = LocalWallpaperBands.current?.takeIf { screen != null && screen.height() > screen.width() }
+    val bands = LocalWallpaperBands.current?.takeIf { screen != null }
     val screenWide = LocalLightWallpaper.current
     val pending = LocalBandsPending.current
     // Which bands it covers. Always recorded, and the tree below is the same with or without bands, so the
