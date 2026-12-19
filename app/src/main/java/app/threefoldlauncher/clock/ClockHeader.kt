@@ -72,7 +72,14 @@ class HeaderActions(
     val onEnableWeather: () -> Unit,
     /** Long-press anywhere on the header: open the style picker. */
     val onLongPress: () -> Unit,
-)
+    /** False for a picture of the header: its parts take no taps or focus. */
+    val enabled: Boolean = true,
+) {
+    companion object {
+        /** For a picture of the header, such as the style sheet's miniatures. */
+        val None = HeaderActions({}, {}, {}, {}, {}, enabled = false)
+    }
+}
 
 /**
  * Clock (tap: clock app), date (tap: calendar) and current weather (tap: weather app),
@@ -504,12 +511,16 @@ private fun Part(
 /** Tap runs [onClick]; long-press opens the style picker. combinedClickable already vibrates. */
 @Composable
 private fun Modifier.headerClick(onClick: () -> Unit, @StringRes label: Int, actions: HeaderActions): Modifier =
-    combinedClickable(
-        onClickLabel = stringResource(label),
-        onLongClickLabel = stringResource(R.string.style_change),
-        onLongClick = actions.onLongPress,
-        onClick = onClick,
-    )
+    if (!actions.enabled) {
+        this
+    } else {
+        combinedClickable(
+            onClickLabel = stringResource(label),
+            onLongClickLabel = stringResource(R.string.style_change),
+            onLongClick = actions.onLongPress,
+            onClick = onClick,
+        )
+    }
 
 /**
  * Current time in millis, updated on every minute tick, time or zone change, and on resume

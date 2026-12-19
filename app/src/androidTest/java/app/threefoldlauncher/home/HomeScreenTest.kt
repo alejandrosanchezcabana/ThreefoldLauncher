@@ -506,7 +506,9 @@ class HomeScreenTest {
         }
         longPress(changeStyle)
         val serif = item(string(R.string.look_serif))
-        tap(serif)
+        waitFor(serif)
+        // A preview off to the side of its row.
+        compose.onNode(serif).performScrollTo().performClick()
         // Saved, then read back from storage.
         waitFor(serif and isSelected())
         closeSheet(serif)
@@ -527,31 +529,31 @@ class HomeScreenTest {
         val homeScreen = item(string(R.string.wallpaper_target_home))
 
         // A quiet design can also be set as a still picture...
-        openMenu(DesignWallpaper.Horizon, followTheme)
+        openTargets(DesignWallpaper.Horizon, followTheme)
         waitFor(homeScreen)
         back()
         waitGone(followTheme)
 
         // ...but a bold one needs the live wallpaper to know where the favorites end.
         val dailyLock = item(string(R.string.wallpaper_daily_lock))
-        openMenu(DesignWallpaper.Signal, followTheme)
+        openTargets(DesignWallpaper.Signal, followTheme)
         waitForCount(homeScreen, "is absent", MENU_WAIT_MS) { it == 0 }
         waitForCount(dailyLock, "is absent", MENU_WAIT_MS) { it == 0 }
         back()
         waitGone(followTheme)
 
         // A daily one can also go on the lock screen, redrawn each day.
-        openMenu(DesignWallpaper.Yobi, followTheme)
+        openTargets(DesignWallpaper.Yobi, followTheme)
         waitFor(dailyLock)
         waitForCount(homeScreen, "is absent", MENU_WAIT_MS) { it == 0 }
     }
 
     /**
      * Scrolls the sheet to the wallpaper row and the row to [design]: on a small screen the row is below the
-     * fold, and a tile off to the side isn't composed. Then taps it until its menu, recognised by [shows],
+     * fold, and a tile off to the side isn't composed. Then taps it until its dialog, recognised by [shows],
      * opens: a tap while the sheet still moves can miss.
      */
-    private fun openMenu(design: DesignWallpaper, shows: SemanticsMatcher) {
+    private fun openTargets(design: DesignWallpaper, shows: SemanticsMatcher) {
         val row = hasTestTag(TestTags.WALLPAPER_ROW)
         waitFor(row)
         compose.onNode(row).performScrollTo().performScrollToKey(design.name)

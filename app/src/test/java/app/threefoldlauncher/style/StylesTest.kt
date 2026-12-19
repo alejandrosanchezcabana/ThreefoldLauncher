@@ -41,4 +41,14 @@ class StylesTest {
         // A picked mode stays, whatever the look.
         assertEquals(IconStyle.Off, StyleSettings(look = LookStyle.Serif, icons = IconStyle.Off).icons)
     }
+
+    @Test
+    fun `a look's preview shows the icons picking it would give`() {
+        // Nothing picked: each look brings its own default.
+        assertEquals(IconStyle.Colour, StyleSettings().iconsFor(LookStyle.Serif))
+        assertEquals(IconStyle.Mono, StyleSettings(look = LookStyle.Serif).iconsFor(LookStyle.Industrial))
+        // Picked, even when it's the look's own default: it stays in every look.
+        val picked = StyleSettings(icons = IconStyle.Mono, iconsPicked = true)
+        LookStyle.entries.forEach { assertEquals(it.name, IconStyle.Mono, picked.iconsFor(it)) }
+    }
 }

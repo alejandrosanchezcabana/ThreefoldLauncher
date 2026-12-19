@@ -10,21 +10,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
+import app.threefoldlauncher.apps.AppInfo
+import app.threefoldlauncher.apps.IconCache
+import app.threefoldlauncher.clock.WeatherUi
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.IndustrialSwitch
 import app.threefoldlauncher.ui.MIN_TARGET
@@ -33,12 +36,19 @@ import app.threefoldlauncher.wallpaper.WallpaperRow
 
 /**
  * Bottom sheet to pick the clock layout, the launcher look, app icons (all apply live) and the
- * wallpaper, with ways into Scenes and About.
+ * wallpaper, with ways into Scenes and About. Clocks, looks and wallpapers are pictures of themselves (#187).
+ * It takes half the window and scrolls inside, so the home screen shows each change above it. A short window
+ * (a phone on its side) has no room for both, so there it takes what it needs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StylePicker(
     settings: StyleSettings,
+    /** Shown in the clock previews, as in the header. */
+    weather: WeatherUi,
+    /** The app the look previews show: a favorite when there is one. */
+    sample: AppInfo?,
+    icons: IconCache,
     onClock: (ClockStyle) -> Unit,
     onLook: (LookStyle) -> Unit,
     onIcons: (IconStyle) -> Unit,
@@ -49,53 +59,34 @@ fun StylePicker(
     onAbout: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Read outside the sheet, which is a window of its own.
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val maxHeight = if (window < SHORT_WINDOW) Dp.Unspecified else window / 2 - HANDLE_HEIGHT
     BrandSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
+                .heightIn(max = maxHeight)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp),
         ) {
-            Section(stringResource(R.string.style_clock), ClockStyle.entries, settings.clock, { it.label }, onClock)
+            SectionTitle(stringResource(R.string.style_clock))
+            ClockPreviews(settings.clock, weather, onClock)
             Spacer(Modifier.height(8.dp))
-            Section(stringResource(R.string.style_look), LookStyle.entries, settings.look, { it.label }, onLook)
+            SectionTitle(stringResource(R.string.style_look))
+            LookPreviews(settings, sample, icons, onLook)
             Spacer(Modifier.height(8.dp))
-            Section(stringResource(R.string.style_icons), IconStyle.entries, settings.icons, { it.label }, onIcons)
+            SectionTitle(stringResource(R.string.style_icons))
+            ButtonGroup(
+                IconStyle.entries, settings.icons, { it.label }, onIcons,
+                Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
+            )
             DotsSwitch(dotsOn, onDots)
             OpenRow(stringResource(R.string.scenes_title), onScenes)
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))
             OpenRow(stringResource(R.string.about_title), onAbout)
-        }
-    }
-}
-
-@Composable
-private fun <T> Section(
-    title: String,
-    options: List<T>,
-    selected: T,
-    label: (T) -> Int,
-    onSelect: (T) -> Unit,
-) {
-    SectionTitle(title)
-    Column(Modifier.selectableGroup()) {
-        options.forEach { option ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option) }
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option == selected, onClick = null)
-                Text(
-                    text = cased(stringResource(label(option))),
-                    letterSpacing = LocalLook.current.letterSpacing,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-            }
         }
     }
 }
@@ -148,3 +139,9 @@ private fun SectionTitle(title: String) {
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
 }
+
+/** The sheet's drag handle ([app.threefoldlauncher.ui.SheetHandle]), above the content. */
+private val HANDLE_HEIGHT = 48.dp
+
+/** Below this, half the window is too little for the sheet. */
+private val SHORT_WINDOW = 480.dp

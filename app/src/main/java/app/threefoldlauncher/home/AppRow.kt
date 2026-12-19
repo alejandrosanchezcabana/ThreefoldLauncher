@@ -355,8 +355,9 @@ private fun MenuItem(label: Int, onClick: () -> Unit) {
     )
 }
 
+/** [app]'s icon at [iconSize]: in colour, or with [mono] its one-colour shape in the content colour. */
 @Composable
-private fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
+fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
     // A fresh state per app and mode, so the other mode's icon is never drawn under this mode's filter.
     val icon: AppIcon? = key(app, mono) {
         produceState(icons.peek(app, mono)) { value = icons.load(app, mono) }.value
