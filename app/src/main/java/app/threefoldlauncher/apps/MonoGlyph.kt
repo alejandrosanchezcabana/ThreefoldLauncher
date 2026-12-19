@@ -58,10 +58,12 @@ object MonoGlyph {
         val side = size(layer)
         val seen = layer.indices.filter { alpha(layer[it]) >= PALE }
         if (seen.isEmpty()) return true
-        // Inside the box and the shape, clear of their smoothed edges, a solid block is all one alpha.
+        // Inside the box and the shape, clear of their smoothed edges and the box's corners, which may be
+        // rounded, a solid block is all one alpha.
         val columns = seen.minOf { it % side } + 1 until seen.maxOf { it % side }
         val rows = seen.minOf { it / side } + 1 until seen.maxOf { it / side }
-        val inner = rows.flatMap { y -> columns.map { x -> y * side + x } }.filter { i ->
+        fun IntRange.nearEnd(i: Int) = minOf(i - first, last - i) < CORNER * (last - first)
+        val inner = rows.flatMap { y -> columns.filterNot { x -> rows.nearEnd(y) && columns.nearEnd(x) }.map { x -> y * side + x } }.filter { i ->
             (-1..1).all { dy -> (-1..1).all { dx -> covered(shape[i + dy * side + dx]) } }
         }.map { alpha(layer[it]) }
         val solid = inner.maxOrNull() ?: return false
@@ -352,8 +354,11 @@ object MonoGlyph {
     private const val PLATE_FILL = 0.75
     private const val PLATE_HULL_FILL = 0.9
 
-    /** A themed-icon layer with one alpha over this much of its box is a solid block, allowing for rounded corners. */
+    /** A themed-icon layer with one alpha over this much of its box, less its corners, is a solid block. */
     private const val BLANK_FILL = 0.99
+
+    /** How much of each side of that box is left out at each corner; a disc's gaps reach well past it. */
+    private const val CORNER = 0.15
 
     /** Below this alpha (0–255), a themed-icon layer's pixels are too faint to count. */
     private const val PALE = 64

@@ -392,6 +392,13 @@ class MonoGlyphTest {
         assertTrue(MonoGlyph.isBlank(square(alpha = 100, edge = 0), shape))
         assertTrue(MonoGlyph.isBlank(square(alpha = 60, edge = 0), shape))
         assertTrue(MonoGlyph.isBlank(IntArray(size * size), shape))
+        // Rounded corners, 7 of its 28 wide.
+        val rounded = IntArray(size * size) { i ->
+            val x = maxOf(abs(i % size - 19.5f) - 7f, 0f)
+            val y = maxOf(abs(i / size - 19.5f) - 7f, 0f)
+            if (hypot(x, y) < 7f) white else clear
+        }
+        assertTrue(MonoGlyph.isBlank(rounded, shape))
         // A drawing in shades of one block, as Samsung's own icons do.
         listOf(150, 100, 76).forEach { pale ->
             val shaded = square(alpha = pale, edge = 0).mapIndexed { i, it -> if (i % size < 20 && it != clear) white else it }.toIntArray()
@@ -399,7 +406,7 @@ class MonoGlyphTest {
         }
         // A thin ring cut out of a full plate, its smoothed sides half there.
         val ring = shape.mapIndexed { i, it ->
-            val off = abs(hypot(i % size - 19.5f, i / size - 19.5f) - 8f)
+            val off = abs(hypot(i % size - 19.5f, i / size - 19.5f) - 5f)
             if (off < 0.5f) clear else if (off < 1.2f) white(120) else it
         }.toIntArray()
         assertFalse(MonoGlyph.isBlank(ring, shape))
