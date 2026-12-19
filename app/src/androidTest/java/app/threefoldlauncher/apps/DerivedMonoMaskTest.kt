@@ -100,7 +100,7 @@ class DerivedMonoMaskTest {
     }
 
     @Test
-    fun aThemedLayerLeftSolidIsNotUsed() {
+    fun aThemedLayerLeftSolidOrEmptyIsNotUsed() {
         fun themed(monochrome: Drawable): Bitmap? {
             val icon = AdaptiveIconDrawable(ColorDrawable(blue), plus(), monochrome)
             return themedMask(icon, monochrome, 96)
@@ -108,6 +108,7 @@ class DerivedMonoMaskTest {
         // The whole layer filled, or a square in the middle of it: a solid block in Mono.
         assertNull(themed(ColorDrawable(Color.BLACK)))
         assertNull(themed(InsetDrawable(ColorDrawable(Color.BLACK), 0.3f)))
+        assertNull(themed(ColorDrawable(Color.TRANSPARENT)))
         assertPlusOnly(themed(plus()))
     }
 

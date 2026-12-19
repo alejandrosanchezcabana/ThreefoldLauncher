@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.hypot
 
 class MonoGlyphTest {
 
@@ -396,6 +397,12 @@ class MonoGlyphTest {
             val shaded = square(alpha = pale, edge = 0).mapIndexed { i, it -> if (i % size < 20 && it != clear) white else it }.toIntArray()
             assertFalse("$pale", MonoGlyph.isBlank(shaded, shape))
         }
+        // A thin ring cut out of a full plate, its smoothed sides half there.
+        val ring = shape.mapIndexed { i, it ->
+            val off = abs(hypot(i % size - 19.5f, i / size - 19.5f) - 8f)
+            if (off < 0.5f) clear else if (off < 1.2f) white(120) else it
+        }.toIntArray()
+        assertFalse(MonoGlyph.isBlank(ring, shape))
     }
 
     @Test

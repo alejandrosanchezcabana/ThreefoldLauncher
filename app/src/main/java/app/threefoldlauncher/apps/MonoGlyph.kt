@@ -51,23 +51,20 @@ object MonoGlyph {
 
     /**
      * Whether a themed-icon [layer] has no drawing on it: nothing but faint pixels, or a solid block
-     * that fills its own box or the icon's whole shape (as many pixels as [shape] covers), where the
-     * app left its background in. A block in several shades is a drawing. Counts whole pixels, so a
-     * block's smoothed edges don't matter.
+     * that fills its own box, or as much of it as the icon's [shape] leaves, where the app left its
+     * background in. A block with a second shade, or a line cut out of it, is a drawing.
      */
     fun isBlank(layer: IntArray, shape: IntArray): Boolean {
         val side = size(layer)
-        // Pale parts count in full here: they may be a drawing's second shade.
-        val seen = IntArray(layer.size) { mask(if (alpha(layer[it]) >= PALE) 255 else 0) }
-        if (seen.count(::covered) < BLANK_FILL * minOf(boxArea(edges(seen, side)), shape.count(::covered))) return false
-        // The shades are compared inside the block, clear of its smoothed edges.
-        val inner = layer.indices.filter { i ->
-            val x = i % side
-            val y = i / side
-            x in 1 until side - 1 && y in 1 until side - 1 &&
-                (y - 1..y + 1).all { row -> (x - 1..x + 1).all { covered(seen[row * side + it]) } }
+        val seen = layer.indices.filter { alpha(layer[it]) >= PALE }
+        if (seen.isEmpty()) return true
+        // Inside the box and the shape, clear of their smoothed edges, a solid block is all one alpha.
+        val columns = seen.minOf { it % side } + 1 until seen.maxOf { it % side }
+        val rows = seen.minOf { it / side } + 1 until seen.maxOf { it / side }
+        val inner = rows.flatMap { y -> columns.map { x -> y * side + x } }.filter { i ->
+            (-1..1).all { dy -> (-1..1).all { dx -> covered(shape[i + dy * side + dx]) } }
         }.map { alpha(layer[it]) }
-        val solid = inner.maxOrNull() ?: return true
+        val solid = inner.maxOrNull() ?: return false
         return inner.count { it > solid - SHADE } >= BLANK_FILL * inner.size
     }
 
@@ -355,8 +352,8 @@ object MonoGlyph {
     private const val PLATE_FILL = 0.75
     private const val PLATE_HULL_FILL = 0.9
 
-    /** A themed-icon layer filling this much of its box, or of the icon's shape, is a solid block. */
-    private const val BLANK_FILL = 0.97
+    /** A themed-icon layer with one alpha over this much of its box is a solid block, allowing for rounded corners. */
+    private const val BLANK_FILL = 0.99
 
     /** Below this alpha (0–255), a themed-icon layer's pixels are too faint to count. */
     private const val PALE = 64
