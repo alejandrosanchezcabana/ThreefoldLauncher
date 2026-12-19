@@ -277,7 +277,7 @@ class MonoGlyphTest {
         val ground = icon(clear, clear).indices.map { i ->
             val x = i % size - size / 2 + 0.5f
             val y = i / size - size / 2 + 0.5f
-            val light = 16 + (84 - 7 * (abs(x - 9) + abs(y + 9))).toInt().coerceAtLeast(0)
+            val light = 16 + (88 - 7 * (abs(x - 8.5f) + abs(y + 8.5f))).toInt().coerceAtLeast(0)
             if (x * x + y * y > size * size / 4) clear else (0xFF shl 24) or (light shl 16) or (light shl 8) or light
         }.toIntArray()
         val front = icon(clear, white)
