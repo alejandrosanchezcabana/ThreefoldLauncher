@@ -57,13 +57,15 @@ object MonoGlyph {
      */
     fun isBlank(layer: IntArray, shape: IntArray): Boolean {
         val side = size(layer)
-        val box = boxArea(edges(layer, side))
-        if (layer.count(::covered) < BLANK_FILL * minOf(box, shape.count(::covered))) return false
-        fun inside(x: Int, y: Int) = x in 0 until side && y in 0 until side && covered(layer[y * side + x])
+        // Pale parts count in full here: they may be a drawing's second shade.
+        val seen = IntArray(layer.size) { mask(if (alpha(layer[it]) >= PALE) 255 else 0) }
+        if (seen.count(::covered) < BLANK_FILL * minOf(boxArea(edges(seen, side)), shape.count(::covered))) return false
+        // The shades are compared inside the block, clear of its smoothed edges.
         val inner = layer.indices.filter { i ->
             val x = i % side
             val y = i / side
-            inside(x, y) && inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)
+            x in 1 until side - 1 && y in 1 until side - 1 &&
+                (y - 1..y + 1).all { row -> (x - 1..x + 1).all { covered(seen[row * side + it]) } }
         }.map { alpha(layer[it]) }
         val solid = inner.maxOrNull() ?: return true
         return inner.count { it > solid - SHADE } >= BLANK_FILL * inner.size
@@ -355,6 +357,9 @@ object MonoGlyph {
 
     /** A themed-icon layer filling this much of its box, or of the icon's shape, is a solid block. */
     private const val BLANK_FILL = 0.97
+
+    /** Below this alpha (0–255), a themed-icon layer's pixels are too faint to count. */
+    private const val PALE = 64
 
     /** Alphas (0–255) this far apart are two shades of a themed-icon layer. */
     private const val SHADE = 24

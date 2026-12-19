@@ -388,11 +388,14 @@ class MonoGlyphTest {
         assertTrue(MonoGlyph.isBlank(square(alpha = 255, edge = 130), shape))
         assertTrue(MonoGlyph.isBlank(square(alpha = 255, edge = 120), shape))
         assertTrue(MonoGlyph.isBlank(square(alpha = 150, edge = 0), shape))
+        assertTrue(MonoGlyph.isBlank(square(alpha = 100, edge = 0), shape))
         assertTrue(MonoGlyph.isBlank(square(alpha = 60, edge = 0), shape))
         assertTrue(MonoGlyph.isBlank(IntArray(size * size), shape))
         // A drawing in shades of one block, as Samsung's own icons do.
-        val shaded = square(alpha = 150, edge = 0).mapIndexed { i, it -> if (i % size < 20 && it != clear) white else it }.toIntArray()
-        assertFalse(MonoGlyph.isBlank(shaded, shape))
+        listOf(150, 100, 76).forEach { pale ->
+            val shaded = square(alpha = pale, edge = 0).mapIndexed { i, it -> if (i % size < 20 && it != clear) white else it }.toIntArray()
+            assertFalse("$pale", MonoGlyph.isBlank(shaded, shape))
+        }
     }
 
     @Test
