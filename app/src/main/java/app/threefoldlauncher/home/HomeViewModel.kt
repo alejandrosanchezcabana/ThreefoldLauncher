@@ -196,6 +196,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { wallpapers.refreshDailyLock() }
     }
 
+    /** Fits the still design on the home screen to the screen again, if a foldable opened or closed. */
+    fun redrawStillWallpaper() {
+        viewModelScope.launch { wallpapers.redrawStill() }
+    }
+
     fun setWallpaper(picture: Uri, target: WallpaperTarget) {
         applyWallpaper { wallpapers.apply(picture, target) }
     }

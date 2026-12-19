@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -36,7 +38,9 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,6 +101,8 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagsSheet
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.windowHeight
+import app.threefoldlauncher.ui.windowWidth
 import app.threefoldlauncher.wallpaper.FreeBand
 import app.threefoldlauncher.wallpaper.SendFreeBand
 import app.threefoldlauncher.wallpaper.WallpaperActions
@@ -114,7 +120,7 @@ import kotlin.math.abs
 
 /**
  * Main page: favorites (default), all apps (via the A-Z rail) or search results,
- * with the search field at the bottom for one-handed use.
+ * with the search field at the bottom for one-handed use. Laid out for the window's size ([HomeLayout]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -168,10 +174,11 @@ fun HomeScreen(
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
     // Where the main page's free band is, in window pixels, for the live wallpaper (#203).
+    // Under the widget row: down to the favorites in one column, or the rest of the start pane with two.
     var widgetsBottom by remember { mutableFloatStateOf(0f) }
-    var favoritesTop by remember { mutableFloatStateOf(0f) }
-    var columnLeft by remember { mutableFloatStateOf(0f) }
-    var columnRight by remember { mutableFloatStateOf(0f) }
+    var bandBottom by remember { mutableFloatStateOf(0f) }
+    var bandLeft by remember { mutableFloatStateOf(0f) }
+    var bandRight by remember { mutableFloatStateOf(0f) }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.onLocationPermissionResult(it)
     }
@@ -243,16 +250,21 @@ fun HomeScreen(
         onOpenTag = { name -> state.tags.firstOrNull { it.id == AppTags.id(name) }?.let(onOpenTag) },
     )
 
+    val resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null
+    val layout = HomeLayout.of(windowWidth(), windowHeight())
+    val twoPanes = layout == HomeLayout.Expanded
+
     SendFreeBand {
         FreeBand.forHome(
             scrolling = pagerState.isScrollInProgress,
             loading = state.apps == null,
             onMainPage = pagerState.settledPage == MAIN_PAGE,
-            resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null,
-            widgetsBottom = widgetsBottom,
-            favoritesTop = favoritesTop,
-            left = columnLeft,
-            right = columnRight,
+            // With two panes, the list and search never cover the band.
+            uncovered = twoPanes || resting,
+            top = widgetsBottom,
+            bottom = bandBottom,
+            left = bandLeft,
+            right = bandRight,
         )
     }
 
@@ -304,146 +316,193 @@ fun HomeScreen(
                             bottomSpace = indicatorSpace,
                         )
                     }
-                    else ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .systemBarsPadding()
-                            // The keyboard covers the indicator, so its room isn't needed above the keyboard.
-                            .padding(bottom = if (WindowInsets.isImeVisible) 0.dp else indicatorSpace)
-                            .imePadding(),
-                    ) {
-                        if (!isDefaultHome) {
-                            Inked(Modifier.align(Alignment.CenterHorizontally)) {
-                                TextButton(onClick = onSetDefaultHome) {
-                                    Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                    else -> {
+                        val header = @Composable {
+                            // One column: resting state only, so the all-apps list and search results get the full
+                            // height. Two panes: always, since they have a pane of their own.
+                            // While a finger is on the rail the header stays, so the rail doesn't grow
+                            // under the finger and land on another letter; it hides on release.
+                            if (twoPanes || resting || railHoldsLayout) {
+                                Inked {
+                                    HeaderPlate {
+                                        ClockHeader(
+                                            style = style.clock,
+                                            weather = weather,
+                                            actions = HeaderActions(
+                                                onClock = viewModel::openClock,
+                                                onCalendar = viewModel::openCalendar,
+                                                onWeather = viewModel::openWeather,
+                                                onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                                                onLongPress = {
+                                                    stylePickerOpen = true
+                                                    viewModel.onStyleOpened()
+                                                },
+                                            ),
+                                        )
+                                    }
                                 }
+                                // Fades and folds away instead of popping, showing the last track while it goes.
+                                var lastPlaying by remember { mutableStateOf(nowPlaying) }
+                                nowPlaying?.let { lastPlaying = it }
+                                AnimatedVisibility(
+                                    visible = nowPlaying != null,
+                                    enter = fadeIn() + expandVertically(),
+                                    exit = fadeOut() + shrinkVertically(),
+                                ) {
+                                    lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
+                                }
+                                WidgetRow(
+                                    layout = widgetLayout,
+                                    repository = widgets.repository,
+                                    onAdd = widgets::openPicker,
+                                    onRemove = widgets::remove,
+                                    onMoveCell = widgets::moveCell,
+                                    onResize = widgets::setCellWidth,
+                                    onHeight = widgets::setRowHeight,
+                                    onSettings = onWidgetSettings,
+                                    onEditStack = widgets::openStackEditor,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
+                                )
                             }
                         }
-
-                        // Resting state only: the all-apps list and search results get the full height.
-                        // While a finger is on the rail the header stays, so the rail doesn't grow
-                        // under the finger and land on another letter; it hides on release.
-                        if ((state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null) || railHoldsLayout) {
+                        val list = @Composable { modifier: Modifier ->
+                            Row(modifier) {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxSize()
+                                        // Beside the rail, whichever side it's on.
+                                        .onGloballyPositioned { box ->
+                                            // With two panes the free band is in the other one.
+                                            if (!twoPanes) {
+                                                box.boundsInWindow().let {
+                                                    bandLeft = it.left
+                                                    bandRight = it.right
+                                                }
+                                            }
+                                        },
+                                ) {
+                                    when {
+                                        openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
+                                        viewModel.query.isNotBlank() -> SearchResults(
+                                            results, viewModel.query, state.appTags, viewModel.icons, actions, viewModel::canUninstall,
+                                            onOpenTag, viewModel::deleteTag, viewModel::searchWeb,
+                                        )
+                                        state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
+                                        else -> FavoritesList(
+                                            state = state,
+                                            firstRun = firstRun,
+                                            icons = viewModel.icons,
+                                            actions = AppActions(
+                                                onLaunch = actions.onLaunch,
+                                                onFavorites = actions.onFavorites,
+                                                onTags = actions.onTags,
+                                                onAppInfo = actions.onAppInfo,
+                                                onUninstall = actions.onUninstall,
+                                                shortcuts = actions.shortcuts,
+                                                onShortcut = actions.onShortcut,
+                                                onMove = viewModel::moveFavorite,
+                                            ),
+                                            canUninstall = viewModel::canUninstall,
+                                            onSceneLine = { sceneSwitcherOpen = true },
+                                            onTop = { if (!twoPanes) bandBottom = it },
+                                        )
+                                    }
+                                }
+                                val available = remember(state.sections) { state.sections.map { it.first } }
+                                AlphabetRail(
+                                    letters = AppIndex.RAIL,
+                                    available = available.toSet(),
+                                    onTouching = { touching ->
+                                        // Only hold a layout that has the header: from search or the
+                                        // list there is nothing to keep.
+                                        railHoldsLayout = touching && resting
+                                    },
+                                    onLetter = { letter ->
+                                        val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                                        focusManager.clearFocus()
+                                        viewModel.clearSearch()
+                                        viewModel.closeTag()
+                                        viewModel.showAllApps()
+                                        allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
+                                    },
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                )
+                            }
+                        }
+                        val searchField = @Composable {
                             Inked {
-                                HeaderPlate {
-                                    ClockHeader(
-                                        style = style.clock,
-                                        weather = weather,
-                                        actions = HeaderActions(
-                                            onClock = viewModel::openClock,
-                                            onCalendar = viewModel::openCalendar,
-                                            onWeather = viewModel::openWeather,
-                                            onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                                            onLongPress = {
-                                                stylePickerOpen = true
-                                                viewModel.onStyleOpened()
-                                            },
-                                        ),
-                                    )
-                                }
-                            }
-                            // Fades and folds away instead of popping, showing the last track while it goes.
-                            var lastPlaying by remember { mutableStateOf(nowPlaying) }
-                            nowPlaying?.let { lastPlaying = it }
-                            AnimatedVisibility(
-                                visible = nowPlaying != null,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically(),
-                            ) {
-                                lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
-                            }
-                            WidgetRow(
-                                layout = widgetLayout,
-                                repository = widgets.repository,
-                                onAdd = widgets::openPicker,
-                                onRemove = widgets::remove,
-                                onMoveCell = widgets::moveCell,
-                                onResize = widgets::setCellWidth,
-                                onHeight = widgets::setRowHeight,
-                                onSettings = onWidgetSettings,
-                                onEditStack = widgets::openStackEditor,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
-                            )
-                        }
-
-                        Row(Modifier.weight(1f)) {
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    // Beside the rail, whichever side it's on.
-                                    .onGloballyPositioned { box ->
-                                        box.boundsInWindow().let {
-                                            columnLeft = it.left
-                                            columnRight = it.right
+                                SearchField(
+                                    state = viewModel.search,
+                                    onGo = {
+                                        when (val first = results.firstOrNull()) {
+                                            is ListEntry.App -> viewModel.launch(first.app)
+                                            is ListEntry.Tag -> onOpenTag(first)
+                                            // Nothing on the phone matches: take it to the web.
+                                            null -> viewModel.searchWeb()
                                         }
                                     },
-                            ) {
-                                when {
-                                    openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
-                                    viewModel.query.isNotBlank() -> SearchResults(
-                                        results, viewModel.query, state.appTags, viewModel.icons, actions, viewModel::canUninstall,
-                                        onOpenTag, viewModel::deleteTag, viewModel::searchWeb,
-                                    )
-                                    state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
-                                    else -> FavoritesList(
-                                        state = state,
-                                        firstRun = firstRun,
-                                        icons = viewModel.icons,
-                                        actions = AppActions(
-                                            onLaunch = actions.onLaunch,
-                                            onFavorites = actions.onFavorites,
-                                            onTags = actions.onTags,
-                                            onAppInfo = actions.onAppInfo,
-                                            onUninstall = actions.onUninstall,
-                                            shortcuts = actions.shortcuts,
-                                            onShortcut = actions.onShortcut,
-                                            onMove = viewModel::moveFavorite,
-                                        ),
-                                        canUninstall = viewModel::canUninstall,
-                                        onSceneLine = { sceneSwitcherOpen = true },
-                                        onTop = { favoritesTop = it },
-                                    )
+                                    onWallpaper = true,
+                                )
+                            }
+                        }
+                        // The keyboard covers the indicator, so its room isn't needed above the keyboard.
+                        val aboveKeyboard = Modifier
+                            .padding(bottom = if (WindowInsets.isImeVisible) 0.dp else indicatorSpace)
+                            .imePadding()
+
+                        Column(
+                            modifier = Modifier.fillMaxSize().systemBarsPadding(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (!isDefaultHome) {
+                                Inked {
+                                    TextButton(onClick = onSetDefaultHome) {
+                                        Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                                    }
                                 }
                             }
-                            val available = remember(state.sections) { state.sections.map { it.first } }
-                            AlphabetRail(
-                                letters = AppIndex.RAIL,
-                                available = available.toSet(),
-                                onTouching = { touching ->
-                                    // Only hold a layout that has the header: from search or the
-                                    // list there is nothing to keep.
-                                    railHoldsLayout = touching && state.mode == HomeMode.Favorites && viewModel.query.isEmpty() &&
-                                        viewModel.openTag == null
-                                },
-                                onLetter = { letter ->
-                                    val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                                    focusManager.clearFocus()
-                                    viewModel.clearSearch()
-                                    viewModel.closeTag()
-                                    viewModel.showAllApps()
-                                    allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
-                                },
-                                modifier = Modifier.padding(vertical = 8.dp),
-                            )
-                        }
-
-                        Inked {
-                            SearchField(
-                                state = viewModel.search,
-                                onGo = {
-                                    when (val first = results.firstOrNull()) {
-                                        is ListEntry.App -> viewModel.launch(first.app)
-                                        is ListEntry.Tag -> onOpenTag(first)
-                                        // Nothing on the phone matches: take it to the web.
-                                        null -> viewModel.searchWeb()
+                            if (twoPanes) {
+                                val paneScroll = rememberScrollState()
+                                Row(Modifier.weight(1f).widthIn(max = HomeLayout.COLUMN_MAX * 2).fillMaxWidth()) {
+                                    Column(
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            // Not above the keyboard: this pane stays still while you search in the other.
+                                            .padding(bottom = indicatorSpace)
+                                            .testTag(TestTags.HOME_START_PANE)
+                                            .onGloballyPositioned { pane ->
+                                                pane.boundsInWindow().let {
+                                                    bandLeft = it.left
+                                                    bandRight = it.right
+                                                    bandBottom = it.bottom
+                                                }
+                                            }
+                                            // A phone on its side can be too short for the clock and a tall widget row.
+                                            // Only then: an enabled scroller takes vertical drags from the widgets.
+                                            .verticalScroll(paneScroll, enabled = paneScroll.maxValue > 0),
+                                    ) { header() }
+                                    Column(Modifier.weight(1f).fillMaxHeight().then(aboveKeyboard)) {
+                                        list(Modifier.weight(1f))
+                                        searchField()
                                     }
-                                },
-                                onWallpaper = true,
-                            )
+                                }
+                            } else {
+                                Column(
+                                    Modifier
+                                        .weight(1f)
+                                        .then(if (layout == HomeLayout.Medium) Modifier.widthIn(max = HomeLayout.COLUMN_MAX) else Modifier)
+                                        .fillMaxWidth()
+                                        .then(aboveKeyboard),
+                                ) {
+                                    header()
+                                    list(Modifier.weight(1f))
+                                    searchField()
+                                }
+                            }
                         }
                     }
                 }

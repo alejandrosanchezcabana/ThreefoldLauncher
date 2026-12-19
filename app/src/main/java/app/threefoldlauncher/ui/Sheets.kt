@@ -69,6 +69,9 @@ fun isShortWindow(): Boolean = windowHeight() < 480.dp
 @Composable
 fun windowHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
 
+@Composable
+fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
 /** The height of the [SheetHandle], above a sheet's content. */
 val SHEET_HANDLE_HEIGHT = 48.dp
 

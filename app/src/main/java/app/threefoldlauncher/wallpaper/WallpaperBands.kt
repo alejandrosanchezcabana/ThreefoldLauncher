@@ -1,5 +1,6 @@
 package app.threefoldlauncher.wallpaper
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -17,10 +18,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * keeps its darkest and lightest relative luminance ([min], [max]), from a downscaled copy, so fine detail
  * averages out but a dark half of a band still counts.
  */
-class WallpaperBands(val min: FloatArray, val max: FloatArray) {
+class WallpaperBands(
+    val min: FloatArray,
+    val max: FloatArray,
+    /** The measured picture's width / height; null for bands stored before it was kept, always a portrait picture. */
+    val aspect: Float? = null,
+) {
     init {
         require(min.size == BANDS && max.size == BANDS) { "need $BANDS bands" }
     }
+
+    /**
+     * Whether a [width] × [height] screen shows the whole picture, so the bands match what's on it. A screen
+     * of another shape (turned, folded or unfolded) shows a crop of it.
+     */
+    fun fits(width: Int, height: Int): Boolean =
+        if (aspect == null) height > width else abs(width.toFloat() / height / aspect - 1) < ASPECT_TOLERANCE
 
     /**
      * Whether dark ink reads better than light ink between [top] and [bottom] (fractions of the screen's
@@ -49,11 +62,14 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
      */
     val uniformDarkInk: Boolean? = (0 until BANDS).map { darkInk(it..it) }.distinct().singleOrNull()
 
-    /** For storage: the bands as comma-separated numbers, min then max. */
-    fun encode(): String = (min.asList() + max.asList()).joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
+    /** For storage: the bands as comma-separated numbers, min then max, then the picture's shape if known. */
+    fun encode(): String = (min.asList() + max.asList() + listOfNotNull(aspect)).joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
 
     companion object {
         const val BANDS = 32
+
+        /** The bands are measured on a small copy, whose shape is a pixel or so off the picture's. */
+        private const val ASPECT_TOLERANCE = .03f
 
         /**
          * How many stills the launcher is setting on the home screen without having stored their bands yet.
@@ -79,8 +95,12 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
         /** Bands stored with [encode], or null when [text] isn't a whole set. */
         fun decode(text: String?): WallpaperBands? {
             val values = text?.split(',')?.map { it.toFloatOrNull() ?: return null } ?: return null
-            if (values.size != BANDS * 2) return null
-            return WallpaperBands(values.take(BANDS).toFloatArray(), values.drop(BANDS).toFloatArray())
+            if (values.size !in BANDS * 2..BANDS * 2 + 1) return null
+            return WallpaperBands(
+                min = values.take(BANDS).toFloatArray(),
+                max = values.subList(BANDS, BANDS * 2).toFloatArray(),
+                aspect = values.getOrNull(BANDS * 2),
+            )
         }
 
         /**
@@ -104,7 +124,7 @@ class WallpaperBands(val min: FloatArray, val max: FloatArray) {
             }
             // A band with no pixel rows (a picture shorter than BANDS) takes the one above it.
             for (i in 1 until BANDS) if (mins[i] > maxes[i]) { mins[i] = mins[i - 1]; maxes[i] = maxes[i - 1] }
-            return WallpaperBands(mins, maxes)
+            return WallpaperBands(mins, maxes, width.toFloat() / height)
         }
 
         /** WCAG relative luminance of an opaque ARGB colour. */

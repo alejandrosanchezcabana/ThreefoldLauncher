@@ -61,7 +61,7 @@ import app.threefoldlauncher.ui.isShortWindow
 /** What the wallpaper row can do; the work happens in the view model. */
 class WallpaperActions(
     val thumbnail: suspend (DesignWallpaper, widthPx: Int, night: Boolean) -> ImageBitmap,
-    /** The screen's portrait width / height, the shape of every tile (and of the thumbnails drawn for it). */
+    /** The screen's width / height held its natural way, the shape of every tile (and of the thumbnails drawn for it). */
     val screenAspect: Float,
     val onDesign: (DesignWallpaper, WallpaperTarget) -> Unit,
     val onFollowTheme: (DesignWallpaper) -> Unit,
