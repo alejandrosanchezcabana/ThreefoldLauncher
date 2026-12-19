@@ -71,6 +71,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -149,6 +150,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun stopMedia() = media.stop()
     private val sceneStore = SceneStore(application)
     private val tagStore = TagStore(application)
+    private val firstRunStore = FirstRunStore(application)
     private val weatherRepository = WeatherRepository(application)
     private val shortcuts = SystemShortcuts(application)
     private val styleStore = StyleStore(application)
@@ -298,7 +300,26 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
+    /** The first-run steps done so far; null until known. */
+    val firstRun: StateFlow<Set<FirstRunStep>?> =
+        firstRunStore.done.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun completeFirstRun(step: FirstRunStep) {
+        if (firstRun.value?.contains(step) == true) return
+        viewModelScope.launch { firstRunStore.complete(step) }
+    }
+
+    /** The style sheet was opened from the clock. */
+    fun onStyleOpened() = completeFirstRun(FirstRunStep.Style)
+
     init {
+        // A failed read shows as no favorites, so "none" is checked first: the first sync decides for good
+        // whether this is a first run.
+        viewModelScope.launch {
+            scenes.filterNotNull().map { it.config.hasApps }
+                .distinctUntilChanged()
+                .collect { if (it || sceneStore.isEmpty()) firstRunStore.sync(hasFavorites = it) }
+        }
         // Typing leaves an open tag, so the results show.
         viewModelScope.launch {
             snapshotFlow { search.text.toString() }.drop(1).collect { openTag = null }
@@ -562,6 +583,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun showAllApps() {
         mode.value = HomeMode.AllApps
+        completeFirstRun(FirstRunStep.AllApps)
     }
 
     /** Back: close an open tag, then clear the search, then leave the all-apps list. */

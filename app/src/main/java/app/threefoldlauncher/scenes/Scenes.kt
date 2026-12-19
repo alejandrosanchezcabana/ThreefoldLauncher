@@ -64,6 +64,8 @@ data class TimeWindow(val days: Set<DayOfWeek>, val start: LocalTime, val end: L
 data class SceneConfig(val groups: List<Group>) {
     val always: Always get() = groups.filterIsInstance<Always>().first()
     val scenes: List<Scene> get() = groups.filterIsInstance<Scene>()
+    /** Whether any group has an app, its scene on or not. */
+    val hasApps: Boolean get() = groups.any { it.apps.isNotEmpty() }
     fun scene(id: String): Scene? = scenes.firstOrNull { it.id == id }
 
     /** Places of the scenes not paused on [today]: the only ones worth reading the location for. */

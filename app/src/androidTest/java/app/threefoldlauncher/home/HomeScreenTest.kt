@@ -12,6 +12,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.findViewTreeCompositionContext
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -39,6 +41,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -48,10 +51,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
+import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.wallpaper.DesignWallpaper
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
+import app.threefoldlauncher.widgets.RowHeight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -132,7 +138,14 @@ class HomeScreenTest {
 
     private val search: SemanticsNodeInteraction get() = compose.onNode(hasTestTag(TestTags.SEARCH_FIELD))
 
-    private val favoritesHint get() = hasText(string(R.string.favorites_empty), ignoreCase = true)
+    /** A line of the first-run checklist, whole and in sentence case: it's prose. */
+    private fun step(step: FirstRunStep) = hasText(string(step.label))
+
+    private fun step(step: FirstRunStep, @StringRes state: Int) =
+        step(step) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(state))
+
+    /** On the resting main page until every step is done, which only the checklist's own test does. */
+    private val checklist get() = step(FirstRunStep.Favorite)
 
     /** Types [query] into the search field, which keeps focus and the keyboard, as a user's typing does. */
     private fun typeInSearch(query: String) {
@@ -174,6 +187,20 @@ class HomeScreenTest {
         compose.onAllNodes(matcher).onFirst().performTouchInput { longClick() }
     }
 
+    /** The clock header, which opens the style sheet. */
+    private val changeStyle
+        get() = SemanticsMatcher("long-click label is Change style") {
+            it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
+        }
+
+    private fun touchRail(letter: Char) {
+        compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL)).performTouchInput {
+            // Middle of the letter's slot; letters share the rail's height equally.
+            val slot = height.toFloat() / AppIndex.RAIL.size
+            click(Offset(centerX, slot * (AppIndex.RAIL.indexOf(letter) + 0.5f)))
+        }
+    }
+
     /** A real Back key: it goes to the focused window, so it also closes bottom sheets (their own dialogs). */
     private fun back() {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -193,10 +220,55 @@ class HomeScreenTest {
     }
 
     @Test
-    fun freshInstallShowsTheFavoritesHintAndSearch() {
-        waitFor(favoritesHint)
+    fun freshInstallShowsTheChecklistASlimWidgetRowAndSearch() {
+        waitFor(checklist)
         search.assertIsDisplayed()
         compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL)).assertIsDisplayed()
+        FirstRunStep.entries.forEach { waitFor(step(it, R.string.first_run_to_do)) }
+        // #191: one line at the height of a touch target, not a box the size of the row it stands in for.
+        // The Widgets page, composed next door, has an add tile too, so this takes the one on screen.
+        val height = compose.onAllNodes(item(string(R.string.widget_add_tile))).filterToOne(isOnScreen())
+            .fetchSemanticsNode().size.height
+        // In whole pixels: bounds in dp can round to just under 48.
+        val (target, shortRow) = with(compose.density) { MIN_TARGET.roundToPx() to RowHeight.Short.dp.dp.roundToPx() }
+        assertTrue("the empty widget row is $height px tall", height in target until shortRow)
+    }
+
+    /** Whether the node's left edge is within the window, unlike those on the pages beside Main. */
+    private fun isOnScreen() = SemanticsMatcher("is on screen") {
+        it.positionInRoot.x >= 0f && it.positionInRoot.x < compose.activity.window.decorView.width
+    }
+
+    @Test
+    fun checklistTicksOffEachStepThenGoesAway() {
+        waitFor(checklist)
+        touchRail('S')
+        waitFor(item(SETTINGS))
+        back()
+        waitFor(step(FirstRunStep.AllApps, R.string.first_run_done))
+        waitFor(step(FirstRunStep.Favorite, R.string.first_run_to_do))
+
+        longPress(changeStyle)
+        val serif = item(string(R.string.look_serif))
+        waitFor(serif)
+        closeSheet(serif)
+        waitFor(step(FirstRunStep.Style, R.string.first_run_done))
+
+        searchFor("sett")
+        longPress(item(SETTINGS))
+        tap(item(string(R.string.menu_favorites)))
+        val always = item(string(R.string.scenes_always)) and isToggleable()
+        tap(always)
+        waitFor(always and isOn())
+        closeSheet(always)
+        search.performTextClearance()
+        waitFor(item(SETTINGS))
+        FirstRunStep.entries.forEach { waitGone(step(it)) }
+
+        // It stays away when the activity is recreated; that it's saved is StoresTest's to check.
+        compose.activityRule.scenario.recreate()
+        waitFor(item(SETTINGS))
+        FirstRunStep.entries.forEach { waitGone(step(it)) }
     }
 
     /**
@@ -208,7 +280,7 @@ class HomeScreenTest {
      */
     @Test
     fun launcherCoroutinesComeBackToTheMainThread() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         val composition = compose.runOnUiThread {
             compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0).findViewTreeCompositionContext()
         }
@@ -237,10 +309,10 @@ class HomeScreenTest {
      */
     @Test
     fun waitingCarriesOnWhileTheLauncherIsPaused() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         val scenario = compose.activityRule.scenario
         scenario.moveToState(Lifecycle.State.STARTED)
-        check(count(favoritesHint) == null) { "Compose still finds the launcher's hierarchy while it's paused" }
+        check(count(checklist) == null) { "Compose still finds the launcher's hierarchy while it's paused" }
 
         // An exception on this thread would crash the instrumentation, so it's rethrown here instead.
         var resumeFailure: Throwable? = null
@@ -253,7 +325,7 @@ class HomeScreenTest {
             }
         }
         try {
-            waitFor(favoritesHint)
+            waitFor(checklist)
         } finally {
             resume.join()
             resumeFailure?.let { throw it }
@@ -267,7 +339,7 @@ class HomeScreenTest {
      */
     @Test
     fun searchLeavesNoKeyboardToMoveTheResults() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         searchFor("sett")
         waitFor(item(SETTINGS))
         val settings = compose.onAllNodes(item(SETTINGS)).onFirst()
@@ -282,38 +354,33 @@ class HomeScreenTest {
 
     @Test
     fun searchFindsAnAppAndClearingGoesBackToFavorites() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         typeInSearch("sett")
         waitFor(item(SETTINGS))
-        waitGone(favoritesHint)
+        waitGone(checklist)
 
         typeInSearch("zzqqxx")
         waitFor(hasText(string(R.string.no_results), ignoreCase = true))
 
         search.performTextClearance()
-        waitFor(favoritesHint)
+        waitFor(checklist)
     }
 
     @Test
     fun railOpensAllAppsAtTheLetterAndBackReturns() {
-        waitFor(favoritesHint)
-        val rail = compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL))
-        rail.performTouchInput {
-            // Middle of S's slot; letters share the rail's height equally.
-            val slot = height.toFloat() / AppIndex.RAIL.size
-            click(Offset(centerX, slot * (AppIndex.RAIL.indexOf('S') + 0.5f)))
-        }
+        waitFor(checklist)
+        touchRail('S')
         waitFor(item(SETTINGS))
         compose.onAllNodes(item(SETTINGS)).onFirst().assertIsDisplayed()
-        waitGone(favoritesHint)
+        waitGone(checklist)
 
         back()
-        waitFor(favoritesHint)
+        waitFor(checklist)
     }
 
     @Test
     fun homeIntentResetsToFavorites() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         typeInSearch("sett")
         waitFor(item(SETTINGS))
 
@@ -322,12 +389,12 @@ class HomeScreenTest {
             .setClass(compose.activity, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         compose.activity.startActivity(home)
-        waitFor(favoritesHint)
+        waitFor(checklist)
     }
 
     @Test
     fun pagesSwipeToNewsAndWidgetsAndBackReturnsToMain() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         val pager = compose.onNode(hasTestTag(TestTags.HOME_PAGER))
         val newsTitle = hasText(string(R.string.news_title), ignoreCase = true)
 
@@ -360,7 +427,7 @@ class HomeScreenTest {
      */
     @Test
     fun barIconsFollowTheTextOnNewsWithoutBlur() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         val activity = compose.activity
         val wallpaper = WallpaperManager.getInstance(activity)
         val darkText = wallpaper.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
@@ -392,7 +459,7 @@ class HomeScreenTest {
 
     @Test
     fun addingAFavoriteShowsItAndKeepsItAfterRecreation() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         searchFor("sett")
         longPress(item(SETTINGS))
         tap(item(string(R.string.menu_favorites)))
@@ -402,17 +469,18 @@ class HomeScreenTest {
         closeSheet(always)
         search.performTextClearance()
 
+        // The checklist stays above the favorites until its other steps are done.
         waitFor(item(SETTINGS))
-        waitGone(favoritesHint)
+        waitFor(step(FirstRunStep.Favorite, R.string.first_run_done))
 
         compose.activityRule.scenario.recreate()
         waitFor(item(SETTINGS))
-        waitGone(favoritesHint)
+        waitFor(step(FirstRunStep.Favorite, R.string.first_run_done))
     }
 
     @Test
     fun scenesExplainThemselvesAndOneCanBePaused() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         searchFor("sett")
         longPress(item(SETTINGS))
         tap(item(string(R.string.menu_favorites)))
@@ -469,7 +537,7 @@ class HomeScreenTest {
 
     @Test
     fun aTagFindsItsAppsFromSearch() {
-        waitFor(favoritesHint)
+        waitFor(checklist)
         searchFor("sett")
         longPress(item(SETTINGS))
         tap(item(string(R.string.menu_tags)))
@@ -500,10 +568,7 @@ class HomeScreenTest {
 
     @Test
     fun styleChangesApplyAndSurviveRecreation() {
-        waitFor(favoritesHint)
-        val changeStyle = SemanticsMatcher("long-click label is Change style") {
-            it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
-        }
+        waitFor(checklist)
         longPress(changeStyle)
         val serif = item(string(R.string.look_serif))
         waitFor(serif)
@@ -520,10 +585,7 @@ class HomeScreenTest {
 
     @Test
     fun boldWallpapersOnlyFollowTheTheme() {
-        waitFor(favoritesHint)
-        val changeStyle = SemanticsMatcher("long-click label is Change style") {
-            it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
-        }
+        waitFor(checklist)
         longPress(changeStyle)
         val followTheme = item(string(R.string.wallpaper_follow_theme))
         val homeScreen = item(string(R.string.wallpaper_target_home))
