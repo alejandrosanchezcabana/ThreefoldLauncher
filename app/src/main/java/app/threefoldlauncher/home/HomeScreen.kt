@@ -462,6 +462,7 @@ fun HomeScreen(
                                 }
                             }
                             if (twoPanes) {
+                                val paneScroll = rememberScrollState()
                                 Row(Modifier.weight(1f).widthIn(max = HomeLayout.COLUMN_MAX * 2).fillMaxWidth()) {
                                     Column(
                                         Modifier
@@ -478,7 +479,8 @@ fun HomeScreen(
                                                 }
                                             }
                                             // A phone on its side can be too short for the clock and a tall widget row.
-                                            .verticalScroll(rememberScrollState()),
+                                            // Only then: an enabled scroller takes vertical drags from the widgets.
+                                            .verticalScroll(paneScroll, enabled = paneScroll.maxValue > 0),
                                     ) { header() }
                                     Column(Modifier.weight(1f).fillMaxHeight().then(aboveKeyboard)) {
                                         list(Modifier.weight(1f))

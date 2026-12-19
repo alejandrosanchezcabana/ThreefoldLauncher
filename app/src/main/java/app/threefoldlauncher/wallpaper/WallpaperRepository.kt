@@ -80,22 +80,30 @@ class WallpaperRepository(context: Context) {
             delay(SCREEN_SETTLE_MS)
             val (width, height) = screenSize()
             if (width == still.width && height == still.height) return
-            val target = try {
-                if (manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) != still.id) {
-                    // Another wallpaper has taken its place.
-                    store.setStillDesign(null)
-                    return
-                }
-                // With no picture of its own, the lock screen shows the home one: keep it that way.
-                if (manager.getWallpaperId(WallpaperManager.FLAG_LOCK) < 0) WallpaperTarget.Both else WallpaperTarget.Home
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Can't read the wallpaper ids", e)
+            if (redrawTarget(still) == null) {
+                // Another wallpaper has taken its place.
+                store.setStillDesign(null)
                 return
             }
             val bitmap = withContext(Dispatchers.Default) { render(still.design, width, height, still.night, density()) }
             // Not cancellable: once the picture is set, an unrecorded id would read as someone else's.
-            withContext(NonCancellable) { setLocked(bitmap, target, still.design, still.night) }
+            withContext(NonCancellable) { setLocked(bitmap, WallpaperTarget.Home, still.design, still.night, redraws = still) }
         }
+    }
+
+    /**
+     * Where a redraw of [still] goes, or null when it's no longer the home wallpaper. A lock screen with no
+     * picture of its own shows the home one, and keeps doing so.
+     */
+    private suspend fun redrawTarget(still: StillDesign): WallpaperTarget? = try {
+        when {
+            manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) != still.id -> null
+            manager.getWallpaperId(WallpaperManager.FLAG_LOCK) < 0 && store.dailyLock.first() == null -> WallpaperTarget.Both
+            else -> WallpaperTarget.Home
+        }
+    } catch (e: SecurityException) {
+        Log.w(TAG, "Can't read the wallpaper ids", e)
+        null
     }
 
     /**
@@ -278,9 +286,16 @@ class WallpaperRepository(context: Context) {
      * Sets [bitmap] for [target], with [stillMutex] held. When it goes on the home screen, it also measures it
      * and stores its bands ([WallpaperStore.stillBands]), holding off the header plate meanwhile
      * ([WallpaperBands.measuring]), and remembers which [design] it is, if any, in its [night] or day version
-     * ([WallpaperStore.stillDesign], [WallpaperStore.lightStillId]). Returns whether it worked.
+     * ([WallpaperStore.stillDesign], [WallpaperStore.lightStillId]). When it [redraws] a still, [redrawTarget]
+     * decides the target at the last moment, so it can't replace a picture set meanwhile. Returns whether it worked.
      */
-    private suspend fun setLocked(bitmap: Bitmap, target: WallpaperTarget, design: DesignWallpaper?, night: Boolean): Boolean {
+    private suspend fun setLocked(
+        bitmap: Bitmap,
+        target: WallpaperTarget,
+        design: DesignWallpaper?,
+        night: Boolean,
+        redraws: StillDesign? = null,
+    ): Boolean {
         val width = bitmap.width
         val height = bitmap.height
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
@@ -288,10 +303,10 @@ class WallpaperRepository(context: Context) {
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
         if (home) WallpaperBands.measuring.update { it + 1 }
         return try {
-            val setBitmap: suspend () -> Int = {
+            val setBitmap: suspend (Int) -> Int = { flags ->
                 withContext(Dispatchers.IO) {
                     try {
-                        manager.setBitmap(bitmap, null, true, target.flags)
+                        manager.setBitmap(bitmap, null, true, flags)
                     } catch (e: IOException) {
                         Log.w(TAG, "Couldn't set the wallpaper", e)
                         0
@@ -306,11 +321,13 @@ class WallpaperRepository(context: Context) {
             // A picture for the lock screen replaces the daily one there. Under the daily lock's mutex, so a
             // refresh drawing at the same moment can't land on top of it; and only once it's set, so a
             // failure leaves the daily picture changing.
-            val id = if (!lock) {
-                setBitmap()
+            val id = if (redraws != null) {
+                dailyLockMutex.withLock { redrawTarget(redraws)?.let { setBitmap(it.flags) } ?: 0 }
+            } else if (!lock) {
+                setBitmap(target.flags)
             } else {
                 dailyLockMutex.withLock {
-                    setBitmap().also { id ->
+                    setBitmap(target.flags).also { id ->
                         if (id != 0 && store.dailyLock.first() != null) {
                             store.setDailyLock(null)
                             DailyLockReceiver.cancel(appContext)

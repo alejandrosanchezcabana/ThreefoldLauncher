@@ -56,6 +56,7 @@ class WideScreenTest {
 
     @Test
     fun anOpenFoldableShowsTwoPanesAndKeepsTheClockWhileTheListIsOpen() {
+        waitFor(pane)
         waitFor(favoritesHint)
         val middle = root.width / 2
         val start = bounds(pane)
@@ -78,6 +79,7 @@ class WideScreenTest {
 
     @Test
     fun turnedUprightTheColumnIsCentredWithItsRail() {
+        waitFor(pane)
         waitFor(favoritesHint)
         screen.set(SHORT, LONG)
         compose.waitUntil("the launcher is upright with one column", TIMEOUT_MS) {
