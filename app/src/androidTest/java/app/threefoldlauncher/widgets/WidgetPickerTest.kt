@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.apps.IconCache
@@ -116,5 +118,19 @@ class WidgetPickerTest {
         compose.onNode(folded).assertDoesNotExist()
         compose.onNode(unfolded).assertDoesNotExist()
         compose.onNode(header).assertIsDisplayed()
+    }
+
+    @Test
+    fun aTapOnTheHeaderDoesNotReachTheWidgetUnderItWhileSearching() {
+        compose.onNode(hasTestTag(TestTags.SEARCH_FIELD) and hasSetTextAction()).performTextInput("sampler")
+        compose.waitForIdle()
+        // Far enough that the first widget's preview is under the header.
+        val nudge = compose.onNode(header).fetchSemanticsNode().size.height * 1.5f
+        compose.onNode(list).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, nudge) }
+        compose.waitForIdle()
+
+        compose.onNode(header).performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals(emptyList<AppWidgetProviderInfo>(), picked)
     }
 }

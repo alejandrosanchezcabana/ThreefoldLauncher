@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -196,7 +197,8 @@ private fun AppHeader(app: InstalledApp, count: Int, icons: IconCache, open: Boo
             .background(Brand.sheet(LocalLightWallpaper.current))
             .then(
                 if (onToggle == null) {
-                    Modifier
+                    // Takes the taps, which would otherwise reach a widget scrolled under it.
+                    Modifier.pointerInput(Unit) {}
                 } else {
                     Modifier
                         .semantics { if (open) collapse { onToggle(); true } else expand { onToggle(); true } }
