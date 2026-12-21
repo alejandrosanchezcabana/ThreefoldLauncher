@@ -38,7 +38,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
@@ -275,28 +274,27 @@ private fun HostedWidget(
 /**
  * Stands in for a widget whose app was uninstalled (or whose id is gone). The whole card opens
  * the menu on tap or long-press, where it can be replaced or removed. The hint is only shown when
- * it fits whole under the title, so a short, narrow cell (or a large font) never slices it.
+ * it fits whole under the title, so a short, narrow cell (or a large font) never slices it. The
+ * title is a status line, so it's cased; the hint is prose.
  */
 @Composable
-private fun UnavailableWidget(onMenu: () -> Unit) {
-    val color = LocalContentColor.current.copy(alpha = 0.6f)
-    val letterSpacing = LocalLook.current.letterSpacing
+internal fun UnavailableWidget(onMenu: () -> Unit) {
+    val color = LocalContentColor.current.copy(alpha = 0.7f)
+    val look = LocalLook.current
     Layout(
         content = {
             Text(
                 text = cased(stringResource(R.string.widget_unavailable)),
                 color = color,
-                letterSpacing = letterSpacing,
-                textAlign = TextAlign.Center,
+                letterSpacing = look.letterSpacing,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = cased(stringResource(R.string.widget_unavailable_hint)),
-                color = color.copy(alpha = 0.45f),
+                text = stringResource(R.string.widget_unavailable_hint),
+                color = color,
                 style = MaterialTheme.typography.bodySmall,
-                letterSpacing = letterSpacing,
-                textAlign = TextAlign.Center,
+                fontFamily = look.proseFamily,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -306,7 +304,7 @@ private fun UnavailableWidget(onMenu: () -> Unit) {
             .border(1.dp, color.copy(alpha = 0.3f), WIDGET_SHAPE)
             .clip(WIDGET_SHAPE)
             .combinedClickable(onLongClick = onMenu, onClick = onMenu)
-            .padding(8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val title = measurables[0].measure(loose)
@@ -315,9 +313,9 @@ private fun UnavailableWidget(onMenu: () -> Unit) {
         val height = title.height + (hint?.height ?: 0)
         layout(constraints.maxWidth, constraints.maxHeight) {
             var y = (constraints.maxHeight - height) / 2
-            title.placeRelative((constraints.maxWidth - title.width) / 2, y)
+            title.placeRelative(0, y)
             y += title.height
-            hint?.placeRelative((constraints.maxWidth - hint.width) / 2, y)
+            hint?.placeRelative(0, y)
         }
     }
 }
