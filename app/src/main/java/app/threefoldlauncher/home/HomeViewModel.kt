@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.threefoldlauncher.apps.AppIndex
@@ -212,7 +211,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (wallpaperJob?.isActive == true) return
         wallpaperJob = viewModelScope.launch { block() }
     }
-    private val prefs = application.getSharedPreferences("home", Context.MODE_PRIVATE)
 
     val icons: IconCache get() = repository.icons
 
@@ -529,29 +527,59 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** When weather last loaded (epoch ms) since the launcher started, for the About screen. */
     val weatherLoadedAt: StateFlow<Long?> = _weatherLoadedAt
 
-    /** Fetches weather if allowed and the last result is older than [WEATHER_TTL_MS] (or [force]). */
-    fun refreshWeather(force: Boolean = false) {
-        if (!weatherRepository.hasPermission()) {
-            val declined = prefs.getBoolean(KEY_LOCATION_DECLINED, false)
-            _weather.value = if (declined) WeatherUi.Hidden else WeatherUi.NeedsPermission
-            return
+    private val locationAllowed = MutableStateFlow(weatherRepository.hasPermission())
+
+    /**
+     * Whether the header shows the weather: location is allowed and the switch wasn't turned off. Until
+     * it's used, the switch follows the permission, so weather that was on before it existed stays on.
+     */
+    val weatherOn: StateFlow<Boolean> =
+        combine(styleStore.weather, locationAllowed) { wanted, allowed -> allowed && wanted != false }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun hasWeatherPermission(): Boolean = weatherRepository.hasPermission()
+
+    /** Saved even without the permission, so weather comes on if it's granted later, in Settings say. */
+    fun setWeather(on: Boolean) {
+        viewModelScope.launch { styleStore.setWeather(on) }
+    }
+
+    init {
+        viewModelScope.launch {
+            weatherOn.collect { on ->
+                if (on) {
+                    fetchWeather()
+                } else {
+                    weatherJob?.cancel()
+                    _weather.value = WeatherUi.Hidden
+                }
+            }
         }
+        // Waits for the first sync, which decides whether there's a checklist to tick.
+        viewModelScope.launch {
+            combine(weatherOn, firstRun) { on, done -> on && done != null }
+                .collect { if (it) completeFirstRun(FirstRunStep.Weather) }
+        }
+    }
+
+    /** Rechecks the permission, and fetches the weather if it's on and the last result is old. */
+    fun refreshWeather() {
+        // Turning on here is picked up by weatherOn's collector.
+        locationAllowed.value = weatherRepository.hasPermission()
+        if (weatherOn.value) fetchWeather()
+    }
+
+    /** Fetches the weather if the last result is older than [WEATHER_TTL_MS]. */
+    private fun fetchWeather() {
         if (weatherJob?.isActive == true) return
         val fresh = SystemClock.elapsedRealtime() - weatherFetchedAt < WEATHER_TTL_MS
-        if (!force && _weather.value is WeatherUi.Ready && fresh) return
-        if (_weather.value == WeatherUi.NeedsPermission) _weather.value = WeatherUi.Hidden
+        if (_weather.value is WeatherUi.Ready && fresh) return
         weatherJob = viewModelScope.launch {
             val current = weatherRepository.fetch() ?: return@launch
             _weather.value = WeatherUi.Ready(current.temperature, current.condition.label(current.isDay))
             weatherFetchedAt = SystemClock.elapsedRealtime()
             _weatherLoadedAt.value = System.currentTimeMillis()
         }
-    }
-
-    /** Declining hides the prompt for good; granting later in Settings brings weather back. */
-    fun onLocationPermissionResult(granted: Boolean) {
-        if (!granted) prefs.edit { putBoolean(KEY_LOCATION_DECLINED, true) }
-        refreshWeather(force = true)
     }
 
     fun openClock() = shortcuts.openClock()
@@ -731,7 +759,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val WEATHER_TTL_MS = 30 * 60 * 1000L
-        const val KEY_LOCATION_DECLINED = "location_declined"
         const val MAX_CLOCK_WAIT_MS = 15 * 60 * 1000L
         const val CLOCK_SLACK_MS = 1000L
         const val PLACE_FETCH_GAP_MS = 2 * 60 * 1000L

@@ -65,6 +65,16 @@ class StoresTest {
     }
 
     @Test
+    fun weatherIsUnsetUntilTheSwitchIsUsed() = runTest {
+        val store = StyleStore(context)
+        assertNull(store.weather.first())
+        store.setWeather(false)
+        assertEquals(false, StyleStore(context).weather.first())
+        store.setWeather(true)
+        assertEquals(true, StyleStore(context).weather.first())
+    }
+
+    @Test
     fun tagsAreAddedRemovedAndDeleted() = runTest {
         val store = TagStore(context)
         assertEquals(emptyMap<String, List<String>>(), store.tags.first())

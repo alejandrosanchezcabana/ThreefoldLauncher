@@ -10,7 +10,7 @@ class BackupTest {
         "favorites" to mapOf("scenes" to "{\"groups\":[]}", "scene_override" to "x"),
         "tags" to mapOf("tags" to "0/a\tWork"),
         "news" to mapOf("feeds" to "https://a\nhttps://b", "disabled" to "", "catalog_version" to 3),
-        "style" to mapOf("clock" to "Classic", "look" to "Serif"),
+        "style" to mapOf("clock" to "Classic", "look" to "Serif", "weather" to false),
         "wallpaper" to mapOf("theme_design" to "Ruler"),
     )
 

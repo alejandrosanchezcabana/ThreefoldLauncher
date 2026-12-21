@@ -2,13 +2,8 @@ package app.threefoldlauncher.scenes
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
-import android.os.SystemClock
 import android.provider.Settings
 import android.text.format.DateFormat
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +48,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -87,6 +81,7 @@ import app.threefoldlauncher.ui.QuietButton
 import app.threefoldlauncher.ui.ROW_MENU_OFFSET
 import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.rememberPermissionRequest
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -400,8 +395,6 @@ private fun SceneDetail(scene: Scene, today: LocalDate, labels: Map<String, Stri
  */
 @Composable
 private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () -> Unit) {
-    val activity = LocalActivity.current
-    val context = LocalContext.current
     val spacing = LocalLook.current.letterSpacing
     // Re-read on every composition: it changes in the system dialog and in Settings.
     var precise by remember { mutableStateOf(actions.hasPrecise()) }
@@ -409,33 +402,21 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
         precise = actions.hasPrecise()
         onPauseOrDispose {}
     }
-    // Whether the pending request came from Add place (then the dialog follows a grant) and when it started.
+    // Whether the pending request came from Add place (then the dialog follows a grant).
     var addAfterGrant by remember { mutableStateOf(false) }
     // Asked and not given precise (approximate only, or denied): say why nothing happened.
     var refused by remember { mutableStateOf(false) }
-    var askedAt by remember { mutableLongStateOf(0L) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+    // Android ignores a request for fine location alone.
+    val request = rememberPermissionRequest(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) {
         actions.onPermissionResult()
         precise = actions.hasPrecise()
-        val rationale = activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == true
-        val instant = SystemClock.elapsedRealtime() - askedAt < NO_DIALOG_MS
         refused = !precise
-        when {
-            precise -> if (addAfterGrant) onAdd()
-            // Denied before any dialog could be seen: Android won't ask any more.
-            instant && !rationale -> {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val _ = runCatching { context.startActivity(intent) }
-            }
-        }
+        if (precise && addAfterGrant) onAdd()
         addAfterGrant = false
     }
     val ask: (Boolean) -> Unit = { thenAdd ->
         addAfterGrant = thenAdd
-        askedAt = SystemClock.elapsedRealtime()
-        // Android ignores a request for fine location alone.
-        request.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        request()
     }
     Column {
         val explain = (hasPlaces || refused) && !precise
@@ -544,9 +525,6 @@ private fun radiusText(meters: Int): String =
     if (meters < 1000) "$meters m" else "%.1f km".format(java.util.Locale.ROOT, meters / 1000.0).replace(".0 km", " km")
 
 private const val RADIUS_STEP = 100
-
-/** A permission result faster than this came back without showing a dialog. */
-private const val NO_DIALOG_MS = 400L
 
 /** Days, all day or a start and end. Start and end may cross midnight. */
 @OptIn(ExperimentalLayoutApi::class)

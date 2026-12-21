@@ -12,9 +12,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -28,6 +31,7 @@ import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.ui.theme.ThreefoldTheme
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -41,6 +45,8 @@ class StylePickerTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var settings by mutableStateOf(StyleSettings())
+
+    private var weatherOn by mutableStateOf(false)
 
     private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
@@ -56,12 +62,14 @@ class StylePickerTest {
                 LookTheme(settings.look.look.copy(icons = settings.icons)) {
                     StylePicker(
                         settings = settings,
-                        weather = WeatherUi.NeedsPermission,
+                        weather = WeatherUi.Hidden,
                         sample = null,
                         icons = icons,
                         onClock = { settings = settings.copy(clock = it) },
                         onLook = { settings = settings.copy(look = it) },
                         onIcons = { settings = settings.copy(icons = it) },
+                        weatherOn = weatherOn,
+                        onWeather = { weatherOn = it },
                         dotsOn = false,
                         onDots = {},
                         wallpapers = wallpapers,
@@ -104,6 +112,15 @@ class StylePickerTest {
         choices(R.string.icons_off)[0].performScrollTo().assertHeightIsAtLeast(MIN_TARGET).performClick()
         assertEquals(IconStyle.Off, settings.icons)
         choices(R.string.icons_off)[0].assertIsSelected()
+    }
+
+    @Test
+    fun weatherIsASwitch() {
+        val weather = compose.onNode(hasText(compose.activity.getString(R.string.weather_enable), ignoreCase = true) and isToggleable())
+        weather.performScrollTo().assertHeightIsAtLeast(MIN_TARGET).assertIsOff().performClick()
+        assertTrue(weatherOn)
+        weather.assertIsOn().performClick()
+        assertFalse(weatherOn)
     }
 
     @Test

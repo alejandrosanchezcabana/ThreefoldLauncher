@@ -4,6 +4,7 @@
     <string name="first_run_all_apps">Touch the letters to see all apps</string>
     <string name="first_run_favorite">Long-press an app to add a favorite</string>
     <string name="first_run_style">Long-press the clock to change the style</string>
+    <string name="first_run_weather">Long-press the clock to add weather, if you like</string>
     <string name="first_run_done">Done</string>
     <string name="first_run_to_do">To do</string>
     <string name="no_results">No apps found</string>

@@ -23,7 +23,7 @@ More in [docs/screenshots](docs/screenshots/README.md).
 
 - **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. You can add more widget pages to the right; dots at the bottom show up once there are more than three pages.
 - **Main page:**
-  - A clock header with the full date and the weather. Tap any of them to open its app.
+  - A clock header with the full date and, if you turn it on, the weather. Tap any of them to open its app.
   - Media controls under the clock while something plays, and for a couple of minutes after it's paused: play/pause, skip when the app allows it, and the title opens the app.
   - A widget row of narrow, half or wide spots, with swipeable stacks. It takes one slim line until you add a widget.
   - Favorites in thumb reach, a search field and an A-Z rail into the full app list, work profile and Private Space included.
@@ -41,7 +41,7 @@ More in [docs/screenshots](docs/screenshots/README.md).
 
 Threefold has no account, no analytics and no server of its own. It only goes online for:
 
-- **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location.
+- **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location. Turn it on or off with "Show weather" in the style sheet.
 - **News:** the RSS/Atom feeds you turn on, and their article pictures.
 
 Everything else stays on the device; the [privacy policy](PRIVACY.md) has the details. A settings export is a plain JSON file saved wherever you choose. It includes your scenes' places, so keep it somewhere private. Some features ask for a permission when you first use them:

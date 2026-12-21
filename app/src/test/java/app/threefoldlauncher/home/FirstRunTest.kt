@@ -27,15 +27,16 @@ class FirstRunTest {
     }
 
     @Test
-    fun `it shows from when it's known until every step is done`() {
+    fun `it shows from when it's known until every step but the weather is done`() {
         assertFalse(FirstRun.shows(null))
         assertTrue(FirstRun.shows(emptySet()))
         assertTrue(FirstRun.shows(all - FirstRunStep.Style))
+        assertFalse(FirstRun.shows(all - FirstRunStep.Weather))
         assertFalse(FirstRun.shows(all))
     }
 
     @Test
     fun `steps this build doesn't know are skipped`() {
-        assertEquals(setOf(FirstRunStep.Favorite), FirstRun.parse(setOf("Favorite", "Weather")))
+        assertEquals(setOf(FirstRunStep.Favorite), FirstRun.parse(setOf("Favorite", "Unknown")))
     }
 }
