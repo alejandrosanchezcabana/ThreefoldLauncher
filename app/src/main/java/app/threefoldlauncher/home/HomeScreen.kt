@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -333,51 +334,55 @@ fun HomeScreen(
                         )
                     }
                     else -> {
+                        // Keeps each widget stack on its widget while the header is folded.
+                        val headerState = rememberSaveableStateHolder()
                         val header = @Composable {
                             // One column: resting state only, so the all-apps list and search results get the full
                             // height. Two panes: always, since they have a pane of their own.
                             if (showHeader) {
-                                Inked {
-                                    HeaderPlate {
-                                        ClockHeader(
-                                            style = style.clock,
-                                            weather = weather,
-                                            actions = HeaderActions(
-                                                onClock = viewModel::openClock,
-                                                onCalendar = viewModel::openCalendar,
-                                                onWeather = viewModel::openWeather,
-                                                onLongPress = {
-                                                    stylePickerOpen = true
-                                                    viewModel.onStyleOpened()
-                                                },
-                                            ),
-                                        )
+                                headerState.SaveableStateProvider("header") {
+                                    Inked {
+                                        HeaderPlate {
+                                            ClockHeader(
+                                                style = style.clock,
+                                                weather = weather,
+                                                actions = HeaderActions(
+                                                    onClock = viewModel::openClock,
+                                                    onCalendar = viewModel::openCalendar,
+                                                    onWeather = viewModel::openWeather,
+                                                    onLongPress = {
+                                                        stylePickerOpen = true
+                                                        viewModel.onStyleOpened()
+                                                    },
+                                                ),
+                                            )
+                                        }
                                     }
+                                    // Fades and folds away instead of popping, showing the last track while it goes.
+                                    var lastPlaying by remember { mutableStateOf(nowPlaying) }
+                                    nowPlaying?.let { lastPlaying = it }
+                                    AnimatedVisibility(
+                                        visible = nowPlaying != null,
+                                        enter = fadeIn() + expandVertically(),
+                                        exit = fadeOut() + shrinkVertically(),
+                                    ) {
+                                        lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
+                                    }
+                                    WidgetRow(
+                                        layout = widgetLayout,
+                                        repository = widgets.repository,
+                                        onAdd = widgets::openPicker,
+                                        onRemove = widgets::remove,
+                                        onMoveCell = widgets::moveCell,
+                                        onResize = widgets::setCellWidth,
+                                        onHeight = widgets::setRowHeight,
+                                        onSettings = onWidgetSettings,
+                                        onEditStack = widgets::openStackEditor,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
+                                    )
                                 }
-                                // Fades and folds away instead of popping, showing the last track while it goes.
-                                var lastPlaying by remember { mutableStateOf(nowPlaying) }
-                                nowPlaying?.let { lastPlaying = it }
-                                AnimatedVisibility(
-                                    visible = nowPlaying != null,
-                                    enter = fadeIn() + expandVertically(),
-                                    exit = fadeOut() + shrinkVertically(),
-                                ) {
-                                    lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
-                                }
-                                WidgetRow(
-                                    layout = widgetLayout,
-                                    repository = widgets.repository,
-                                    onAdd = widgets::openPicker,
-                                    onRemove = widgets::remove,
-                                    onMoveCell = widgets::moveCell,
-                                    onResize = widgets::setCellWidth,
-                                    onHeight = widgets::setRowHeight,
-                                    onSettings = onWidgetSettings,
-                                    onEditStack = widgets::openStackEditor,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
-                                )
                             }
                         }
                         val list = @Composable { modifier: Modifier ->
@@ -791,8 +796,10 @@ private fun FavoritesList(
             snapshotFlow { listState.layoutInfo.viewportSize.height to listState.layoutInfo.totalItemsCount }
                 .collect { (_, count) -> if (count > 0) listState.scrollToItem(count - 1) }
         } else {
-            beforeKeyboard?.let { (index, offset) -> listState.scrollToItem(index, offset) }
+            // Cleared first: a finger already on the list cancels the scroll, and wins.
+            val before = beforeKeyboard
             beforeKeyboard = null
+            before?.let { (index, offset) -> listState.scrollToItem(index, offset) }
         }
     }
     // Moves stay within a group, so Move up/down hide at each group's ends.
@@ -954,13 +961,23 @@ private fun SearchResults(
     onDeleteTag: (ListEntry.Tag) -> Unit,
     onSearchWeb: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    // A new query starts from its best match, the row Enter opens, not wherever the last one's row ended up.
+    // Saved, so a recreation with the same query keeps the restored scroll position.
+    var scrolledFor by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (query != scrolledFor) {
+            scrolledFor = query
+            listState.scrollToItem(0)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (results.isEmpty()) {
                 Hint(stringResource(R.string.no_results))
             } else {
                 // Best match sits at the bottom, next to the search field.
-                LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, reverseLayout = true) {
                     itemsIndexed(results, key = { _, entry -> entry.key }) { index, entry ->
                         EntryRow(
                             entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag,
