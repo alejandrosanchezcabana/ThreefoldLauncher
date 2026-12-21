@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,10 +21,16 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.threefoldlauncher.style.LookStyle
+import app.threefoldlauncher.style.LookTheme
+import app.threefoldlauncher.ui.theme.BrandMotion
 import app.threefoldlauncher.ui.theme.ThreefoldTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +75,52 @@ class BrandSheetTest {
 
         assertEquals(1, dismissals)
         compose.onNodeWithTag("content").assertDoesNotExist()
+    }
+
+    /** #199: a sheet shrinks under the back gesture, comes back when it's called off, and closes once on release. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun itFollowsTheBackGesture() {
+        var open by mutableStateOf(true)
+        var dismissals = 0
+        val gesture = BackGesture(compose)
+        compose.setContent {
+            ThreefoldTheme {
+                if (open) {
+                    BrandSheet(onDismissRequest = { dismissals++; open = false }) {
+                        gesture.Attach()
+                        Column(Modifier.fillMaxWidth().height(200.dp).testTag("content")) { Text("Body") }
+                    }
+                }
+            }
+        }
+        fun bounds() = compose.onNodeWithTag("content").fetchSemanticsNode().boundsInRoot
+        fun width() = bounds().width
+        compose.waitForIdle()
+        val full = width()
+        val top = bounds().top
+        gesture.dragTo(.5f)
+        assertTrue("${width()} wide mid-gesture, $full before", width() < full * .97f)
+        // Towards its bottom edge, so its top comes down.
+        assertTrue("top at ${bounds().top} mid-gesture, $top before", bounds().top > top)
+        gesture.cancel()
+        assertEquals(full, width(), 1f)
+        assertEquals(0, dismissals)
+
+        gesture.dragTo(.5f)
+        gesture.release()
+        assertEquals(1, dismissals)
+        compose.onNodeWithTag("content").assertDoesNotExist()
+    }
+
+    /** #199: the launcher's critically damped springs reach the sheets, through a look's theme too. */
+    @Test
+    fun theLooksKeepTheLaunchersMotion() {
+        lateinit var motion: MotionScheme
+        compose.setContent {
+            ThreefoldTheme { LookTheme(LookStyle.Industrial.look) { motion = MaterialTheme.motionScheme } }
+        }
+        compose.waitForIdle()
+        assertSame(BrandMotion, motion)
     }
 }

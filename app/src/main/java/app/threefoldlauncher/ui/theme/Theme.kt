@@ -69,7 +69,7 @@ fun ThreefoldTheme(
 private fun Tone(light: Boolean, content: @Composable () -> Unit) {
     val colors = brandColorScheme(light)
     // Typography and shapes carry over from any theme above.
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = colors, motionScheme = BrandMotion) {
         // No Surface draws behind the launcher, so set the content color here.
         CompositionLocalProvider(
             LocalContentColor provides colors.onBackground,
