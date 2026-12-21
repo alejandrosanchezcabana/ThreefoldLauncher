@@ -31,7 +31,7 @@ More in [docs/screenshots](docs/screenshots/README.md).
   - On a new install, a short checklist of the gestures to know. It ticks off as you go, then disappears.
 - **Apps:** long-press for shortcuts, favorite, reorder, app info or uninstall. Notification dots mark apps with unread notifications. Tags group apps and show as chips in the list; tap one to see its apps.
 - **Scenes:** favorites that change with the time of day, Android Auto or a place. See [docs/SCENES.md](docs/SCENES.md).
-- **Widgets page:** a full-page widget stack, with a searchable picker and per-widget settings (opacity, colours).
+- **Widgets page:** a full-page widget stack, with a searchable picker that groups widgets by app and shows their sizes, and per-widget settings (opacity, colours).
 - **News page:** a built-in RSS/Atom reader with configurable feeds and an hourly refresh.
 - **Styles:** seven clock styles and six looks, Industrial by default. App icons in colour, mono (Industrial's default, with a glyph or an initial drawn for apps that have no themed icon) or off.
 - **Wallpapers:** three quiet drawn designs or a photo of your own, for the home screen, the lock screen or both. A design can follow dark and light mode on the home screen. Six bold designs (Signal, Scope, Sun, Meter, Livery and Yōbi) follow it too, and fit their big shape into the space between your widgets and favorites. Yōbi changes every day: the day of the week as its Japanese kanji, in the day's own colour, with its name and the date. It can also go on the lock screen, where the launcher swaps in the new day's picture after midnight (within the hour, or as soon as you open the launcher) until you pick another lock-screen wallpaper. Long-press the clock to find them, along with the system picker.
