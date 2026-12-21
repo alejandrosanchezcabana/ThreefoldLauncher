@@ -31,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -39,8 +42,11 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
@@ -95,6 +101,8 @@ fun AppRow(
     canMoveDown: Boolean = true,
     /** Tags shown as chips at the row's end, as many as fit. */
     tags: List<String> = emptyList(),
+    /** Whether the search field's Enter opens this row; see [enterMark]. */
+    onEnter: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
@@ -108,6 +116,7 @@ fun AppRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .enterMark(onEnter)
                 .combinedClickable(
                     onClick = {
                         // A tap wins over a long-press menu still waiting for its shortcuts.
@@ -354,6 +363,7 @@ fun TagRow(
     onOpen: (ListEntry.Tag) -> Unit,
     onDelete: (ListEntry.Tag) -> Unit,
     modifier: Modifier = Modifier,
+    onEnter: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val look = LocalLook.current
@@ -362,6 +372,7 @@ fun TagRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .enterMark(onEnter)
                 .combinedClickable(onClick = { onOpen(tag) }, onLongClick = { menuOpen = true })
                 .padding(horizontal = 24.dp, vertical = look.rowPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -371,7 +382,7 @@ fun TagRow(
                 modifier = if (look.showIcons) Modifier.size(look.iconSize) else Modifier,
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = "#", fontSize = fontSize, fontWeight = look.labelWeight, color = MaterialTheme.colorScheme.primary)
+                Text(text = "#", fontSize = fontSize, fontWeight = look.labelWeight, color = glyphColor(onEnter))
             }
             Spacer(Modifier.width(if (look.showIcons) 16.dp else 8.dp))
             Text(
@@ -394,12 +405,13 @@ fun TagRow(
 
 /** Sends the search text to the default browser. Laid out like [TagRow], so it lines up with apps. */
 @Composable
-fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modifier, onEnter: Boolean = false) {
     val look = LocalLook.current
     val faded = LocalContentColor.current.copy(alpha = 0.7f)
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .enterMark(onEnter)
             .clickable(onClick = onSearch)
             .padding(horizontal = 24.dp, vertical = look.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -408,7 +420,7 @@ fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modif
             modifier = if (look.showIcons) Modifier.size(look.iconSize) else Modifier,
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = "↗", fontSize = look.listSize, color = MaterialTheme.colorScheme.primary)
+            Text(text = "↗", fontSize = look.listSize, color = glyphColor(onEnter))
         }
         Spacer(Modifier.width(if (look.showIcons) 16.dp else 8.dp))
         Text(
@@ -421,3 +433,31 @@ fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modif
         )
     }
 }
+
+/** A tag's # or the web row's ↗: red, or ink on a row that has the red [enterMark], so each row has one red mark. */
+@Composable
+private fun glyphColor(onEnter: Boolean): Color =
+    if (onEnter) LocalContentColor.current else MaterialTheme.colorScheme.primary
+
+/**
+ * Marks the row that Enter in the search field opens, when [on]: a red tick in the margin before it, and
+ * the same in words for TalkBack (#195).
+ */
+@Composable
+private fun Modifier.enterMark(on: Boolean): Modifier {
+    if (!on) return this
+    val description = stringResource(R.string.search_enter)
+    val color = MaterialTheme.colorScheme.primary
+    return semantics { stateDescription = description }
+        .drawBehind {
+            val tick = Size(ENTER_TICK_WIDTH.toPx(), ENTER_TICK_HEIGHT.toPx())
+            // Centred in the row's 24dp margin, on the right in right-to-left layouts.
+            val middle = ENTER_TICK_CENTER.toPx()
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - middle else middle
+            drawRect(color, Offset(x - tick.width / 2, (size.height - tick.height) / 2), tick)
+        }
+}
+
+private val ENTER_TICK_WIDTH = 2.dp
+private val ENTER_TICK_HEIGHT = 16.dp
+private val ENTER_TICK_CENTER = 12.dp

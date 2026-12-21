@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.HorizontalPager
@@ -47,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,7 +75,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -257,6 +259,14 @@ fun HomeScreen(
     val resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null
     val layout = HomeLayout.of(windowWidth(), windowHeight())
     val twoPanes = layout == HomeLayout.Expanded
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    // From its first frame up to its last one down, so the header only comes back once there's room for it.
+    val keyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    // In one column the clock and widgets make room for the keyboard, so it doesn't push favorites out (#195).
+    // While a finger is on the rail they stay, so the rail doesn't grow under the finger and land on
+    // another letter; they go on release.
+    val showHeader = twoPanes || resting && !keyboardUp || railHoldsLayout
 
     SendFreeBand {
         FreeBand.forHome(
@@ -264,7 +274,7 @@ fun HomeScreen(
             loading = state.apps == null,
             onMainPage = pagerState.settledPage == MAIN_PAGE,
             // With two panes, the list and search never cover the band.
-            uncovered = twoPanes || resting,
+            uncovered = twoPanes || resting && !keyboardUp,
             top = widgetsBottom,
             bottom = bandBottom,
             left = bandLeft,
@@ -324,9 +334,7 @@ fun HomeScreen(
                         val header = @Composable {
                             // One column: resting state only, so the all-apps list and search results get the full
                             // height. Two panes: always, since they have a pane of their own.
-                            // While a finger is on the rail the header stays, so the rail doesn't grow
-                            // under the finger and land on another letter; it hides on release.
-                            if (twoPanes || resting || railHoldsLayout) {
+                            if (showHeader) {
                                 Inked {
                                     HeaderPlate {
                                         ClockHeader(
@@ -411,28 +419,35 @@ fun HomeScreen(
                                             canUninstall = viewModel::canUninstall,
                                             onSceneLine = { sceneSwitcherOpen = true },
                                             onTop = { if (!twoPanes) bandBottom = it },
+                                            keyboardUp = keyboardUp,
                                         )
                                     }
                                 }
-                                val available = remember(state.sections) { state.sections.map { it.first } }
-                                AlphabetRail(
-                                    letters = AppIndex.RAIL,
-                                    available = available.toSet(),
-                                    onTouching = { touching ->
-                                        // Only hold a layout that has the header: from search or the
-                                        // list there is nothing to keep.
-                                        railHoldsLayout = touching && resting
-                                    },
-                                    onLetter = { letter ->
-                                        val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                                        focusManager.clearFocus()
-                                        viewModel.clearSearch()
-                                        viewModel.closeTag()
-                                        viewModel.showAllApps()
-                                        allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
-                                    },
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
+                                // It would do nothing for a search, so it goes while one is on. Its room stays, so
+                                // nothing beside it moves.
+                                if (keyboardUp || viewModel.query.isNotBlank()) {
+                                    Spacer(Modifier.width(RAIL_WIDTH))
+                                } else {
+                                    val available = remember(state.sections) { state.sections.map { it.first } }
+                                    AlphabetRail(
+                                        letters = AppIndex.RAIL,
+                                        available = available.toSet(),
+                                        onTouching = { touching ->
+                                            // Only hold a layout that has the header: from search or the
+                                            // list there is nothing to keep.
+                                            railHoldsLayout = touching && resting
+                                        },
+                                        onLetter = { letter ->
+                                            val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                                            focusManager.clearFocus()
+                                            viewModel.clearSearch()
+                                            viewModel.closeTag()
+                                            viewModel.showAllApps()
+                                            allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
+                                        },
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                    )
+                                }
                             }
                         }
                         val searchField = @Composable {
@@ -745,6 +760,7 @@ private fun FavoritesList(
     onSceneLine: () -> Unit,
     /** Where the top row (or the first-run checklist) starts, in window pixels, as it moves. */
     onTop: (Float) -> Unit,
+    keyboardUp: Boolean,
 ) {
     val line = state.sceneLine
     val currentOnTop by rememberUpdatedState(onTop)
@@ -756,6 +772,19 @@ private fun FavoritesList(
             val layout = listState.layoutInfo
             FreeBand.favoritesTop(viewportTop, layout.visibleItemsInfo.firstOrNull()?.offset, layout.viewportEndOffset)
         }.collect { currentOnTop(it) }
+    }
+    // When the keyboard leaves too little room for them all, the last favorite stays in view, next to the
+    // search field, rather than the first (#195). The list goes back to where it was once the keyboard is down.
+    var beforeKeyboard by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(listState, keyboardUp) {
+        if (keyboardUp) {
+            beforeKeyboard = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            snapshotFlow { listState.layoutInfo.viewportSize.height to listState.layoutInfo.totalItemsCount }
+                .collect { (_, count) -> if (count > 0) listState.scrollToItem(count - 1) }
+        } else {
+            beforeKeyboard?.let { (index, offset) -> listState.scrollToItem(index, offset) }
+            beforeKeyboard = null
+        }
     }
     // Moves stay within a group, so Move up/down hide at each group's ends.
     val moves = remember(state.favorites, state.favoriteGroups) {
@@ -864,6 +893,7 @@ private fun EntryRow(
     fontSize: TextUnit,
     onOpenTag: (ListEntry.Tag) -> Unit,
     onDeleteTag: (ListEntry.Tag) -> Unit,
+    onEnter: Boolean = false,
 ) = Inked {
     when (entry) {
         is ListEntry.App -> AppRow(
@@ -872,8 +902,9 @@ private fun EntryRow(
             fontSize = fontSize,
             canUninstall = canUninstall(entry.app),
             tags = AppTags.shown(appTags[entry.app.key].orEmpty()),
+            onEnter = onEnter,
         )
-        is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag)
+        is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag, onEnter = onEnter)
     }
 }
 
@@ -921,14 +952,17 @@ private fun SearchResults(
             } else {
                 // Best match sits at the bottom, next to the search field.
                 LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
-                    items(results, key = { it.key }) { entry ->
-                        EntryRow(entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
+                    itemsIndexed(results, key = { _, entry -> entry.key }) { index, entry ->
+                        EntryRow(
+                            entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag,
+                            onEnter = index == 0,
+                        )
                     }
                 }
             }
         }
         // Apps come first; the web is one row below them, always in the same place.
-        Inked { WebSearchRow(query.trim(), onSearchWeb) }
+        Inked { WebSearchRow(query.trim(), onSearchWeb, onEnter = results.isEmpty()) }
     }
 }
 
@@ -950,12 +984,11 @@ private fun SectionHeader(title: String) = Inked {
 
 @Composable
 private fun Hint(text: String) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), contentAlignment = Alignment.BottomStart) {
         // Inked around the text alone, so it takes the ink for where the text is, not the empty area above.
         Inked {
             Text(
                 text = cased(text),
-                textAlign = TextAlign.Center,
                 letterSpacing = LocalLook.current.letterSpacing,
                 color = LocalContentColor.current.copy(alpha = 0.7f),
             )
