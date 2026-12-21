@@ -144,7 +144,8 @@ private fun FeedItemRow(
                 Text(
                     text = if (feed.failed) stringResource(R.string.news_feed_failed, feed.url) else feed.url,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (feed.failed) MaterialTheme.colorScheme.error else faded,
+                    // Full ink, not red (#220), sets a failure apart from a plain address.
+                    color = if (feed.failed) LocalContentColor.current else faded,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
