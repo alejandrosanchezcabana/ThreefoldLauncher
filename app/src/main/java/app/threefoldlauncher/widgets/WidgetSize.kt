@@ -1,6 +1,7 @@
 package app.threefoldlauncher.widgets
 
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** A widget's default size in home-screen cells, as the picker shows it. No Android types. */
 data class WidgetSize(val columns: Int, val rows: Int) {
@@ -19,7 +20,10 @@ data class WidgetSize(val columns: Int, val rows: Int) {
                 WidgetSize(cells(minWidthDp), cells(minHeightDp))
             }
 
-        /** Android's own sizing rule for those widgets: n cells are 70n − 30 dp. */
-        private fun cells(dp: Float): Int = ceil((dp + 30) / 70).toInt().coerceAtLeast(1)
+        /**
+         * Android's own sizing rule for those widgets: n cells are 70n − 30 dp. Rounded first: the size comes in
+         * whole pixels, so 110dp can read as 110.1dp, which would take a cell more.
+         */
+        private fun cells(dp: Float): Int = ceil((dp.roundToInt() + 30) / 70f).toInt().coerceAtLeast(1)
     }
 }

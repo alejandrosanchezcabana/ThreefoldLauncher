@@ -18,6 +18,12 @@ class WidgetSizeTest {
     }
 
     @Test
+    fun `a size rounded up to a whole pixel takes no extra cell`() {
+        // 110dp and 40dp at 420 and 450dpi.
+        assertEquals(WidgetSize(2, 1), WidgetSize.of(0, 0, 110.1f, 40.18f))
+    }
+
+    @Test
     fun `half an answer counts as none`() {
         assertEquals(WidgetSize(2, 2), WidgetSize.of(4, 0, 110f, 110f))
     }

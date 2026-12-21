@@ -685,11 +685,13 @@ private fun WidgetsPage(
     // Fills the page down to the bottom edge (no dock), less the page indicator's room.
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(bottom = bottomSpace)) {
         Inked {
-            // As tall as News's title row, which holds a button, so the titles line up from page to page.
-            Box(
-                Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).heightIn(min = MIN_TARGET),
-                contentAlignment = Alignment.CenterStart,
-            ) { PageTitle(stringResource(R.string.widgets_title)) }
+            HeaderPlate {
+                // As tall as News's title row, which holds a button, so the titles line up from page to page.
+                Box(
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).heightIn(min = MIN_TARGET),
+                    contentAlignment = Alignment.CenterStart,
+                ) { PageTitle(stringResource(R.string.widgets_title)) }
+            }
         }
         WidgetPageStack(
             ids = ids,

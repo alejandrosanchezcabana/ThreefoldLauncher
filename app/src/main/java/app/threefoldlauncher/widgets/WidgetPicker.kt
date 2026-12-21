@@ -132,9 +132,9 @@ fun WidgetPicker(
                         } else {
                             {
                                 if (open) {
-                                    // Folding a group scrolled past its start would leave the list further down, among other apps.
+                                    // Folding a group scrolled past its start, even by part of its header, would leave the list further down, among other apps.
                                     val header = groups.take(index).sumOf { 1 + if (it.first().app.key in opened) it.size else 0 }
-                                    if (listState.firstVisibleItemIndex > header) listState.requestScrollToItem(header)
+                                    if (listState.firstVisibleItemIndex >= header) listState.requestScrollToItem(header)
                                     opened = opened - app.key
                                 } else {
                                     opened = opened + app.key

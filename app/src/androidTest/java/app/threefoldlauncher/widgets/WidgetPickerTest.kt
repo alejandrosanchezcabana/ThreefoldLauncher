@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -48,8 +49,8 @@ class WidgetPickerTest {
     @Before
     fun open() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        // The test APK's own widgets, beside whatever the emulator has.
-        val options = WidgetRepository(context).options()
+        // The test APK's own widgets first, then whatever the emulator has, so there's something to scroll under them.
+        val options = WidgetRepository(context).options().sortedBy { it.app.label != "Widget sampler" }
         val icons = IconCache(context) { 96 }
         compose.setContent {
             ThreefoldTheme {
@@ -91,6 +92,19 @@ class WidgetPickerTest {
         compose.onNode(unfolded).performClick()
         compose.onNode(folded).assertIsDisplayed()
         compose.onNode(widget("two", "4×1")).assertDoesNotExist()
+    }
+
+    @Test
+    fun foldingFromAPartlyScrolledHeaderKeepsItWhole() {
+        compose.onNode(folded).performClick()
+        val whole = compose.onNode(unfolded).fetchSemanticsNode().boundsInRoot
+        // Less than the header's height, so its own place in the list is still partly in view.
+        val nudge = whole.height * .8f
+        compose.onNode(list).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, nudge) }
+        compose.waitForIdle()
+
+        compose.onNode(unfolded).performClick()
+        assertEquals(whole, compose.onNode(folded).fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
