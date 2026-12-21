@@ -35,21 +35,24 @@ class BackShrink {
         progress.animateTo(0f, spec)
     }
 
-    /** Follows the gesture. Goes inside the sheet's or menu's content, since its window has a back dispatcher of its own. */
+    /**
+     * Follows the gesture. Goes inside the sheet's or menu's content, since its window has a back dispatcher of its own.
+     * While [follows] is false (the sheet is already closing) a gesture is still taken, but the size stays put.
+     */
     @Composable
-    fun Follow(enabled: Boolean = true, onBack: () -> Unit) {
+    fun Follow(enabled: Boolean = true, follows: () -> Boolean = { true }, onBack: () -> Unit) {
         val scope = rememberCoroutineScope()
         val growBack = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
         val gesture = rememberNavigationEventState(NavigationEventInfo.None)
         NavigationBackHandler(
             state = gesture,
             isBackEnabled = enabled,
-            onBackCancelled = { scope.launch { growBack(growBack) } },
+            onBackCancelled = { if (follows()) scope.launch { growBack(growBack) } },
             onBackCompleted = onBack,
         )
         val transition = gesture.transitionState
         LaunchedEffect(transition) {
-            if (transition is NavigationEventTransitionState.InProgress) {
+            if (transition is NavigationEventTransitionState.InProgress && follows()) {
                 progress.snapTo(EASING.transform(transition.latestEvent.progress))
             }
         }

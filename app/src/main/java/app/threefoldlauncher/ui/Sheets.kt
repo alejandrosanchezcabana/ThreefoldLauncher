@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +63,14 @@ fun BrandSheet(
     val back = remember { BackShrink() }
     val scope = rememberCoroutineScope()
     val growBack = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    // A finger can stop a close that the back gesture started. Once the sheet heads open again, it grows back.
+    LaunchedEffect(sheetState) {
+        var wasClosing = false
+        snapshotFlow { sheetState.targetValue == SheetValue.Hidden }.collect { closing ->
+            if (wasClosing && !closing) back.growBack(growBack)
+            wasClosing = closing
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.graphicsLayer {
@@ -79,13 +89,11 @@ fun BrandSheet(
         // Turns off Material's own back handling, for the one below.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
-        back.Follow {
+        val closing = { sheetState.targetValue == SheetValue.Hidden }
+        back.Follow(follows = { !closing() }) {
             // Already closing: a second Back would stop that close only to start the same one again.
-            if (sheetState.targetValue == SheetValue.Hidden) return@Follow
-            scope.launch { sheetState.hide() }.invokeOnCompletion {
-                // A finger on the sheet can stop the close; then it settles open again, at full size.
-                if (!sheetState.isVisible) onDismissRequest() else if (sheetState.targetValue != SheetValue.Hidden) scope.launch { back.growBack(growBack) }
-            }
+            if (closing()) return@Follow
+            scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismissRequest() }
         }
         content()
     }
