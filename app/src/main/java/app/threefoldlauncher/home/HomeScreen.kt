@@ -47,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -180,6 +181,7 @@ fun HomeScreen(
     var sceneSwitcherOpen by rememberSaveable { mutableStateOf(false) }
     var scenesOpen by rememberSaveable { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var railTouched by remember { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
     // Where the main page's free band is, in window pixels, for the live wallpaper (#203).
     // Under the widget row: down to the favorites in one column, or the rest of the start pane with two.
@@ -424,8 +426,8 @@ fun HomeScreen(
                                     }
                                 }
                                 // It would do nothing for a search, so it goes while one is on. Its room stays, so
-                                // nothing beside it moves.
-                                if (keyboardUp || viewModel.query.isNotBlank()) {
+                                // nothing beside it moves. Never from under a finger, when the keyboard comes up late.
+                                if (!railTouched && (keyboardUp || viewModel.query.isNotBlank())) {
                                     Spacer(Modifier.width(RAIL_WIDTH))
                                 } else {
                                     val available = remember(state.sections) { state.sections.map { it.first } }
@@ -433,6 +435,7 @@ fun HomeScreen(
                                         letters = AppIndex.RAIL,
                                         available = available.toSet(),
                                         onTouching = { touching ->
+                                            railTouched = touching
                                             // Only hold a layout that has the header: from search or the
                                             // list there is nothing to keep.
                                             railHoldsLayout = touching && resting
@@ -775,10 +778,16 @@ private fun FavoritesList(
     }
     // When the keyboard leaves too little room for them all, the last favorite stays in view, next to the
     // search field, rather than the first (#195). The list goes back to where it was once the keyboard is down.
-    var beforeKeyboard by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var beforeKeyboard by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Taken before the layout that folds the header, which already moves a list scrolled to its end.
+    DisposableEffect(listState, keyboardUp) {
+        if (keyboardUp && beforeKeyboard == null) {
+            beforeKeyboard = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+        onDispose {}
+    }
     LaunchedEffect(listState, keyboardUp) {
         if (keyboardUp) {
-            beforeKeyboard = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
             snapshotFlow { listState.layoutInfo.viewportSize.height to listState.layoutInfo.totalItemsCount }
                 .collect { (_, count) -> if (count > 0) listState.scrollToItem(count - 1) }
         } else {

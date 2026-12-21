@@ -155,6 +155,7 @@ fun AppRow(
                 tags = tags,
                 fontSize = fontSize,
                 notified = NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current,
+                dotColor = glyphColor(onEnter),
                 onTag = actions.onOpenTag,
                 onMore = { actions.onTags(app) },
                 modifier = Modifier.weight(1f),
@@ -221,13 +222,13 @@ private fun LabelAndTags(
     tags: List<String>,
     fontSize: TextUnit,
     notified: Boolean,
+    dotColor: Color,
     onTag: ((String) -> Unit)?,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val look = LocalLook.current
     val content = LocalContentColor.current
-    val accent = MaterialTheme.colorScheme.primary
     val chipSize = fontSize * TAG_CHIP_SCALE
     val chipTexts = tags.map { "#" + cased(it) }
     SubcomposeLayout(modifier) { constraints ->
@@ -238,7 +239,7 @@ private fun LabelAndTags(
 
         val dot = if (notified) {
             // The accent marks something live: here, an unread notification.
-            subcompose("dot") { Box(Modifier.size(NOTIFICATION_DOT).background(accent, CircleShape)) }.single().measure(loose)
+            subcompose("dot") { Box(Modifier.size(NOTIFICATION_DOT).background(dotColor, CircleShape)) }.single().measure(loose)
         } else {
             null
         }
@@ -434,7 +435,7 @@ fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** A tag's # or the web row's ↗: red, or ink on a row that has the red [enterMark], so each row has one red mark. */
+/** A tag's #, the web row's ↗ or an app's notification dot: red, or ink on a row that has the red [enterMark], so each row has one red mark. */
 @Composable
 private fun glyphColor(onEnter: Boolean): Color =
     if (onEnter) LocalContentColor.current else MaterialTheme.colorScheme.primary
