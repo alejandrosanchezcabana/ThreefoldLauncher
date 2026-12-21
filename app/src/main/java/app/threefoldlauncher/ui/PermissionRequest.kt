@@ -25,7 +25,9 @@ fun rememberPermissionRequest(permission: String, vararg others: String, onResul
     val activity = LocalActivity.current
     val context = LocalContext.current
     var askedAt by remember { mutableLongStateOf(0L) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        // Cancelled, or a second tap while the dialog was already on its way: not an answer.
+        if (results.isEmpty()) return@rememberLauncherForActivityResult
         onResult()
         val granted = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val rationale = activity?.shouldShowRequestPermissionRationale(permission) == true

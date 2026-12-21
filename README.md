@@ -23,7 +23,7 @@ More in [docs/screenshots](docs/screenshots/README.md).
 
 - **Three pages:** News on the left, Main in the middle, Widgets on the right. Home and Back always return to Main. You can add more widget pages to the right; dots at the bottom show up once there are more than three pages.
 - **Main page:**
-  - A clock header with the full date and, if you turn it on, the weather. Tap any of them to open its app.
+  - A clock header with the full date and, once location is allowed, the weather (you can turn it off). Tap any of them to open its app.
   - Media controls under the clock while something plays, and for a couple of minutes after it's paused: play/pause, skip when the app allows it, and the title opens the app.
   - A widget row of narrow, half or wide spots, with swipeable stacks. It takes one slim line until you add a widget.
   - Favorites in thumb reach, a search field and an A-Z rail into the full app list, work profile and Private Space included.
