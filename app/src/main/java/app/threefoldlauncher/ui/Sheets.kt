@@ -67,7 +67,8 @@ fun BrandSheet(
     LaunchedEffect(sheetState) {
         var wasClosing = false
         snapshotFlow { sheetState.targetValue == SheetValue.Hidden }.collect { closing ->
-            if (wasClosing && !closing) back.growBack(growBack)
+            // In a coroutine of its own, so a new gesture interrupting it doesn't end this watch.
+            if (wasClosing && !closing) launch { back.growBack(growBack) }
             wasClosing = closing
         }
     }
