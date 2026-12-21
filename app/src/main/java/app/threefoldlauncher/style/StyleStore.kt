@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -36,11 +37,18 @@ class StyleStore(context: Context) {
             )
         }
 
+    /** Whether the clock header should show the weather; null until the switch is used. */
+    val weather: Flow<Boolean?> = dataStore.data
+        .resilient()
+        .map { prefs -> prefs[WEATHER] }
+
     suspend fun setClock(style: ClockStyle) = save { it[CLOCK] = style.name }
 
     suspend fun setLook(style: LookStyle) = save { it[LOOK] = style.name }
 
     suspend fun setIcons(style: IconStyle) = save { it[ICONS] = style.name }
+
+    suspend fun setWeather(on: Boolean) = save { it[WEATHER] = on }
 
     /** A failed write (e.g. disk full) is logged and dropped rather than crashing the home screen. */
     private suspend fun save(change: (MutablePreferences) -> Unit) {
@@ -56,5 +64,6 @@ class StyleStore(context: Context) {
         val CLOCK = stringPreferencesKey("clock")
         val LOOK = stringPreferencesKey("look")
         val ICONS = stringPreferencesKey("icons")
+        val WEATHER = booleanPreferencesKey("weather")
     }
 }

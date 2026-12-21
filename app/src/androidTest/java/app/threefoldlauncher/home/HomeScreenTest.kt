@@ -1,5 +1,6 @@
 package app.threefoldlauncher.home
 
+import android.Manifest
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Intent
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
@@ -55,6 +57,7 @@ import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.performScrollToInColumn
 import app.threefoldlauncher.wallpaper.DesignWallpaper
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
@@ -271,6 +274,34 @@ class HomeScreenTest {
         compose.activityRule.scenario.recreate()
         waitFor(item(SETTINGS))
         FirstRunStep.entries.forEach { waitGone(step(it)) }
+    }
+
+    @Test
+    fun weatherIsASwitchInTheStyleSheetNotAPromptInTheHeader() {
+        waitFor(checklist)
+        val showWeather = hasText(string(R.string.weather_enable), ignoreCase = true)
+        waitGone(showWeather)
+        val switch = showWeather and isToggleable()
+        longPress(changeStyle)
+        waitFor(switch and isOff())
+        closeSheet(switch)
+        waitFor(step(FirstRunStep.Weather, R.string.first_run_to_do))
+
+        // Granted from outside, since the permission dialog is the system's. The launcher rechecks as it resumes.
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .grantRuntimePermission(compose.activity.packageName, Manifest.permission.ACCESS_COARSE_LOCATION)
+        compose.activityRule.scenario.recreate()
+        waitFor(step(FirstRunStep.Weather, R.string.first_run_done))
+
+        longPress(changeStyle)
+        waitFor(switch and isOn())
+        compose.onNode(switch).performScrollTo().performClick()
+        waitFor(switch and isOff())
+        // Off stays off with the permission still granted.
+        compose.activityRule.scenario.recreate()
+        waitFor(switch and isOff())
+        compose.onNode(switch).performScrollTo().performClick()
+        waitFor(switch and isOn())
     }
 
     /**
@@ -581,8 +612,8 @@ class HomeScreenTest {
         longPress(changeStyle)
         val serif = item(string(R.string.look_serif))
         waitFor(serif)
-        // A preview off to the side of its row.
-        compose.onNode(serif).performScrollTo().performClick()
+        // A preview off to the side of its row, and below the fold on a small screen.
+        compose.onNode(serif).performScrollToInColumn().performClick()
         // Saved, then read back from storage.
         waitFor(serif and isSelected())
         closeSheet(serif)

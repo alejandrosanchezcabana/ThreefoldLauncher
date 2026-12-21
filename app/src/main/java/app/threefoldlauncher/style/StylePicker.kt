@@ -54,6 +54,8 @@ fun StylePicker(
     sample: AppInfo?,
     icons: IconCache,
     onClock: (ClockStyle) -> Unit,
+    weatherOn: Boolean,
+    onWeather: (Boolean) -> Unit,
     onLook: (LookStyle) -> Unit,
     onIcons: (IconStyle) -> Unit,
     dotsOn: Boolean,
@@ -77,6 +79,7 @@ fun StylePicker(
         ) {
             SectionTitle(stringResource(R.string.style_clock))
             ClockPreviews(settings.clock, weather, onClock)
+            SwitchRow(stringResource(R.string.weather_enable), weatherOn, onWeather)
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_look))
             LookPreviews(settings, sample, icons, onLook)
@@ -86,7 +89,9 @@ fun StylePicker(
                 IconStyle.entries, settings.icons, { it.label }, onIcons,
                 Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
             )
-            DotsSwitch(dotsOn, onDots)
+            // Dots follow the system's notification access for the launcher, so the switch shows that and opens
+            // the system screen to change it. It updates when the launcher resumes.
+            SwitchRow(stringResource(R.string.notification_dots), dotsOn) { onDots() }
             OpenRow(stringResource(R.string.scenes_title), onScenes)
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
@@ -96,22 +101,19 @@ fun StylePicker(
     }
 }
 
-/**
- * Notification dots follow the system's notification access for the launcher, so the switch
- * shows that and opens the system screen to change it. It updates when the launcher resumes.
- */
+/** A setting that's on or off; the whole row is the switch. */
 @Composable
-private fun DotsSwitch(on: Boolean, onClick: () -> Unit) {
+private fun SwitchRow(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MIN_TARGET)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = cased(stringResource(R.string.notification_dots)),
+            text = cased(title),
             style = MaterialTheme.typography.titleMedium,
             letterSpacing = LocalLook.current.letterSpacing,
             modifier = Modifier.weight(1f),
