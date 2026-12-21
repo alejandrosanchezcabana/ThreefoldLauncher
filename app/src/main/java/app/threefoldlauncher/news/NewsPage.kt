@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.cased
+import app.threefoldlauncher.ui.PageTitle
 import app.threefoldlauncher.ui.QuietButton
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -83,12 +84,7 @@ fun NewsPage(viewModel: NewsViewModel, onScreen: Boolean) {
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                cased(stringResource(R.string.news_title)),
-                fontSize = 28.sp,
-                letterSpacing = look.letterSpacing,
-                modifier = Modifier.weight(1f),
-            )
+            PageTitle(stringResource(R.string.news_title), Modifier.weight(1f))
             QuietButton(onClick = viewModel::openSettings) {
                 Text(cased(stringResource(R.string.news_feeds)), letterSpacing = look.letterSpacing)
             }
