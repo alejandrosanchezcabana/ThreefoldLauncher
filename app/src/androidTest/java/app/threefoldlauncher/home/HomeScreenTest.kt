@@ -413,8 +413,10 @@ class HomeScreenTest {
 
         leaveSearchField()
         waitGone(rail)
+        // Clearing the text focuses the field, which brings the keyboard back.
         search.performTextClearance()
         waitFor(checklist)
+        leaveSearchField()
         waitFor(rail)
     }
 
