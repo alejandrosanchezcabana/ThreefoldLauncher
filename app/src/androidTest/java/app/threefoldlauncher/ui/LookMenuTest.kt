@@ -1,5 +1,8 @@
 package app.threefoldlauncher.ui
 
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertCountEquals
@@ -38,8 +42,14 @@ class LookMenuTest {
     private var picked: String? = null
     private var dismissals = 0
     private val gesture = BackGesture(compose)
+    private lateinit var popup: View
 
-    private fun entry(label: String) = MenuEntry(label, icon = { if (label == "Up") gesture.Attach() }) { picked = label }
+    private fun entry(label: String) = MenuEntry(label, icon = {
+        if (label == "Up") {
+            gesture.Attach()
+            popup = LocalView.current.rootView
+        }
+    }) { picked = label }
 
     private fun show() = compose.setContent {
         ThreefoldTheme(lightWallpaper = false) {
@@ -111,6 +121,36 @@ class LookMenuTest {
         open = true
         compose.waitForIdle()
         assertEquals(full, menuWidth, 1f)
+    }
+
+    /** Touches the menu's window just outside the menu, where a finger lands when it starts the back gesture. */
+    private fun touchOutside(vararg actions: Int) {
+        compose.runOnIdle {
+            val time = SystemClock.uptimeMillis()
+            for (action in actions) {
+                val event = MotionEvent.obtain(time, time, action, -10f, -10f, 0)
+                popup.dispatchTouchEvent(event)
+                event.recycle()
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * #199: the back gesture starts with a finger landing outside the menu, and the system takes the touch away
+     * (a cancel) once it sees the swipe. That mustn't close the menu, or it can't follow the gesture. A tap outside still does.
+     */
+    @Test
+    fun aTouchOutsideClosesItOnlyWhenTheFingerLifts() {
+        show()
+        touchOutside(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE)
+        assertEquals(0, dismissals)
+        touchOutside(MotionEvent.ACTION_CANCEL)
+        assertEquals(0, dismissals)
+        compose.onNodeWithTag(TestTags.MENU).assertExists()
+
+        touchOutside(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)
+        assertEquals(1, dismissals)
     }
 
     private companion object {
