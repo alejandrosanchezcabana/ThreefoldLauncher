@@ -13,6 +13,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -79,9 +80,11 @@ fun BrandSheet(
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
         back.Follow {
+            // Already closing: a second Back would stop that close only to start the same one again.
+            if (sheetState.targetValue == SheetValue.Hidden) return@Follow
             scope.launch { sheetState.hide() }.invokeOnCompletion {
                 // A finger on the sheet can stop the close; then it settles open again, at full size.
-                if (sheetState.isVisible) scope.launch { back.growBack(growBack) } else onDismissRequest()
+                if (!sheetState.isVisible) onDismissRequest() else if (sheetState.targetValue != SheetValue.Hidden) scope.launch { back.growBack(growBack) }
             }
         }
         content()
