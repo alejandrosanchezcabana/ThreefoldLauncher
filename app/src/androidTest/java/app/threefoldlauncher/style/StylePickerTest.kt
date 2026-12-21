@@ -28,6 +28,7 @@ import app.threefoldlauncher.apps.IconCache
 import app.threefoldlauncher.clock.WeatherUi
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.performScrollToInColumn
 import app.threefoldlauncher.ui.theme.ThreefoldTheme
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import org.junit.Assert.assertEquals
@@ -85,11 +86,11 @@ class StylePickerTest {
 
     @Test
     fun clocksAndLooksArePickedFromTheirPreviews() {
-        choices(R.string.clock_style_board)[0].performScrollTo().performClick()
+        choices(R.string.clock_style_board)[0].performScrollToInColumn().performClick()
         assertEquals(ClockStyle.Board, settings.clock)
         choices(R.string.clock_style_board)[0].assertIsSelected()
 
-        choices(R.string.look_serif)[0].performScrollTo().performClick()
+        choices(R.string.look_serif)[0].performScrollToInColumn().performClick()
         assertEquals(LookStyle.Serif, settings.look)
         choices(R.string.look_serif)[0].assertIsSelected()
         // One clock, one look, one icon mode.

@@ -57,6 +57,7 @@ import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppIndex
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.performScrollToInColumn
 import app.threefoldlauncher.wallpaper.DesignWallpaper
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
@@ -611,8 +612,8 @@ class HomeScreenTest {
         longPress(changeStyle)
         val serif = item(string(R.string.look_serif))
         waitFor(serif)
-        // A preview off to the side of its row.
-        compose.onNode(serif).performScrollTo().performClick()
+        // A preview off to the side of its row, and below the fold on a small screen.
+        compose.onNode(serif).performScrollToInColumn().performClick()
         // Saved, then read back from storage.
         waitFor(serif and isSelected())
         closeSheet(serif)
