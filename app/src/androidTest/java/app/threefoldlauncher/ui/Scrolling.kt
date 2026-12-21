@@ -20,6 +20,10 @@ fun SemanticsNodeInteraction.performScrollToInColumn(): SemanticsNodeInteraction
     val node = fetchSemanticsNode()
     val view = column.fetchSemanticsNode()
     val fromMiddle = node.positionInRoot.y + node.size.height / 2f - (view.positionInRoot.y + view.size.height / 2f)
-    column.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, fromMiddle) }
+    // Only what the column can take: the rest would go on to drag the sheet it's in, and leave it there.
+    val range = view.config[SemanticsProperties.VerticalScrollAxisRange]
+    val offset = range.value()
+    val delta = fromMiddle.coerceIn(-offset, range.maxValue() - offset)
+    if (delta != 0f) column.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, delta) }
     return this
 }
