@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.isImeVisible
@@ -36,8 +37,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
@@ -68,8 +67,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -270,7 +267,10 @@ fun HomeScreen(
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     // From its first frame up to its last one down, so the header only comes back once there's room for it.
-    val keyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    // A favorite's menu takes focus, which puts the keyboard down. The layout waits for the menu to close, since
+    // the header coming back could push the row out of the list, and the menu goes with its row.
+    var menuHoldsLayout by remember { mutableStateOf(false) }
+    val keyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 || menuHoldsLayout } }
     // In one column the clock and widgets make room for the keyboard, so it doesn't push favorites out (#195).
     // While a finger is on the rail they stay, so the rail doesn't grow under the finger and land on
     // another letter; they go on release.
@@ -427,6 +427,7 @@ fun HomeScreen(
                                                 shortcuts = actions.shortcuts,
                                                 onShortcut = actions.onShortcut,
                                                 onMove = viewModel::moveFavorite,
+                                                onMenu = { open -> menuHoldsLayout = open && keyboardUp },
                                             ),
                                             canUninstall = viewModel::canUninstall,
                                             onSceneLine = { sceneSwitcherOpen = true },
@@ -800,7 +801,7 @@ private fun FavoritesList(
     }
     // When the keyboard leaves too little room for them all, the last favorite stays in view, next to the
     // search field, rather than the first (#195). The list goes back to where it was once the keyboard is down,
-    // unless it was touched meanwhile.
+    // unless it was scrolled or a row's menu opened meanwhile: from then on it stays where it is.
     var beforeKeyboard by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
     // Taken before the layout that folds the header, which already moves a list scrolled to its end.
     DisposableEffect(listState, keyboardUp) {
@@ -812,7 +813,7 @@ private fun FavoritesList(
     LaunchedEffect(listState, keyboardUp) {
         if (keyboardUp) {
             snapshotFlow { listState.layoutInfo.viewportSize.height to listState.layoutInfo.totalItemsCount }
-                .collect { (_, count) -> if (count > 0) listState.scrollToItem(count - 1) }
+                .collect { (_, count) -> if (count > 0 && beforeKeyboard != null) listState.scrollToItem(count - 1) }
         } else {
             // Cleared first: a finger already on the list cancels the scroll, and wins.
             val before = beforeKeyboard
@@ -820,25 +821,22 @@ private fun FavoritesList(
             before?.let { (index, offset) -> listState.scrollToItem(index, offset) }
         }
     }
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) beforeKeyboard = null }
+    }
+    val rowActions = actions.copy(
+        onMenu = { open ->
+            if (open) beforeKeyboard = null
+            actions.onMenu?.invoke(open)
+        },
+    )
     // Moves stay within a group, so Move up/down hide at each group's ends.
     val moves = remember(state.favorites, state.favoriteGroups) {
         FavoritesOrder.moves(state.favorites.map { it.key }, state.favoriteGroups)
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { viewportTop = it.positionInWindow().y }
-            .pointerInput(keyboardUp) {
-                // A touched list stays where it is: a long-press menu puts the keyboard down as it opens, and
-                // would close with its row if that scrolled away.
-                if (keyboardUp) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        beforeKeyboard = null
-                    }
-                }
-            },
+        modifier = Modifier.fillMaxSize().onGloballyPositioned { viewportTop = it.positionInWindow().y },
         verticalArrangement = Arrangement.Bottom,
     ) {
         if (state.apps != null && firstRun != null && FirstRun.shows(firstRun)) {
@@ -850,7 +848,7 @@ private fun FavoritesList(
             Inked {
                 AppRow(
                     app, icons,
-                    actions = actions,
+                    actions = rowActions,
                     fontSize = LocalLook.current.favoriteSize,
                     canUninstall = canUninstall(app),
                     canMoveUp = move?.up == true,

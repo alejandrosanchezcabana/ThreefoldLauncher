@@ -21,12 +21,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +75,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 val LocalNotifiedApps = staticCompositionLocalOf { emptySet<NotifiedApp>() }
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
-class AppActions(
+data class AppActions(
     val onLaunch: (AppInfo) -> Unit,
     /** Opens the sheet that puts the app in Always or in scenes. */
     val onFavorites: (AppInfo) -> Unit,
@@ -87,6 +89,8 @@ class AppActions(
     val onMove: ((AppInfo, Int) -> Unit)? = null,
     /** Opens the apps of the tag with this name, from a tag chip. */
     val onOpenTag: ((String) -> Unit)? = null,
+    /** Told when the menu opens, before it takes focus, and when it closes or its row goes. */
+    val onMenu: ((Boolean) -> Unit)? = null,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -112,6 +116,13 @@ fun AppRow(
     var pendingMenu by remember { mutableStateOf<Job?>(null) }
     val look = LocalLook.current
     val locale = LocalConfiguration.current.locales[0]
+    val onMenu by rememberUpdatedState(actions.onMenu)
+    if (menuOpen) {
+        DisposableEffect(Unit) {
+            onMenu?.invoke(true)
+            onDispose { onMenu?.invoke(false) }
+        }
+    }
 
     Box(modifier) {
         Row(

@@ -4,6 +4,7 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Process
 import android.os.UserManager
+import android.view.KeyEvent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -19,10 +20,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.R
 import app.threefoldlauncher.ScreenSizeRule
@@ -50,6 +53,11 @@ class SmallPhoneTest {
     val rules: RuleChain = RuleChain.outerRule(ScreenSizeRule(720, 1280, dpi = 320)).around(compose)
 
     private val search = hasTestTag(TestTags.SEARCH_FIELD)
+
+    /** By where it is, not what it holds, since that changes as it scrolls: News, beside Main, has a list too. */
+    private val list = hasScrollToIndexAction() and !hasTestTag(TestTags.HOME_PAGER) and SemanticsMatcher("is on screen") {
+        it.positionInRoot.x >= 0f && it.positionInRoot.x < compose.activity.window.decorView.width
+    }
 
     private fun row(label: String) = hasText(label, ignoreCase = true) and hasClickAction()
 
@@ -136,10 +144,6 @@ class SmallPhoneTest {
         val apps = makeEveryAppAFavorite()
         val first = row(apps.first().label.toString())
         val last = row(apps.last().label.toString())
-        // By where it is, not what it holds, since that changes as it scrolls: News, beside Main, has a list too.
-        val list = hasScrollToIndexAction() and !hasTestTag(TestTags.HOME_PAGER) and SemanticsMatcher("is on screen") {
-            it.positionInRoot.x >= 0f && it.positionInRoot.x < compose.activity.window.decorView.width
-        }
         compose.waitUntil("the favorites show", TIMEOUT_MS) { shown(first) }
         compose.onNode(list).performScrollToNode(last)
         compose.waitForIdle()
@@ -155,9 +159,29 @@ class SmallPhoneTest {
         assertEquals("back where it was", rest, bounds(last))
     }
 
-    /** Its menu takes focus, which puts the keyboard down: going back to the old position would take the row, and the menu, away. */
+    /**
+     * A row's menu takes focus, which puts the keyboard down. The menu goes if its row does, so the list must not
+     * jump, and the clock and widgets must not take the row's room, until it's closed. The rail comes back with them.
+     */
+    private fun menuOutlivesTheKeyboard(row: SemanticsMatcher) {
+        val menu = hasTestTag(TestTags.MENU)
+        val rail = hasTestTag(TestTags.ALPHABET_RAIL)
+        compose.onNode(row).performTouchInput { longClick() }
+        compose.waitUntil("its menu opens", TIMEOUT_MS) { shown(menu) }
+        closeKeyboard()
+        assertTrue("the menu is still open", shown(menu))
+        assertTrue("its row is still in the list", shown(row))
+        assertTrue("the layout waits for the menu", !shown(rail))
+
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil("the menu closes", TIMEOUT_MS) { !shown(menu) }
+        // The search field can take the keyboard back with the focus.
+        closeKeyboard()
+        compose.waitUntil("the layout is back", TIMEOUT_MS) { shown(rail) }
+    }
+
     @Test
-    fun aFavoriteReachedWithTheKeyboardUpKeepsItsMenu() {
+    fun theLastFavoriteKeepsItsMenuWhenTheKeyboardGoes() {
         val apps = makeEveryAppAFavorite()
         val last = row(apps.last().label.toString())
         compose.waitUntil("the favorites show", TIMEOUT_MS) { shown(row(apps.first().label.toString())) }
@@ -165,10 +189,24 @@ class SmallPhoneTest {
 
         openKeyboard()
         compose.waitUntil("the last favorite is in view", TIMEOUT_MS) { shown(last) }
-        compose.onNode(last).performTouchInput { longClick() }
-        compose.waitUntil("its menu opens", TIMEOUT_MS) { shown(hasTestTag(TestTags.MENU)) }
-        closeKeyboard()
-        assertTrue("the menu is still open", shown(hasTestTag(TestTags.MENU)))
+        menuOutlivesTheKeyboard(last)
+    }
+
+    /** Scrolled up to by hand with the keyboard up: the list no longer follows its end. */
+    @Test
+    fun theFirstFavoriteKeepsItsMenuWhenTheKeyboardGoes() {
+        val apps = makeEveryAppAFavorite()
+        val first = row(apps.first().label.toString())
+        compose.waitUntil("the favorites show", TIMEOUT_MS) { shown(first) }
+
+        openKeyboard()
+        compose.waitUntil("the list is at its end", TIMEOUT_MS) { !shown(first) }
+        var swipes = 0
+        while (!shown(first) && swipes++ < 20) {
+            compose.onNode(list).performTouchInput { swipeDown() }
+            compose.waitForIdle()
+        }
+        menuOutlivesTheKeyboard(first)
     }
 
     private companion object {
