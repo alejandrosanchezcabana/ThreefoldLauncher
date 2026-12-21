@@ -48,6 +48,7 @@ import app.threefoldlauncher.apps.AppIcon
 import app.threefoldlauncher.apps.AppInfo
 import app.threefoldlauncher.apps.AppShortcut
 import app.threefoldlauncher.apps.IconCache
+import app.threefoldlauncher.apps.IconSource
 import app.threefoldlauncher.style.IconStyle
 import app.threefoldlauncher.style.LocalLook
 import app.threefoldlauncher.style.Look
@@ -327,7 +328,7 @@ private const val SHORTCUTS_TIMEOUT_MS = 300L
 
 /** [app]'s icon at [iconSize]: in colour, or with [mono] its one-colour shape in the content colour. */
 @Composable
-fun AppIcon(app: AppInfo, icons: IconCache, iconSize: Dp, mono: Boolean) {
+fun AppIcon(app: IconSource, icons: IconCache, iconSize: Dp, mono: Boolean) {
     // A fresh state per app and mode, so the other mode's icon is never drawn under this mode's filter.
     val icon: AppIcon? = key(app, mono) {
         produceState(icons.peek(app, mono)) { value = icons.load(app, mono) }.value
