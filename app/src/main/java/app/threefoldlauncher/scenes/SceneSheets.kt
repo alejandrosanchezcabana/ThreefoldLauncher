@@ -451,9 +451,9 @@ private fun PlaceButtons(hasPlaces: Boolean, actions: PlaceActions, onAdd: () ->
     }
 }
 
-/** Name and radius; saving takes the phone's current, precise location as the centre. */
+/** Name and radius; saving takes the phone's current, precise location as the centre. Errors are in ink, not red (#220). */
 @Composable
-private fun AddPlaceDialog(
+internal fun AddPlaceDialog(
     currentFix: suspend () -> Fix?,
     locationOn: () -> Boolean,
     onDismiss: () -> Unit,
@@ -499,7 +499,6 @@ private fun AddPlaceDialog(
                     off -> {
                         Text(
                             stringResource(R.string.scenes_location_off),
-                            color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = LocalLook.current.proseFamily,
                         )
@@ -510,7 +509,6 @@ private fun AddPlaceDialog(
                     }
                     failed -> Text(
                         stringResource(R.string.scenes_no_fix),
-                        color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = LocalLook.current.proseFamily,
                     )

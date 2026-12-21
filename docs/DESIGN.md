@@ -43,7 +43,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 - **One scheme, never the wallpaper's.** `brandColorScheme` sets every Material colour role, in a light scheme (navy ink, paper surfaces) for light wallpapers and a dark one (paper ink, navy surfaces) for dark ones. Every look uses it; the wallpaper only decides light or dark. There is no dynamic (Material You) colour.
   - `primary` is the red: the main action, selected radios, focused fields.
   - `secondary` and `tertiary` are ink. Their containers are a muted ink tone (a slider's unfilled track, the time picker's AM/PM), so they never outweigh the red.
-  - `error` is the red too, kept for destructive confirmations.
+  - `error` is the red too, kept for destructive confirmations. Inline error messages (a text field's, Add place's location errors, a feed that failed to load) are ink instead, in the sheet's or dialog's own text colour rather than faded like a note, and their words say what went wrong.
   - `surfaceContainer` roles are navy or paper tones, so menus and dialogs never take a wallpaper tint. Sheets set their own surface (`BrandSheet`): brand navy in the dark scheme, sheet paper in the light one, with no tonal tint.
 - **Button roles** (`ui/Buttons.kt`), one red button per sheet or dialog at most:
 
@@ -240,7 +240,6 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
-- Inline error messages (Add place's location errors and a feed that failed to load) are red (#220).
 - A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
 - Sheets and menus use stock timing and don't follow predictive back (#199).
 - "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).
