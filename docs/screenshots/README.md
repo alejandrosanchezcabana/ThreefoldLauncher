@@ -20,7 +20,7 @@ Retake them when the home screen changes enough that these no longer match it. T
 
 1. Boot the emulator, install the build and make Threefold the home app.
 2. Push [`setup.json`](setup.json) to the emulator's Downloads folder and import it from **About → Import settings**. It holds the favorites (Default, plus Work on weekdays 8:00–18:00 and Evening every day 19:00–23:30), tags, the Industrial style and the Yōbi design.
-3. Long-press the clock and pick Yōbi → **Follow theme (home screen)** so the live wallpaper is set.
+3. Long-press the clock and pick Yōbi → **Follow theme (home screen)** so the live wallpaper is set. In the same sheet turn on **Show weather** and allow location when asked.
 4. Give the launcher a location for the weather. The emulator has none until one is mocked:
    ```bash
    adb shell appops set com.android.shell android:mock_location allow
