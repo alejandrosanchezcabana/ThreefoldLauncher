@@ -153,6 +153,8 @@
     <string name="scenes_always_note">Always shown</string>
     <string name="scenes_rules_note">On when each kind of rule it has matches. For times and places, any one is enough. With no rules, pick it by hand.</string>
     <string name="scenes_manual_note">A scene picked by hand stays until a scene turns on or off by itself, or until 4:00.</string>
+    <string name="scenes_show_in">Show %1$s in</string>
+    <string name="scenes_show_in_note">Default apps always show. A scene\'s apps show while it\'s on.</string>
     <string name="scenes_in_always">In Default, so shown everywhere</string>
     <string name="scenes_on_now">On now</string>
     <string name="scenes_manual_only">Manual only</string>
@@ -192,6 +194,7 @@
     <string name="scenes_delete_confirm">Delete %1$s? Its apps stay installed.</string>
     <string name="scenes_time_range">%1$s %2$s–%3$s</string>
     <string name="scenes_time_all_day">%1$s all day</string>
+    <string name="scenes_line">Scene · %1$s</string>
     <string name="scenes_line_manual">%1$s · Manual</string>
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s (build %2$s)</string>

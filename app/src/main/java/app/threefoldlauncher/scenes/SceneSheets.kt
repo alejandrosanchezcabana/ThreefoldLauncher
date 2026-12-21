@@ -134,7 +134,8 @@ fun FavoritesSheet(
     val inAlways = appKey in config.always.apps
     BrandSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().imePadding().padding(bottom = 16.dp)) {
-            SheetTitle(appLabel)
+            SheetTitle(stringResource(R.string.scenes_show_in, appLabel))
+            Note(stringResource(R.string.scenes_show_in_note))
             CheckRow(stringResource(R.string.scenes_always), checked = inAlways) { actions.setAlways(appKey, it) }
             if (inAlways && config.scenes.isNotEmpty()) Note(stringResource(R.string.scenes_in_always))
             config.scenes.forEach { scene ->

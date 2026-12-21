@@ -91,7 +91,7 @@ Gathered in `HomeViewModel`. `MainActivity.onStart` and `onStop` call `startScen
   - Every scene by name.
   - **Edit scenes…**
   - Above Edit scenes…, a note: "A scene picked by hand stays until a scene turns on or off by itself, or until 4:00."
-- While overridden, the list shows Default plus that scene only, and the line shows its name with a marker (for example `GYM · MANUAL`).
+- While overridden, the list shows Default plus that scene only, and the line shows its name with a marker (for example `SCENE · GYM · MANUAL ▾`).
 - **The override ends** at the first of:
   - Auto is picked, or the overridden scene is deleted.
   - **A real change:** some scene that was `On` or `Off` in the stored snapshot is now known and different (Gym is picked, then later Android Auto connects: back to Auto). A scene missing from the snapshot (added during the override) counts as `Unknown` there. Editing a scene's rules, or pausing, resuming or changing a pause's date, during the override resets its snapshot entry to `Unknown` (in `HomeViewModel`), so editing Work's hours from "Edit scenes…" doesn't end the override by itself. A pause reaching its day is not an edit: if the scene then turns `On`, that's a real change and ends the override. A scene that is `Unknown` now (right after a cold start, before Android Auto or location report; the place hold running out) is ignored. A scene that was `Unknown` in the snapshot and first becomes `On` or `Off` has that state written into the stored snapshot as its baseline, so its next known change ends the override. Since the snapshot is stored, this works the same after the process is killed.
@@ -101,11 +101,11 @@ Gathered in `HomeViewModel`. `MainActivity.onStart` and `onStop` call `startScen
 
 Follow [DESIGN.md](DESIGN.md). All text goes through `strings.xml` and `cased()`.
 
-- **Scene line:** a single small meta-style line above the favorites with the active scene names in order, for example `WORK · DRIVING`.
+- **Scene line:** a small meta-style line above the favorites with the active scene names in order, for example `SCENE · WORK · DRIVING ▾`. The ▾ and a hairline underline show it can be tapped. It's at least 48dp tall, and wraps when the names don't fit on one line.
   - It's hidden when no scenes exist, so nothing changes for a setup without scenes.
-  - With scenes but none active, it shows `DEFAULT`, which keeps it tappable.
+  - With scenes but none active, it shows `SCENE · DEFAULT ▾`, which keeps it tappable.
 - **Favorites list:** still one flat text-first list in group order, with no headers between groups. Move up and Move down in the long-press menu move an app within the group it's shown in (the highest-ranked active group that has it, or the override scene).
-- **App long-press menu:** "Add to favorites" / "Remove from favorites" becomes **Favorites…**, which opens a sheet with checkboxes:
+- **App long-press menu:** "Add to favorites" / "Remove from favorites" becomes **Favorites…**, which opens a sheet titled "Show Settings in" (with the app's name), a note ("Default apps always show. A scene's apps show while it's on.") and checkboxes:
   - Default.
   - Every scene.
   - A **New scene** field with an **Add** button.
