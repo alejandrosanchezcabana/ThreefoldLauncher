@@ -59,6 +59,7 @@ fun BrandSheet(
 ) {
     val back = remember { BackShrink() }
     val scope = rememberCoroutineScope()
+    val growBack = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.graphicsLayer {
@@ -78,7 +79,10 @@ fun BrandSheet(
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
         back.Follow {
-            scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismissRequest() }
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                // A finger on the sheet can stop the close; then it settles open again, at full size.
+                if (sheetState.isVisible) scope.launch { back.growBack(growBack) } else onDismissRequest()
+            }
         }
         content()
     }

@@ -1,6 +1,7 @@
 package app.threefoldlauncher.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -29,6 +30,11 @@ class BackShrink {
         progress.snapTo(0f)
     }
 
+    /** Back to full size, when the gesture is called off or the close it started doesn't happen. */
+    suspend fun growBack(spec: AnimationSpec<Float>) {
+        progress.animateTo(0f, spec)
+    }
+
     /** Follows the gesture. Goes inside the sheet's or menu's content, since its window has a back dispatcher of its own. */
     @Composable
     fun Follow(enabled: Boolean = true, onBack: () -> Unit) {
@@ -38,7 +44,7 @@ class BackShrink {
         NavigationBackHandler(
             state = gesture,
             isBackEnabled = enabled,
-            onBackCancelled = { scope.launch { progress.animateTo(0f, growBack) } },
+            onBackCancelled = { scope.launch { growBack(growBack) } },
             onBackCompleted = onBack,
         )
         val transition = gesture.transitionState

@@ -217,7 +217,7 @@ These are the rules every change to the UI is written and reviewed against (see 
 
 | Do | Don't |
 | --- | --- |
-| Keep the layout still under a finger | Hide or resize content mid-gesture, or let focusing a field hide a favorite (#195) |
+| Keep the layout still under a finger | Hide or resize content mid-gesture, or let focusing a field hide a favorite (#195). The predictive back shrink of a sheet or menu is the exception: it scales the whole surface without moving anything inside it, and shows where the gesture will go (#199) |
 | Hide a control that does nothing in the current state, such as the rail during search (#195) | Leave a control on screen that does nothing, unless a hint says why |
 | Keep empty placeholders small, a hairline line at most (#191) | Let an empty slot be the largest thing on the screen |
 | Design for any window size with window size classes (#192) | Pin a phone column to one edge on a tablet or unfolded screen, or assume portrait |
