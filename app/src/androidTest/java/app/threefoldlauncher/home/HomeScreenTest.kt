@@ -12,11 +12,13 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.findViewTreeCompositionContext
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
@@ -484,6 +486,9 @@ class HomeScreenTest {
         searchFor("sett")
         longPress(item(SETTINGS))
         tap(item(string(R.string.menu_favorites)))
+        // #194: the sheet asks where the app shows, and says what Default and a scene mean.
+        waitFor(hasText(compose.activity.getString(R.string.scenes_show_in, SETTINGS), ignoreCase = true))
+        waitFor(hasText(string(R.string.scenes_show_in_note)))
         val newScene = hasSetTextAction() and !hasTestTag(TestTags.SEARCH_FIELD)
         waitFor(newScene)
         compose.onNode(newScene).performTextInput(SCENE)
@@ -496,7 +501,11 @@ class HomeScreenTest {
         leaveSearchField()
 
         // No scene is on, so the scene line names Default; it opens the picker, then the settings.
-        val sceneLine = item(string(R.string.scenes_always))
+        // #194: it's a button that says it's about scenes, at least 48dp tall.
+        val sceneLine = item(compose.activity.getString(R.string.scenes_line, string(R.string.scenes_always))) and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        waitFor(sceneLine)
+        compose.onNode(sceneLine).assertHeightIsAtLeast(48.dp)
         tap(sceneLine)
         waitFor(hasText(string(R.string.scenes_manual_note)))
         tap(item(string(R.string.scenes_edit)))

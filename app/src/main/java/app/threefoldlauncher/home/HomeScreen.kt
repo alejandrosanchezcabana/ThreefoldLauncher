@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -68,6 +71,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,6 +105,7 @@ import app.threefoldlauncher.scenes.ScenesSettings
 import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagsSheet
+import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.ui.windowHeight
 import app.threefoldlauncher.ui.windowWidth
@@ -778,23 +784,44 @@ private fun FavoritesList(
     }
 }
 
-/** The active scenes, or the one picked by hand; tap to switch. */
+/** The active scenes, or the one picked by hand. An underlined ▾ control (#194); tap to switch. */
 @Composable
 private fun SceneLineRow(line: SceneLine, onClick: () -> Unit) {
     val names = line.names.ifEmpty { listOf(stringResource(R.string.scenes_always)) }.joinToString(" · ")
-    val text = if (line.manual) stringResource(R.string.scenes_line_manual, names) else names
-    Text(
-        text = cased(text),
-        style = MaterialTheme.typography.labelMedium,
-        letterSpacing = LocalLook.current.letterSpacing,
-        color = LocalContentColor.current.copy(alpha = 0.6f),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    val scene = if (line.manual) stringResource(R.string.scenes_line_manual, names) else names
+    val style = MaterialTheme.typography.labelMedium
+    val color = LocalContentColor.current.copy(alpha = 0.6f)
+    val underline = LocalContentColor.current.copy(alpha = 0.5f)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = MIN_TARGET)
             .padding(horizontal = 24.dp, vertical = 8.dp),
-    )
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier
+                .drawBehind {
+                    val stroke = 1.dp.toPx()
+                    val y = size.height - stroke / 2
+                    drawLine(underline, Offset(0f, y), Offset(size.width, y), stroke)
+                }
+                .padding(bottom = 4.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            // Wraps rather than truncate, with many scenes on or at large font sizes.
+            Text(
+                text = cased(stringResource(R.string.scenes_line, scene)),
+                style = style,
+                letterSpacing = LocalLook.current.letterSpacing,
+                color = color,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // Its own text, so TalkBack doesn't read the arrow out.
+            Text("▾", style = style, color = color, modifier = Modifier.padding(start = 6.dp).clearAndSetSemantics {})
+        }
+    }
 }
 
 @Composable
