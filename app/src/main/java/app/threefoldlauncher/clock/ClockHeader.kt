@@ -59,8 +59,8 @@ import kotlin.math.roundToInt
 
 /** What the header shows for weather. */
 sealed interface WeatherUi {
+    /** Off, or not loaded yet. The switch is in the style sheet, never a prompt here (#200). */
     data object Hidden : WeatherUi
-    data object NeedsPermission : WeatherUi
     data class Ready(val temperature: Int, val label: Int) : WeatherUi
 }
 
@@ -69,7 +69,6 @@ class HeaderActions(
     val onClock: () -> Unit,
     val onCalendar: () -> Unit,
     val onWeather: () -> Unit,
-    val onEnableWeather: () -> Unit,
     /** Long-press anywhere on the header: open the style picker. */
     val onLongPress: () -> Unit,
     /** False for a picture of the header: its parts take no taps or focus. */
@@ -77,7 +76,7 @@ class HeaderActions(
 ) {
     companion object {
         /** For a picture of the header, such as the style sheet's miniatures. */
-        val None = HeaderActions({}, {}, {}, {}, {}, enabled = false)
+        val None = HeaderActions({}, {}, {}, {}, enabled = false)
     }
 }
 
@@ -154,11 +153,13 @@ fun ClockHeader(
                     modifier = Modifier.alignBy(FirstBaseline),
                 )
             }
-            Spacer(Modifier.height(2.dp))
-            Row {
-                // Lines up with the date, past the accent dot.
-                Spacer(Modifier.width(17.dp))
-                WeatherPart(weather, actions, fontSize = 14.sp, singleLine = true, industrial = true)
+            if (weather is WeatherUi.Ready) {
+                Spacer(Modifier.height(2.dp))
+                Row {
+                    // Lines up with the date, past the accent dot.
+                    Spacer(Modifier.width(17.dp))
+                    WeatherPart(weather, actions, fontSize = 14.sp, singleLine = true, industrial = true)
+                }
             }
         }
         ClockStyle.Transit -> Column(padded) {
@@ -437,19 +438,6 @@ private fun WeatherPart(
     val spacing = if (industrial) INDUSTRIAL_TRACKING else TextUnit.Unspecified
     when (weather) {
         WeatherUi.Hidden -> Unit
-        WeatherUi.NeedsPermission -> Part(
-            text = caps(stringResource(if (temperatureOnly) R.string.weather_label else R.string.weather_enable)),
-            onClick = actions.onEnableWeather,
-            onClickLabel = R.string.weather_enable,
-            actions = actions,
-            fontSize = fontSize,
-            alpha = alpha,
-            center = center,
-            singleLine = singleLine,
-            fontFamily = family,
-            letterSpacing = spacing,
-            lineHeight = lineHeight,
-        )
         is WeatherUi.Ready -> Part(
             text = caps(
                 if (temperatureOnly) {

@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.threefoldlauncher.R
 import app.threefoldlauncher.style.ClockStyle
 import app.threefoldlauncher.style.LookStyle
 import app.threefoldlauncher.style.LookTheme
@@ -24,7 +25,7 @@ class HeaderCasingTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val actions = HeaderActions({}, {}, {}, {}, {})
+    private val actions = HeaderActions({}, {}, {}, {})
 
     /** Every piece of text the header shows. */
     private fun texts(): List<String> =
@@ -44,7 +45,7 @@ class HeaderCasingTest {
         var look by mutableStateOf(LookStyle.Industrial)
         compose.setContent {
             LookTheme(look.look) {
-                ClockHeader(style, WeatherUi.NeedsPermission, actions)
+                ClockHeader(style, WeatherUi.Ready(21, R.string.weather_partly_cloudy), actions)
             }
         }
         for (clock in listOf(ClockStyle.Classic, ClockStyle.Centered, ClockStyle.Compact)) {

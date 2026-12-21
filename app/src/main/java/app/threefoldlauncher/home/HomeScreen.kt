@@ -3,8 +3,6 @@ package app.threefoldlauncher.home
 import android.Manifest
 import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -107,6 +105,7 @@ import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagsSheet
 import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.TestTags
+import app.threefoldlauncher.ui.rememberPermissionRequest
 import app.threefoldlauncher.ui.windowHeight
 import app.threefoldlauncher.ui.windowWidth
 import app.threefoldlauncher.wallpaper.FreeBand
@@ -144,6 +143,7 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val firstRun by viewModel.firstRun.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
+    val weatherOn by viewModel.weatherOn.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
     val loadedLayout by widgets.layout.collectAsStateWithLifecycle()
@@ -185,9 +185,7 @@ fun HomeScreen(
     var bandBottom by remember { mutableFloatStateOf(0f) }
     var bandLeft by remember { mutableFloatStateOf(0f) }
     var bandRight by remember { mutableFloatStateOf(0f) }
-    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.onLocationPermissionResult(it)
-    }
+    val askLocation = rememberPermissionRequest(Manifest.permission.ACCESS_COARSE_LOCATION) { viewModel.refreshWeather() }
     val focusManager = LocalFocusManager.current
     // Computed here from the live query so results never lag the text field.
     // Apps first, so at the same rank Go launches an app rather than opening a tag.
@@ -338,7 +336,6 @@ fun HomeScreen(
                                                 onClock = viewModel::openClock,
                                                 onCalendar = viewModel::openCalendar,
                                                 onWeather = viewModel::openWeather,
-                                                onEnableWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                                                 onLongPress = {
                                                     stylePickerOpen = true
                                                     viewModel.onStyleOpened()
@@ -521,6 +518,11 @@ fun HomeScreen(
                     sample = state.favorites.firstOrNull() ?: state.apps?.firstOrNull(),
                     icons = viewModel.icons,
                     onClock = viewModel::setClockStyle,
+                    weatherOn = weatherOn,
+                    onWeather = { on ->
+                        viewModel.setWeather(on)
+                        if (on && !viewModel.hasWeatherPermission()) askLocation()
+                    },
                     onLook = viewModel::setLookStyle,
                     onIcons = viewModel::setIconStyle,
                     dotsOn = viewModel.dotsAllowed,

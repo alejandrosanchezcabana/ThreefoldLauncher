@@ -49,7 +49,7 @@ object Backup {
         "favorites" to mapOf("keys" to "string", "scenes" to "string", "scenes_unreadable" to "string", "scene_override" to "string"),
         "tags" to mapOf("tags" to "string"),
         "news" to mapOf("feeds" to "string", "disabled" to "string", "catalog_version" to "int"),
-        "style" to mapOf("clock" to "string", "look" to "string", "icons" to "string"),
+        "style" to mapOf("clock" to "string", "look" to "string", "icons" to "string", "weather" to "boolean"),
         "wallpaper" to mapOf("theme_design" to "string"),
     )
 

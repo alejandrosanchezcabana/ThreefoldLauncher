@@ -59,7 +59,7 @@ private fun ChecklistLine(step: FirstRunStep, done: Boolean) {
     }
 }
 
-/** A hairline box, ticked when [done]. In ink, not red: it reports a state, and there are three of them. */
+/** A hairline box, ticked when [done]. In ink, not red: it reports a state, and there are several of them. */
 @Composable
 private fun TickBox(done: Boolean, color: Color) {
     // In sp, so it grows with the text beside it.

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.threefoldlauncher.R
 import app.threefoldlauncher.clock.ClockHeader
 import app.threefoldlauncher.clock.HeaderActions
 import app.threefoldlauncher.clock.WeatherUi
@@ -41,7 +42,7 @@ class FontScaleTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val actions = HeaderActions({}, {}, {}, {}, {})
+    private val actions = HeaderActions({}, {}, {}, {})
 
     /** The header's date texts: every text naming today's month or weekday, with its layout. */
     private fun dates(): List<Pair<String, TextLayoutResult>> {
@@ -73,7 +74,7 @@ class FontScaleTest {
                 LookTheme(LookStyle.Industrial.look) {
                     // A narrow phone: 360dp wide.
                     Box(Modifier.width(360.dp)) {
-                        ClockHeader(style, WeatherUi.NeedsPermission, actions)
+                        ClockHeader(style, WeatherUi.Ready(21, R.string.weather_partly_cloudy), actions)
                     }
                 }
             }
