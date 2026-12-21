@@ -60,7 +60,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
 ## Type
 
 - **UI labels:** monospace capitals with letter spacing (1.5sp for lists, 2sp for the clock's date and weather). The source strings stay in sentence case, and `cased()` uppercases them per locale.
-- **Long reading:** News headlines, News's empty hints, notes, text field and location errors, the text of a confirmation and license texts use the look's prose typeface (`Look.proseFamily`): the system sans in Industrial, the look's own typeface in the others. A headline's source and age, notes that only report a status, and a failed feed's line (a status and its address) stay in the label typeface.
+- **Long reading:** News headlines, News's empty hints, the hint of a widget that can't load, notes, text field and location errors, the text of a confirmation and license texts use the look's prose typeface (`Look.proseFamily`): the system sans in Industrial, the look's own typeface in the others. A headline's source and age, notes that only report a status, and a failed feed's line (a status and its address) stay in the label typeface.
 - **Clock numerals:** the 5×7 dot matrix (`clock/DotMatrix.kt`), never a font. Dots have a radius of 0.36 of the pitch. Unlit dots are 12%, or 9% below a 7dp pitch, where a denser grid would crowd the digits.
 - **Other clock styles:** Classic, Centered and Compact set the time in the look's typeface rather than the matrix, with the date and weather at 18sp (16sp for Centered and Compact). They suit the non-Industrial looks.
 - **Dot-matrix clock styles:** all share the matrix, hairlines and one red mark, and differ in size and layout.
@@ -130,7 +130,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Layout
 
-- **Side padding:** 24dp for list and header text. Widgets and the search field (pill or underline) sit inset 16dp from the screen edges.
+- **Side padding:** 24dp for list and header text. A dialog has its own margin, so notes and messages in it add none (`Note(…, inset = 0.dp)`). Widgets and the search field (pill or underline) sit inset 16dp from the screen edges.
 - **Main page, top to bottom:** clock header, the now-playing strip (only while something plays, or for a couple of minutes after it's paused), widget row (short, medium or tall: 96, 128 or 168dp, tall by default, from any row widget's long-press menu; one 48dp line while it's empty), favorites (bottom-aligned, with the scene line on top when scenes exist, and the first-run checklist above both until it's done; see [SCENES.md](SCENES.md)), search field. The A-Z rail runs down the right edge.
 - **Window size:** Main is laid out by the window's size class (`HomeLayout`), so split screen and a phone on its side count too.
   - **Compact** (under 600dp, a phone upright): the one column above.
@@ -241,5 +241,4 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
-- A widget that can't load shows a centred title and a hint in capitals at 45% of the content colour (`copy(alpha = 0.45f)` sets it outright), below secondary text's 60–85% (#218).
 - Sheets and menus use stock timing and don't follow predictive back (#199).

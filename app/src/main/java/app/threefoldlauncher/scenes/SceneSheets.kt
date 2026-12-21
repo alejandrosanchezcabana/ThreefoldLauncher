@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -474,16 +475,17 @@ internal fun AddPlaceDialog(
                         radiusSlider.value = radius.toFloat()
                     },
                 )
-                Note(stringResource(R.string.scenes_place_here))
+                Note(stringResource(R.string.scenes_place_here), inset = 0.dp)
                 when {
-                    locating -> Note(stringResource(R.string.scenes_locating), status = true)
+                    locating -> Note(stringResource(R.string.scenes_locating), status = true, inset = 0.dp)
                     off -> {
                         Text(
                             stringResource(R.string.scenes_location_off),
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = LocalLook.current.proseFamily,
                         )
-                        QuietButton(onClick = {
+                        // Moved out by the button's own 12dp padding, so its text lines up with the message.
+                        QuietButton(modifier = Modifier.offset(x = (-12).dp), onClick = {
                             val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             val _ = runCatching { context.startActivity(intent) }
                         }) { Text(cased(stringResource(R.string.scenes_turn_on_location)), letterSpacing = spacing) }
