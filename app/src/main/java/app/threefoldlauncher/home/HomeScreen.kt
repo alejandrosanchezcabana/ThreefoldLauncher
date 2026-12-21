@@ -36,6 +36,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
@@ -66,6 +68,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -782,7 +786,8 @@ private fun FavoritesList(
         }.collect { currentOnTop(it) }
     }
     // When the keyboard leaves too little room for them all, the last favorite stays in view, next to the
-    // search field, rather than the first (#195). The list goes back to where it was once the keyboard is down.
+    // search field, rather than the first (#195). The list goes back to where it was once the keyboard is down,
+    // unless it was touched meanwhile.
     var beforeKeyboard by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
     // Taken before the layout that folds the header, which already moves a list scrolled to its end.
     DisposableEffect(listState, keyboardUp) {
@@ -808,7 +813,19 @@ private fun FavoritesList(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().onGloballyPositioned { viewportTop = it.positionInWindow().y },
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { viewportTop = it.positionInWindow().y }
+            .pointerInput(keyboardUp) {
+                // A touched list stays where it is: a long-press menu puts the keyboard down as it opens, and
+                // would close with its row if that scrolled away.
+                if (keyboardUp) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        beforeKeyboard = null
+                    }
+                }
+            },
         verticalArrangement = Arrangement.Bottom,
     ) {
         if (state.apps != null && firstRun != null && FirstRun.shows(firstRun)) {

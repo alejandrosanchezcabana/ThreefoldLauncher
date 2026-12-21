@@ -1,5 +1,6 @@
 package app.threefoldlauncher.home
 
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Process
 import android.os.UserManager
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
@@ -113,12 +115,11 @@ class SmallPhoneTest {
         assertEquals("still on the second widget", second, position(), 1f)
     }
 
-    @Test
-    fun theLastFavoriteStaysInViewAndTheListGoesBackToWhereItWas() {
+    /** Every app but the launcher itself, so there are more than fit. */
+    private fun makeEveryAppAFavorite(): List<LauncherActivityInfo> {
         val context = compose.activity
         val user = Process.myUserHandle()
         val serial = context.getSystemService(UserManager::class.java).getSerialNumberForUser(user)
-        // Every app but the launcher itself, so there are more than fit.
         val apps = context.getSystemService(LauncherApps::class.java).getActivityList(null, user)
             .filter { it.componentName.packageName != context.packageName }
             .distinctBy { it.label.toString().lowercase() }
@@ -127,6 +128,12 @@ class SmallPhoneTest {
                 apps.fold(config) { acc, app -> Scenes.setAlways(acc, AppKeys.of(serial, app.componentName), true) }
             }
         }
+        return apps
+    }
+
+    @Test
+    fun theLastFavoriteStaysInViewAndTheListGoesBackToWhereItWas() {
+        val apps = makeEveryAppAFavorite()
         val first = row(apps.first().label.toString())
         val last = row(apps.last().label.toString())
         // By where it is, not what it holds, since that changes as it scrolls: News, beside Main, has a list too.
@@ -146,6 +153,22 @@ class SmallPhoneTest {
 
         closeKeyboard()
         assertEquals("back where it was", rest, bounds(last))
+    }
+
+    /** Its menu takes focus, which puts the keyboard down: going back to the old position would take the row, and the menu, away. */
+    @Test
+    fun aFavoriteReachedWithTheKeyboardUpKeepsItsMenu() {
+        val apps = makeEveryAppAFavorite()
+        val last = row(apps.last().label.toString())
+        compose.waitUntil("the favorites show", TIMEOUT_MS) { shown(row(apps.first().label.toString())) }
+        check(!shown(last)) { "Only ${apps.size} favorites, and they all fit: nothing to test" }
+
+        openKeyboard()
+        compose.waitUntil("the last favorite is in view", TIMEOUT_MS) { shown(last) }
+        compose.onNode(last).performTouchInput { longClick() }
+        compose.waitUntil("its menu opens", TIMEOUT_MS) { shown(hasTestTag(TestTags.MENU)) }
+        closeKeyboard()
+        assertTrue("the menu is still open", shown(hasTestTag(TestTags.MENU)))
     }
 
     private companion object {
