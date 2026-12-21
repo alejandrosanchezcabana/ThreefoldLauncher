@@ -2,7 +2,6 @@ package app.threefoldlauncher.news
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -207,19 +205,17 @@ private fun ageText(age: Age): String = when (age.unit) {
     AgeUnit.Weeks -> stringResource(R.string.news_age_weeks, age.value)
 }
 
-/** Scrollable so pull to refresh still works on an empty page. */
+/** Prose, so left-aligned with the page's title and in sentence case. Scrollable so pull to refresh still works on an empty page. */
 @Composable
-private fun EmptyHint(text: Int) {
+internal fun EmptyHint(text: Int) {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = cased(stringResource(text)),
-                    textAlign = TextAlign.Center,
-                    letterSpacing = LocalLook.current.letterSpacing,
-                    color = LocalContentColor.current.copy(alpha = 0.7f),
-                )
-            }
+            Text(
+                text = stringResource(text),
+                fontFamily = LocalLook.current.proseFamily,
+                color = LocalContentColor.current.copy(alpha = 0.7f),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+            )
         }
     }
 }
