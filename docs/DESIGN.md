@@ -129,7 +129,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 
 ## Layout
 
-- **Side padding:** 24dp for list and header text. Widgets and the search field (pill or underline) sit inset 16dp from the screen edges.
+- **Side padding:** 24dp for list and header text. A dialog has its own margin, so notes and messages in it add none (`Note(…, inset = 0.dp)`). Widgets and the search field (pill or underline) sit inset 16dp from the screen edges.
 - **Main page, top to bottom:** clock header, the now-playing strip (only while something plays, or for a couple of minutes after it's paused), widget row (short, medium or tall: 96, 128 or 168dp, tall by default, from any row widget's long-press menu; one 48dp line while it's empty), favorites (bottom-aligned, with the scene line on top when scenes exist, and the first-run checklist above both until it's done; see [SCENES.md](SCENES.md)), search field. The A-Z rail runs down the right edge.
 - **Window size:** Main is laid out by the window's size class (`HomeLayout`), so split screen and a phone on its side count too.
   - **Compact** (under 600dp, a phone upright): the one column above.
