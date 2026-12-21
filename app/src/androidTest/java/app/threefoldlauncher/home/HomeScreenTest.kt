@@ -496,6 +496,7 @@ class HomeScreenTest {
         compose.waitForIdle()
         search.assertIsNotDisplayed()
         compose.onAllNodes(newsTitle).onFirst().assertIsNotDisplayed()
+        compose.onNode(hasText(string(R.string.widgets_title), ignoreCase = true)).assertIsDisplayed()
         back()
         search.assertIsDisplayed()
     }

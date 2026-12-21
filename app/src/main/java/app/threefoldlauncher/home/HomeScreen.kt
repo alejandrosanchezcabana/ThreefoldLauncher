@@ -112,6 +112,7 @@ import app.threefoldlauncher.style.cased
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagsSheet
 import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.PageTitle
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.ui.rememberPermissionRequest
 import app.threefoldlauncher.ui.windowHeight
@@ -683,6 +684,7 @@ fun HomeScreen(
             widgets.pickerFor?.let { target ->
                 WidgetPicker(
                     loadOptions = widgets::options,
+                    icons = viewModel.icons,
                     onPick = { info -> onAddWidget(target, info) },
                     onDismiss = widgets::closePicker,
                 )
@@ -707,19 +709,30 @@ private fun WidgetsPage(
     onRemovePage: (() -> Unit)?,
     bottomSpace: Dp,
 ) {
-    WidgetPageStack(
-        ids = ids,
-        target = target,
-        repository = widgets.repository,
-        onAdd = widgets::openPicker,
-        onRemove = widgets::remove,
-        onSettings = onSettings,
-        onEditStack = widgets::openStackEditor,
-        onAddPage = widgets::addPage,
-        onRemovePage = onRemovePage,
-        // Fills the page down to the bottom edge (no dock), less the page indicator's room.
-        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = bottomSpace),
-    )
+    // Fills the page down to the bottom edge (no dock), less the page indicator's room.
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(bottom = bottomSpace)) {
+        Inked {
+            HeaderPlate {
+                // As tall as News's title row, which holds a button, so the titles line up from page to page.
+                Box(
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp).heightIn(min = MIN_TARGET),
+                    contentAlignment = Alignment.CenterStart,
+                ) { PageTitle(stringResource(R.string.widgets_title)) }
+            }
+        }
+        WidgetPageStack(
+            ids = ids,
+            target = target,
+            repository = widgets.repository,
+            onAdd = widgets::openPicker,
+            onRemove = widgets::remove,
+            onSettings = onSettings,
+            onEditStack = widgets::openStackEditor,
+            onAddPage = widgets::addPage,
+            onRemovePage = onRemovePage,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+    }
 }
 
 /** Dots for the pages, the current one in the accent colour. Shown only with more than the three fixed pages. */

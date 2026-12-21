@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
 import android.content.pm.LauncherApps
 import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -16,6 +18,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.threefoldlauncher.apps.InstalledApp
 import app.threefoldlauncher.data.resilient
 import java.io.IOException
 import org.xmlpull.v1.XmlPullParser
@@ -33,7 +36,7 @@ private val Context.widgetsDataStore by preferencesDataStore(
 data class WidgetSettings(val activity: ComponentName, val standard: Boolean)
 
 /** A widget the user can add, for the picker. */
-data class WidgetOption(val appLabel: String, val label: String, val info: AppWidgetProviderInfo)
+data class WidgetOption(val app: InstalledApp, val label: String, val info: AppWidgetProviderInfo)
 
 /** Hosted widgets: the system host, which ids sit in which stack, and the providers to add from. */
 class WidgetRepository(context: Context) {
@@ -79,14 +82,20 @@ class WidgetRepository(context: Context) {
     fun options(): List<WidgetOption> {
         val pm = appContext.packageManager
         val collator = Collator.getInstance()
+        val userManager = appContext.getSystemService(UserManager::class.java)
+        // One per app and profile, shared by its widgets.
+        val apps = HashMap<Pair<String, UserHandle>, InstalledApp>()
         return launcherApps.profiles
             .flatMap { manager.getInstalledProvidersForProfile(it) }
             .map { info ->
-                val appLabel = runCatching { pm.getApplicationLabel(info.activityInfo.applicationInfo).toString() }
-                    .getOrDefault(info.provider.packageName)
-                WidgetOption(appLabel, info.loadLabel(pm), info)
+                val app = apps.getOrPut(info.provider.packageName to info.profile) {
+                    val appInfo = info.activityInfo.applicationInfo
+                    val label = runCatching { pm.getApplicationLabel(appInfo).toString() }.getOrDefault(info.provider.packageName)
+                    InstalledApp(userManager.getSerialNumberForUser(info.profile), label, appInfo, info.profile)
+                }
+                WidgetOption(app, info.loadLabel(pm), info)
             }
-            .sortedWith(compareBy<WidgetOption, String>(collator) { it.appLabel }.thenBy(collator) { it.label })
+            .sortedWith(compareBy<WidgetOption, String>(collator) { it.app.label }.thenBy(collator) { it.label })
     }
 
     /**
