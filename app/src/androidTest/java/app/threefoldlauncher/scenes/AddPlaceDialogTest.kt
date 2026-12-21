@@ -1,6 +1,6 @@
 package app.threefoldlauncher.scenes
 
-import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -41,8 +41,9 @@ class AddPlaceDialogTest {
         compose.onNode(hasText(string(R.string.scenes_save), ignoreCase = true)).performClick()
     }
 
+    /** Unclipped, since on a small screen the keyboard can leave the last lines no room. */
     private fun left(text: String): Float =
-        compose.onNodeWithText(text, ignoreCase = true, useUnmergedTree = true).getBoundsInRoot().left.value
+        compose.onNodeWithText(text, ignoreCase = true, useUnmergedTree = true).getUnclippedBoundsInRoot().left.value
 
     private fun assertLinesUp(message: Int) {
         val margin = left(string(R.string.scenes_radius, "1 km"))
