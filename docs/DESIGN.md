@@ -145,6 +145,9 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 ## Motion and feedback
 
 - Motion is short and functional: page swipes, list jumps, the now-playing strip folding in and out, and the News page's blur fading with the swipe. There are no decorative animations, bounces or parallax.
+- **Springs:** critically damped (damping 1.0), so nothing overshoots. `BrandMotion` (`ui/theme/BrandMotion.kt`) is the motion scheme of every Material component, sheets and menus included: Material's standard stiffness without its slight overshoot. The launcher's own springs use the same damping.
+- **Stack dots:** the marked dot moves with the swipe between a stack's widgets and settles with it, rather than jumping at the end.
+- **Predictive back:** a sheet or menu shrinks by up to 10% as the finger moves in from the edge (a sheet towards its bottom edge), closes on release, and grows back if the gesture is called off (`BackShrink`).
 - Haptics are reserved for long-press (from `combinedClickable`, or `HapticFeedbackConstants.LONG_PRESS` on widget host views) and letter changes on the rail.
 
 ## Copy
@@ -240,5 +243,4 @@ Where the app still breaks the rules above, with the issue that fixes each. Clos
 
 - Search centres "No apps found", keeps the rail, and focusing the field hides a favorite (#195).
 - The widget picker's app groups have no icon, only some widgets show their size, and its headers clip under the search field as the list scrolls (#196).
-- Sheets and menus use stock timing and don't follow predictive back (#199).
 - "Show weather" stays in the clock header until weather is on, and the style sheet has no weather switch (#200).

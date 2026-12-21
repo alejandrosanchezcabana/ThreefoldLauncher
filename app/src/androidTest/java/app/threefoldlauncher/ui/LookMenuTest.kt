@@ -36,14 +36,16 @@ class LookMenuTest {
 
     private var open by mutableStateOf(true)
     private var picked: String? = null
+    private var dismissals = 0
+    private val gesture = BackGesture(compose)
 
-    private fun entry(label: String) = MenuEntry(label) { picked = label }
+    private fun entry(label: String) = MenuEntry(label, icon = { if (label == "Up") gesture.Attach() }) { picked = label }
 
     private fun show() = compose.setContent {
         ThreefoldTheme(lightWallpaper = false) {
             Box(Modifier.fillMaxSize().padding(top = 100.dp)) {
                 Box(Modifier.fillMaxWidth().height(48.dp).testTag(ROW)) {
-                    LookMenu(open, onDismissRequest = { open = false }, offset = ROW_MENU_OFFSET) {
+                    LookMenu(open, onDismissRequest = { dismissals++; open = false }, offset = ROW_MENU_OFFSET) {
                         MenuContent(listOf(listOf(entry("Up"), entry("Down")), emptyList(), listOf(entry("Info"))), entry("Remove"))
                     }
                 }
@@ -85,6 +87,30 @@ class LookMenuTest {
         compose.waitForIdle()
         assertEquals("Info", picked)
         compose.onAllNodesWithTag(TestTags.MENU).assertCountEquals(0)
+    }
+
+    private val menuWidth get() = compose.onNodeWithTag(TestTags.MENU).fetchSemanticsNode().boundsInRoot.width
+
+    /** #199: the menu shrinks under the back gesture, comes back when it's called off, and closes once on release. */
+    @Test
+    fun itFollowsTheBackGesture() {
+        show()
+        val full = menuWidth
+        gesture.dragTo(.5f)
+        assertTrue("$menuWidth wide mid-gesture, $full before", menuWidth < full * .97f)
+        gesture.cancel()
+        assertEquals(full, menuWidth, 1f)
+        assertEquals(0, dismissals)
+
+        gesture.dragTo(.5f)
+        gesture.release()
+        assertEquals(1, dismissals)
+        compose.onAllNodesWithTag(TestTags.MENU).assertCountEquals(0)
+
+        // Opened again, it's back to full size.
+        open = true
+        compose.waitForIdle()
+        assertEquals(full, menuWidth, 1f)
     }
 
     private companion object {

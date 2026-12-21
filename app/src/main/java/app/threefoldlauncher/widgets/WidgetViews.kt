@@ -2,6 +2,7 @@ package app.threefoldlauncher.widgets
 
 import android.os.Bundle
 import android.util.SizeF
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
@@ -34,13 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.threefoldlauncher.R
@@ -52,6 +55,7 @@ import app.threefoldlauncher.ui.MIN_TARGET
 import app.threefoldlauncher.ui.MenuContent
 import app.threefoldlauncher.ui.MenuEntry
 import app.threefoldlauncher.ui.QuietButton
+import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.ui.theme.Inked
 
 /** One entry of a widget's long-press menu. */
@@ -219,7 +223,7 @@ private fun WidgetCell(
             HostedWidget(id = id, repository = repository, menu = { menu(id) })
         }
         if (ids.size > 1 || reserveDots) {
-            Dots(count = if (ids.size > 1) ids.size else 0, current = pagerState.currentPage)
+            Dots(count = if (ids.size > 1) ids.size else 0, position = { pagerState.currentPage + pagerState.currentPageOffsetFraction })
         }
     }
 }
@@ -320,24 +324,27 @@ internal fun UnavailableWidget(onMenu: () -> Unit) {
     }
 }
 
+/**
+ * A stack's position dots. The marked dot is at [position], a page and the fraction swiped past it, so it
+ * moves with the finger and settles with the stack's own critically damped spring (#199).
+ */
 @Composable
-private fun Dots(count: Int, current: Int) {
+internal fun Dots(count: Int, position: () -> Float) {
     val color = LocalContentColor.current
     val accent = LocalLook.current.accent ?: color
-    Row(
-        modifier = Modifier.fillMaxWidth().height(DOTS_HEIGHT),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-    ) {
-        repeat(count) { index ->
-            Box(
-                Modifier
-                    .size(5.dp)
-                    .background(if (index == current) accent else color.copy(alpha = 0.35f), CircleShape),
-            )
-        }
+    Canvas(Modifier.fillMaxWidth().height(DOTS_HEIGHT).testTag(TestTags.STACK_DOTS)) {
+        if (count == 0) return@Canvas
+        val step = (DOT + DOT_GAP).toPx()
+        // From the first page's dot, on the right in right-to-left layouts, like the pages.
+        val direction = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
+        fun dot(at: Float) = Offset(center.x + direction * (at - (count - 1) / 2f) * step, center.y)
+        repeat(count) { drawCircle(color.copy(alpha = 0.35f), DOT.toPx() / 2, dot(it.toFloat())) }
+        drawCircle(accent, DOT.toPx() / 2, dot(position().coerceIn(0f, count - 1f)))
     }
 }
+
+private val DOT = 5.dp
+private val DOT_GAP = 6.dp
 
 /** The empty widget row: its label and a hairline, as tall as a touch target, in line with the text around it. */
 @Composable
