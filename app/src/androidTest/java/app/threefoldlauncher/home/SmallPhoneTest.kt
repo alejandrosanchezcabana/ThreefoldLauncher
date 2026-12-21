@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -168,16 +169,18 @@ class SmallPhoneTest {
         val rail = hasTestTag(TestTags.ALPHABET_RAIL)
         compose.onNode(row).performTouchInput { longClick() }
         compose.waitUntil("its menu opens", TIMEOUT_MS) { shown(menu) }
-        closeKeyboard()
+        compose.waitUntil("the keyboard goes", TIMEOUT_MS) { !keyboardShown() }
+        compose.waitForIdle()
         assertTrue("the menu is still open", shown(menu))
         assertTrue("its row is still in the list", shown(row))
         assertTrue("the layout waits for the menu", !shown(rail))
 
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitUntil("the menu closes", TIMEOUT_MS) { !shown(menu) }
-        // The search field can take the keyboard back with the focus.
-        closeKeyboard()
         compose.waitUntil("the layout is back", TIMEOUT_MS) { shown(rail) }
+        // The search field let go of the focus, so it doesn't bring the keyboard back with the window's.
+        compose.onNode(search).assertIsNotFocused()
+        assertTrue("the keyboard stays down", !keyboardShown())
     }
 
     @Test
@@ -207,6 +210,7 @@ class SmallPhoneTest {
             compose.waitForIdle()
         }
         menuOutlivesTheKeyboard(first)
+        assertTrue("the list stays where it was scrolled to", shown(first))
     }
 
     private companion object {

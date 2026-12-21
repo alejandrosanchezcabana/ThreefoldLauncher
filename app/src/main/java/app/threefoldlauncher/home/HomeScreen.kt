@@ -427,7 +427,11 @@ fun HomeScreen(
                                                 shortcuts = actions.shortcuts,
                                                 onShortcut = actions.onShortcut,
                                                 onMove = viewModel::moveFavorite,
-                                                onMenu = { open -> menuHoldsLayout = open && keyboardUp },
+                                                onMenu = { open ->
+                                                    menuHoldsLayout = open && keyboardUp
+                                                    // Or the field would bring the keyboard back as the menu closes.
+                                                    if (menuHoldsLayout) focusManager.clearFocus()
+                                                },
                                             ),
                                             canUninstall = viewModel::canUninstall,
                                             onSceneLine = { sceneSwitcherOpen = true },
