@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 19 December 2026
+Last updated: 22 December 2026
 
 Threefold Launcher ("Threefold") is an open-source Android home screen, published at [github.com/alejandrosanchezcabana/ThreefoldLauncher](https://github.com/alejandrosanchezcabana/ThreefoldLauncher). This policy covers the app.
 
@@ -40,7 +40,7 @@ Android's own backup can copy Threefold's settings to your Google account, as it
 
 ## Children
 
-Threefold isn't directed at children and collects no personal data from anyone.
+Threefold isn't directed at children. It doesn't ask anyone's age, so it treats everyone the same: what it sends is listed under [What leaves your phone](#what-leaves-your-phone).
 
 ## Changes
 
