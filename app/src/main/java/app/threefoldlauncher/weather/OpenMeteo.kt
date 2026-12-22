@@ -14,12 +14,13 @@ data class CurrentWeather(
 object OpenMeteo {
 
     /**
-     * Coordinates are rounded to 2 decimals (about 1 km), which is all a current-weather
-     * lookup needs, so the exact location never leaves the phone.
+     * Coordinates are rounded to 1 decimal (about 11 km), near enough for current weather, so the
+     * exact location never leaves the phone. Google Play counts anything finer than about 3 km² as
+     * precise location, which 2 decimals would be once precise location is granted for scenes.
      */
     fun currentUrl(latitude: Double, longitude: Double, fahrenheit: Boolean): String = String.format(
         Locale.ROOT,
-        "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f" +
+        "https://api.open-meteo.com/v1/forecast?latitude=%.1f&longitude=%.1f" +
             "&current=temperature_2m,weather_code,is_day&temperature_unit=%s",
         latitude,
         longitude,

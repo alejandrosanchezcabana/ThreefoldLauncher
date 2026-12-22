@@ -9,7 +9,7 @@ class OpenMeteoTest {
     @Test
     fun `url rounds coordinates and picks the unit`() {
         assertEquals(
-            "https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-3.70" +
+            "https://api.open-meteo.com/v1/forecast?latitude=40.4&longitude=-3.7" +
                 "&current=temperature_2m,weather_code,is_day&temperature_unit=celsius",
             OpenMeteo.currentUrl(40.41678, -3.70379, fahrenheit = false),
         )
