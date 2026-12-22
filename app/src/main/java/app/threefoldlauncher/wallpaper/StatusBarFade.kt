@@ -1,11 +1,16 @@
 package app.threefoldlauncher.wallpaper
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -116,19 +121,24 @@ val LocalStatusBarFade = compositionLocalOf<StatusBarFade?> { null }
  * Draws [LocalStatusBarFade], if any, over the wallpaper. It goes behind the pages, so it never covers their text.
  * [newsAmount] is how far News is in (0 = none, 1 = full): under light text its scrim is black ([WallpaperBlur]),
  * which does the fade's job, so the fade leaves as that comes in. Both together would be too dark for dark icons.
+ * A new strength eases in: News's no-blur scrim changes what's behind the bar halfway through a swipe.
  */
 @Composable
 fun StatusBarFadeLayer(newsAmount: () -> Float, modifier: Modifier = Modifier) {
-    val fade = LocalStatusBarFade.current ?: return
+    val fade = LocalStatusBarFade.current
+    val strength = animateFloatAsState(fade?.alpha ?: 0f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "status bar fade")
+    // The last colour stays while a fade that's no longer needed eases out.
+    val lastColor = remember { mutableIntStateOf(StatusBarFade.WHITE) }
+    SideEffect { if (fade != null) lastColor.intValue = fade.color }
     val statusBars = WindowInsets.statusBars
     val darkScrim = !LocalLightWallpaper.current
     Canvas(modifier.fillMaxSize()) {
         // None in a window away from the top of the screen, such as the lower half of a split one.
         val height = statusBars.getTop(this) * StatusBarFade.END
         if (height <= 0f) return@Canvas
-        val alpha = fade.alpha * if (darkScrim) 1 - newsAmount().coerceIn(0f, 1f) else 1f
+        val alpha = strength.value * if (darkScrim) 1 - newsAmount().coerceIn(0f, 1f) else 1f
         if (alpha <= 0f) return@Canvas
-        val color = Color(fade.color)
+        val color = Color(fade?.color ?: lastColor.intValue)
         val stops = Array(STOPS + 1) {
             val at = it / STOPS.toFloat()
             at to color.copy(alpha = alpha * StatusBarFade.strength(at * StatusBarFade.END))
