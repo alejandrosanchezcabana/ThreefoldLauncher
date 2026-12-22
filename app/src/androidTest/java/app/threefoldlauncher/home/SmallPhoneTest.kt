@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -55,6 +56,9 @@ class SmallPhoneTest {
 
     private val search = hasTestTag(TestTags.SEARCH_FIELD)
 
+    /** Goes and comes back with the clock and widgets. */
+    private val rail = hasTestTag(TestTags.ALPHABET_RAIL)
+
     /** By where it is, not what it holds, since that changes as it scrolls: News, beside Main, has a list too. */
     private val list = hasScrollToIndexAction() and !hasTestTag(TestTags.HOME_PAGER) and SemanticsMatcher("is on screen") {
         it.positionInRoot.x >= 0f && it.positionInRoot.x < compose.activity.window.decorView.width
@@ -74,12 +78,15 @@ class SmallPhoneTest {
         compose.waitUntil("search shows", TIMEOUT_MS) { shown(search) }
         compose.onNode(search).performClick()
         compose.waitUntil("the keyboard is up", TIMEOUT_MS) { keyboardShown() }
+        // The insets reach the layout a little after that.
+        compose.waitUntil("the layout makes way", TIMEOUT_MS) { !shown(rail) }
         compose.waitForIdle()
     }
 
     private fun closeKeyboard() {
         compose.runOnUiThread { compose.activity.currentFocus?.clearFocus() }
         compose.waitUntil("the keyboard is down", TIMEOUT_MS) { !keyboardShown() }
+        compose.waitUntil("the layout is back", TIMEOUT_MS) { shown(rail) }
         compose.waitForIdle()
     }
 
@@ -157,7 +164,7 @@ class SmallPhoneTest {
         assertTrue("it's above the search field", lifted.bottom <= bounds(search).top + 1f)
 
         closeKeyboard()
-        assertEquals("back where it was", rest, bounds(last))
+        compose.waitUntil("it's back where it was", TIMEOUT_MS) { shown(last) && bounds(last) == rest }
     }
 
     /**
@@ -166,7 +173,6 @@ class SmallPhoneTest {
      */
     private fun menuOutlivesTheKeyboard(row: SemanticsMatcher) {
         val menu = hasTestTag(TestTags.MENU)
-        val rail = hasTestTag(TestTags.ALPHABET_RAIL)
         compose.onNode(row).performTouchInput { longClick() }
         compose.waitUntil("its menu opens", TIMEOUT_MS) { shown(menu) }
         compose.waitUntil("the keyboard goes", TIMEOUT_MS) { !keyboardShown() }
@@ -211,6 +217,24 @@ class SmallPhoneTest {
         }
         menuOutlivesTheKeyboard(first)
         assertTrue("the list stays where it was scrolled to", shown(first))
+    }
+
+    @Test
+    fun aSheetsKeyboardLeavesThePageBehindItAlone() {
+        val first = row(makeEveryAppAFavorite().first().label.toString())
+        compose.waitUntil("the favorites show", TIMEOUT_MS) { shown(first) }
+        compose.onNode(first).performTouchInput { longClick() }
+        val tags = row(compose.activity.getString(R.string.menu_tags))
+        compose.waitUntil("its menu opens", TIMEOUT_MS) { shown(tags) }
+        compose.onNode(tags).performClick()
+        val newTag = hasSetTextAction() and !search
+        compose.waitUntil("the sheet opens", TIMEOUT_MS) { shown(newTag) }
+        compose.waitForIdle()
+        compose.onNode(newTag).performClick()
+        compose.waitUntil("the keyboard is up", TIMEOUT_MS) { keyboardShown() }
+        // Time for the insets to reach the layout; there's nothing to wait for when all is well.
+        val moved = runCatching { compose.waitUntil(1_500) { !shown(rail) || !shown(first) } }.isSuccess
+        assertTrue("the rail and the favorites stay", !moved)
     }
 
     private companion object {

@@ -66,12 +66,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -266,11 +268,24 @@ fun HomeScreen(
     val twoPanes = layout == HomeLayout.Expanded
     val ime = WindowInsets.ime
     val density = LocalDensity.current
-    // From its first frame up to its last one down, so the header only comes back once there's room for it.
+    val imeUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    // This window also gets the insets of a keyboard opened by a field in a sheet, which must not move the page
+    // behind it. So the keyboard counts once it's up for the search field, in this window, and until it's fully
+    // down, when there's room for the header again.
+    val windowInfo = LocalWindowInfo.current
+    var searchFocused by remember { mutableStateOf(false) }
+    var searchKeyboard by remember { mutableStateOf(false) }
+    LaunchedEffect(windowInfo) {
+        snapshotFlow { imeUp to searchFocused }.collect { (up, focused) ->
+            // The window's focus isn't watched: it comes back as a sheet closes, with the sheet's keyboard still
+            // on its way down.
+            if (!up) searchKeyboard = false else if (focused && windowInfo.isWindowFocused) searchKeyboard = true
+        }
+    }
     // A favorite's menu takes focus, which puts the keyboard down. The layout waits for the menu to close, since
     // the header coming back could push the row out of the list, and the menu goes with its row.
     var menuHoldsLayout by remember { mutableStateOf(false) }
-    val keyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 || menuHoldsLayout } }
+    val keyboardUp = imeUp && searchKeyboard || menuHoldsLayout
     // In one column the clock and widgets make room for the keyboard, so it doesn't push favorites out (#195).
     // While a finger is on the rail they stay, so the rail doesn't grow under the finger and land on
     // another letter; they go on release.
@@ -469,19 +484,21 @@ fun HomeScreen(
                             }
                         }
                         val searchField = @Composable {
-                            Inked {
-                                SearchField(
-                                    state = viewModel.search,
-                                    onGo = {
-                                        when (val first = results.firstOrNull()) {
-                                            is ListEntry.App -> viewModel.launch(first.app)
-                                            is ListEntry.Tag -> onOpenTag(first)
-                                            // Nothing on the phone matches: take it to the web.
-                                            null -> viewModel.searchWeb()
-                                        }
-                                    },
-                                    onWallpaper = true,
-                                )
+                            Box(Modifier.onFocusChanged { searchFocused = it.hasFocus }) {
+                                Inked {
+                                    SearchField(
+                                        state = viewModel.search,
+                                        onGo = {
+                                            when (val first = results.firstOrNull()) {
+                                                is ListEntry.App -> viewModel.launch(first.app)
+                                                is ListEntry.Tag -> onOpenTag(first)
+                                                // Nothing on the phone matches: take it to the web.
+                                                null -> viewModel.searchWeb()
+                                            }
+                                        },
+                                        onWallpaper = true,
+                                    )
+                                }
                             }
                         }
                         // The keyboard covers the indicator, so its room isn't needed above the keyboard.
