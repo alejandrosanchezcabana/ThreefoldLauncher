@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.isImeVisible
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.HorizontalPager
@@ -45,8 +48,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,24 +60,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -179,6 +186,7 @@ fun HomeScreen(
     var sceneSwitcherOpen by rememberSaveable { mutableStateOf(false) }
     var scenesOpen by rememberSaveable { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var railTouched by remember { mutableStateOf(false) }
     var railHoldsLayout by remember { mutableStateOf(false) }
     // Where the main page's free band is, in window pixels, for the live wallpaper (#203).
     // Under the widget row: down to the favorites in one column, or the rest of the start pane with two.
@@ -258,6 +266,30 @@ fun HomeScreen(
     val resting = state.mode == HomeMode.Favorites && viewModel.query.isEmpty() && viewModel.openTag == null
     val layout = HomeLayout.of(windowWidth(), windowHeight())
     val twoPanes = layout == HomeLayout.Expanded
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val imeUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    // This window also gets the insets of a keyboard opened by a field in a sheet, which must not move the page
+    // behind it. So the keyboard counts once it's up for the search field, in this window, and until it's fully
+    // down, when there's room for the header again.
+    val windowInfo = LocalWindowInfo.current
+    var searchFocused by remember { mutableStateOf(false) }
+    var searchKeyboard by remember { mutableStateOf(false) }
+    LaunchedEffect(windowInfo) {
+        // The window's focus isn't watched: it comes back as a sheet closes, with the sheet's keyboard still on its
+        // way down. If the field takes that keyboard over instead, the first edit shows it.
+        snapshotFlow { Triple(imeUp, searchFocused, viewModel.query) }.collect { (up, focused, _) ->
+            if (!up) searchKeyboard = false else if (focused && windowInfo.isWindowFocused) searchKeyboard = true
+        }
+    }
+    // A favorite's menu takes focus, which puts the keyboard down. The layout waits for the menu to close, since
+    // the header coming back could push the row out of the list, and the menu goes with its row.
+    var menuHoldsLayout by remember { mutableStateOf(false) }
+    val keyboardUp = imeUp && searchKeyboard || menuHoldsLayout
+    // In one column the clock and widgets make room for the keyboard, so it doesn't push favorites out (#195).
+    // While a finger is on the rail they stay, so the rail doesn't grow under the finger and land on
+    // another letter; they go on release.
+    val showHeader = twoPanes || resting && !keyboardUp || railHoldsLayout
 
     SendFreeBand {
         FreeBand.forHome(
@@ -265,7 +297,7 @@ fun HomeScreen(
             loading = state.apps == null,
             onMainPage = pagerState.settledPage == MAIN_PAGE,
             // With two panes, the list and search never cover the band.
-            uncovered = twoPanes || resting,
+            uncovered = twoPanes || resting && !keyboardUp,
             top = widgetsBottom,
             bottom = bandBottom,
             left = bandLeft,
@@ -322,53 +354,55 @@ fun HomeScreen(
                         )
                     }
                     else -> {
+                        // Keeps each widget stack on its widget while the header is folded.
+                        val headerState = rememberSaveableStateHolder()
                         val header = @Composable {
                             // One column: resting state only, so the all-apps list and search results get the full
                             // height. Two panes: always, since they have a pane of their own.
-                            // While a finger is on the rail the header stays, so the rail doesn't grow
-                            // under the finger and land on another letter; it hides on release.
-                            if (twoPanes || resting || railHoldsLayout) {
-                                Inked {
-                                    HeaderPlate {
-                                        ClockHeader(
-                                            style = style.clock,
-                                            weather = weather,
-                                            actions = HeaderActions(
-                                                onClock = viewModel::openClock,
-                                                onCalendar = viewModel::openCalendar,
-                                                onWeather = viewModel::openWeather,
-                                                onLongPress = {
-                                                    stylePickerOpen = true
-                                                    viewModel.onStyleOpened()
-                                                },
-                                            ),
-                                        )
+                            if (showHeader) {
+                                headerState.SaveableStateProvider("header") {
+                                    Inked {
+                                        HeaderPlate {
+                                            ClockHeader(
+                                                style = style.clock,
+                                                weather = weather,
+                                                actions = HeaderActions(
+                                                    onClock = viewModel::openClock,
+                                                    onCalendar = viewModel::openCalendar,
+                                                    onWeather = viewModel::openWeather,
+                                                    onLongPress = {
+                                                        stylePickerOpen = true
+                                                        viewModel.onStyleOpened()
+                                                    },
+                                                ),
+                                            )
+                                        }
                                     }
+                                    // Fades and folds away instead of popping, showing the last track while it goes.
+                                    var lastPlaying by remember { mutableStateOf(nowPlaying) }
+                                    nowPlaying?.let { lastPlaying = it }
+                                    AnimatedVisibility(
+                                        visible = nowPlaying != null,
+                                        enter = fadeIn() + expandVertically(),
+                                        exit = fadeOut() + shrinkVertically(),
+                                    ) {
+                                        lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
+                                    }
+                                    WidgetRow(
+                                        layout = widgetLayout,
+                                        repository = widgets.repository,
+                                        onAdd = widgets::openPicker,
+                                        onRemove = widgets::remove,
+                                        onMoveCell = widgets::moveCell,
+                                        onResize = widgets::setCellWidth,
+                                        onHeight = widgets::setRowHeight,
+                                        onSettings = onWidgetSettings,
+                                        onEditStack = widgets::openStackEditor,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
+                                    )
                                 }
-                                // Fades and folds away instead of popping, showing the last track while it goes.
-                                var lastPlaying by remember { mutableStateOf(nowPlaying) }
-                                nowPlaying?.let { lastPlaying = it }
-                                AnimatedVisibility(
-                                    visible = nowPlaying != null,
-                                    enter = fadeIn() + expandVertically(),
-                                    exit = fadeOut() + shrinkVertically(),
-                                ) {
-                                    lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
-                                }
-                                WidgetRow(
-                                    layout = widgetLayout,
-                                    repository = widgets.repository,
-                                    onAdd = widgets::openPicker,
-                                    onRemove = widgets::remove,
-                                    onMoveCell = widgets::moveCell,
-                                    onResize = widgets::setCellWidth,
-                                    onHeight = widgets::setRowHeight,
-                                    onSettings = onWidgetSettings,
-                                    onEditStack = widgets::openStackEditor,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
-                                )
                             }
                         }
                         val list = @Composable { modifier: Modifier ->
@@ -408,48 +442,63 @@ fun HomeScreen(
                                                 shortcuts = actions.shortcuts,
                                                 onShortcut = actions.onShortcut,
                                                 onMove = viewModel::moveFavorite,
+                                                onMenu = { open ->
+                                                    menuHoldsLayout = open && keyboardUp
+                                                    // Or the field would bring the keyboard back as the menu closes.
+                                                    if (menuHoldsLayout) focusManager.clearFocus()
+                                                },
                                             ),
                                             canUninstall = viewModel::canUninstall,
                                             onSceneLine = { sceneSwitcherOpen = true },
                                             onTop = { if (!twoPanes) bandBottom = it },
+                                            keyboardUp = keyboardUp,
                                         )
                                     }
                                 }
-                                val available = remember(state.sections) { state.sections.map { it.first } }
-                                AlphabetRail(
-                                    letters = AppIndex.RAIL,
-                                    available = available.toSet(),
-                                    onTouching = { touching ->
-                                        // Only hold a layout that has the header: from search or the
-                                        // list there is nothing to keep.
-                                        railHoldsLayout = touching && resting
-                                    },
-                                    onLetter = { letter ->
-                                        val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                                        focusManager.clearFocus()
-                                        viewModel.clearSearch()
-                                        viewModel.closeTag()
-                                        viewModel.showAllApps()
-                                        allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
-                                    },
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
+                                // It would do nothing for a search, so it goes while one is on. Its room stays, so
+                                // nothing beside it moves. Never from under a finger, when the keyboard comes up late.
+                                if (!railTouched && (keyboardUp || viewModel.query.isNotBlank())) {
+                                    Spacer(Modifier.width(RAIL_WIDTH))
+                                } else {
+                                    val available = remember(state.sections) { state.sections.map { it.first } }
+                                    AlphabetRail(
+                                        letters = AppIndex.RAIL,
+                                        available = available.toSet(),
+                                        onTouching = { touching ->
+                                            railTouched = touching
+                                            // Only hold a layout that has the header: from search or the
+                                            // list there is nothing to keep.
+                                            railHoldsLayout = touching && resting
+                                        },
+                                        onLetter = { letter ->
+                                            val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                                            focusManager.clearFocus()
+                                            viewModel.clearSearch()
+                                            viewModel.closeTag()
+                                            viewModel.showAllApps()
+                                            allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
+                                        },
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                    )
+                                }
                             }
                         }
                         val searchField = @Composable {
-                            Inked {
-                                SearchField(
-                                    state = viewModel.search,
-                                    onGo = {
-                                        when (val first = results.firstOrNull()) {
-                                            is ListEntry.App -> viewModel.launch(first.app)
-                                            is ListEntry.Tag -> onOpenTag(first)
-                                            // Nothing on the phone matches: take it to the web.
-                                            null -> viewModel.searchWeb()
-                                        }
-                                    },
-                                    onWallpaper = true,
-                                )
+                            Box(Modifier.onFocusChanged { searchFocused = it.hasFocus }) {
+                                Inked {
+                                    SearchField(
+                                        state = viewModel.search,
+                                        onGo = {
+                                            when (val first = results.firstOrNull()) {
+                                                is ListEntry.App -> viewModel.launch(first.app)
+                                                is ListEntry.Tag -> onOpenTag(first)
+                                                // Nothing on the phone matches: take it to the web.
+                                                null -> viewModel.searchWeb()
+                                            }
+                                        },
+                                        onWallpaper = true,
+                                    )
+                                }
                             }
                         }
                         // The keyboard covers the indicator, so its room isn't needed above the keyboard.
@@ -758,6 +807,7 @@ private fun FavoritesList(
     onSceneLine: () -> Unit,
     /** Where the top row (or the first-run checklist) starts, in window pixels, as it moves. */
     onTop: (Float) -> Unit,
+    keyboardUp: Boolean,
 ) {
     val line = state.sceneLine
     val currentOnTop by rememberUpdatedState(onTop)
@@ -770,6 +820,37 @@ private fun FavoritesList(
             FreeBand.favoritesTop(viewportTop, layout.visibleItemsInfo.firstOrNull()?.offset, layout.viewportEndOffset)
         }.collect { currentOnTop(it) }
     }
+    // When the keyboard leaves too little room for them all, the last favorite stays in view, next to the
+    // search field, rather than the first (#195). The list goes back to where it was once the keyboard is down,
+    // unless it was scrolled or a row's menu opened meanwhile: from then on it stays where it is.
+    var beforeKeyboard by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Taken before the layout that folds the header, which already moves a list scrolled to its end.
+    DisposableEffect(listState, keyboardUp) {
+        if (keyboardUp && beforeKeyboard == null) {
+            beforeKeyboard = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }
+        onDispose {}
+    }
+    LaunchedEffect(listState, keyboardUp) {
+        if (keyboardUp) {
+            snapshotFlow { listState.layoutInfo.viewportSize.height to listState.layoutInfo.totalItemsCount }
+                .collect { (_, count) -> if (count > 0 && beforeKeyboard != null) listState.scrollToItem(count - 1) }
+        } else {
+            // Cleared first: a finger already on the list cancels the scroll, and wins.
+            val before = beforeKeyboard
+            beforeKeyboard = null
+            before?.let { (index, offset) -> listState.scrollToItem(index, offset) }
+        }
+    }
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) beforeKeyboard = null }
+    }
+    val rowActions = actions.copy(
+        onMenu = { open ->
+            if (open) beforeKeyboard = null
+            actions.onMenu?.invoke(open)
+        },
+    )
     // Moves stay within a group, so Move up/down hide at each group's ends.
     val moves = remember(state.favorites, state.favoriteGroups) {
         FavoritesOrder.moves(state.favorites.map { it.key }, state.favoriteGroups)
@@ -788,7 +869,7 @@ private fun FavoritesList(
             Inked {
                 AppRow(
                     app, icons,
-                    actions = actions,
+                    actions = rowActions,
                     fontSize = LocalLook.current.favoriteSize,
                     canUninstall = canUninstall(app),
                     canMoveUp = move?.up == true,
@@ -877,6 +958,7 @@ private fun EntryRow(
     fontSize: TextUnit,
     onOpenTag: (ListEntry.Tag) -> Unit,
     onDeleteTag: (ListEntry.Tag) -> Unit,
+    onEnter: Boolean = false,
 ) = Inked {
     when (entry) {
         is ListEntry.App -> AppRow(
@@ -885,8 +967,9 @@ private fun EntryRow(
             fontSize = fontSize,
             canUninstall = canUninstall(entry.app),
             tags = AppTags.shown(appTags[entry.app.key].orEmpty()),
+            onEnter = onEnter,
         )
-        is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag)
+        is ListEntry.Tag -> TagRow(entry, fontSize, onOpen = onOpenTag, onDelete = onDeleteTag, onEnter = onEnter)
     }
 }
 
@@ -927,21 +1010,34 @@ private fun SearchResults(
     onDeleteTag: (ListEntry.Tag) -> Unit,
     onSearchWeb: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    // A new query starts from its best match, the row Enter opens, not wherever the last one's row ended up.
+    // Saved, so a recreation with the same query keeps the restored scroll position.
+    var scrolledFor by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (query != scrolledFor) {
+            scrolledFor = query
+            listState.scrollToItem(0)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (results.isEmpty()) {
                 Hint(stringResource(R.string.no_results))
             } else {
                 // Best match sits at the bottom, next to the search field.
-                LazyColumn(modifier = Modifier.fillMaxSize(), reverseLayout = true) {
-                    items(results, key = { it.key }) { entry ->
-                        EntryRow(entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag)
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, reverseLayout = true) {
+                    itemsIndexed(results, key = { _, entry -> entry.key }) { index, entry ->
+                        EntryRow(
+                            entry, appTags, icons, actions, canUninstall, LocalLook.current.favoriteSize, onOpenTag, onDeleteTag,
+                            onEnter = index == 0,
+                        )
                     }
                 }
             }
         }
         // Apps come first; the web is one row below them, always in the same place.
-        Inked { WebSearchRow(query.trim(), onSearchWeb) }
+        Inked { WebSearchRow(query.trim(), onSearchWeb, onEnter = results.isEmpty()) }
     }
 }
 
@@ -963,12 +1059,11 @@ private fun SectionHeader(title: String) = Inked {
 
 @Composable
 private fun Hint(text: String) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), contentAlignment = Alignment.BottomStart) {
         // Inked around the text alone, so it takes the ink for where the text is, not the empty area above.
         Inked {
             Text(
                 text = cased(text),
-                textAlign = TextAlign.Center,
                 letterSpacing = LocalLook.current.letterSpacing,
                 color = LocalContentColor.current.copy(alpha = 0.7f),
             )

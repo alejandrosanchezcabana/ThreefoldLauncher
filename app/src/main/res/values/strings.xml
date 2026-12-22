@@ -7,6 +7,7 @@
     <string name="first_run_weather">Long-press the clock to add weather, if you like</string>
     <string name="first_run_done">Done</string>
     <string name="first_run_to_do">To do</string>
+    <string name="search_enter">Opens with Enter</string>
     <string name="no_results">No apps found</string>
     <string name="search_web">Search the web for “%1$s”</string>
     <string name="cant_search_web">No browser to search with</string>

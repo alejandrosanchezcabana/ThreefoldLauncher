@@ -21,16 +21,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -39,8 +44,11 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.threefoldlauncher.R
@@ -67,7 +75,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 val LocalNotifiedApps = staticCompositionLocalOf { emptySet<NotifiedApp>() }
 
 /** Actions offered in an app's long-press menu. Null entries are hidden. */
-class AppActions(
+data class AppActions(
     val onLaunch: (AppInfo) -> Unit,
     /** Opens the sheet that puts the app in Always or in scenes. */
     val onFavorites: (AppInfo) -> Unit,
@@ -81,6 +89,8 @@ class AppActions(
     val onMove: ((AppInfo, Int) -> Unit)? = null,
     /** Opens the apps of the tag with this name, from a tag chip. */
     val onOpenTag: ((String) -> Unit)? = null,
+    /** Told when the menu opens, before it takes focus, and when it closes or its row goes. */
+    val onMenu: ((Boolean) -> Unit)? = null,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -96,6 +106,8 @@ fun AppRow(
     canMoveDown: Boolean = true,
     /** Tags shown as chips at the row's end, as many as fit. */
     tags: List<String> = emptyList(),
+    /** Whether the search field's Enter opens this row; see [enterMark]. */
+    onEnter: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Keyed by the stable app key: AppInfo objects are rebuilt on every app-list refresh.
@@ -104,11 +116,19 @@ fun AppRow(
     var pendingMenu by remember { mutableStateOf<Job?>(null) }
     val look = LocalLook.current
     val locale = LocalConfiguration.current.locales[0]
+    val onMenu by rememberUpdatedState(actions.onMenu)
+    if (menuOpen) {
+        DisposableEffect(Unit) {
+            onMenu?.invoke(true)
+            onDispose { onMenu?.invoke(false) }
+        }
+    }
 
     Box(modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .enterMark(onEnter)
                 .combinedClickable(
                     onClick = {
                         // A tap wins over a long-press menu still waiting for its shortcuts.
@@ -147,6 +167,7 @@ fun AppRow(
                 tags = tags,
                 fontSize = fontSize,
                 notified = NotifiedApp(app.packageName, app.user) in LocalNotifiedApps.current,
+                dotColor = glyphColor(onEnter),
                 onTag = actions.onOpenTag,
                 onMore = { actions.onTags(app) },
                 modifier = Modifier.weight(1f),
@@ -213,13 +234,13 @@ private fun LabelAndTags(
     tags: List<String>,
     fontSize: TextUnit,
     notified: Boolean,
+    dotColor: Color,
     onTag: ((String) -> Unit)?,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val look = LocalLook.current
     val content = LocalContentColor.current
-    val accent = MaterialTheme.colorScheme.primary
     val chipSize = fontSize * TAG_CHIP_SCALE
     val chipTexts = tags.map { "#" + cased(it) }
     SubcomposeLayout(modifier) { constraints ->
@@ -230,7 +251,7 @@ private fun LabelAndTags(
 
         val dot = if (notified) {
             // The accent marks something live: here, an unread notification.
-            subcompose("dot") { Box(Modifier.size(NOTIFICATION_DOT).background(accent, CircleShape)) }.single().measure(loose)
+            subcompose("dot") { Box(Modifier.size(NOTIFICATION_DOT).background(dotColor, CircleShape)) }.single().measure(loose)
         } else {
             null
         }
@@ -355,6 +376,7 @@ fun TagRow(
     onOpen: (ListEntry.Tag) -> Unit,
     onDelete: (ListEntry.Tag) -> Unit,
     modifier: Modifier = Modifier,
+    onEnter: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val look = LocalLook.current
@@ -363,6 +385,7 @@ fun TagRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .enterMark(onEnter)
                 .combinedClickable(onClick = { onOpen(tag) }, onLongClick = { menuOpen = true })
                 .padding(horizontal = 24.dp, vertical = look.rowPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -372,7 +395,7 @@ fun TagRow(
                 modifier = if (look.showIcons) Modifier.size(look.iconSize) else Modifier,
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = "#", fontSize = fontSize, fontWeight = look.labelWeight, color = MaterialTheme.colorScheme.primary)
+                Text(text = "#", fontSize = fontSize, fontWeight = look.labelWeight, color = glyphColor(onEnter))
             }
             Spacer(Modifier.width(if (look.showIcons) 16.dp else 8.dp))
             Text(
@@ -395,12 +418,13 @@ fun TagRow(
 
 /** Sends the search text to the default browser. Laid out like [TagRow], so it lines up with apps. */
 @Composable
-fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modifier, onEnter: Boolean = false) {
     val look = LocalLook.current
     val faded = LocalContentColor.current.copy(alpha = 0.7f)
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .enterMark(onEnter)
             .clickable(onClick = onSearch)
             .padding(horizontal = 24.dp, vertical = look.rowPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -409,7 +433,7 @@ fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modif
             modifier = if (look.showIcons) Modifier.size(look.iconSize) else Modifier,
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = "↗", fontSize = look.listSize, color = MaterialTheme.colorScheme.primary)
+            Text(text = "↗", fontSize = look.listSize, color = glyphColor(onEnter))
         }
         Spacer(Modifier.width(if (look.showIcons) 16.dp else 8.dp))
         Text(
@@ -422,3 +446,31 @@ fun WebSearchRow(query: String, onSearch: () -> Unit, modifier: Modifier = Modif
         )
     }
 }
+
+/** A tag's #, the web row's ↗ or an app's notification dot: red, or ink on a row that has the red [enterMark], so each row has one red mark. */
+@Composable
+private fun glyphColor(onEnter: Boolean): Color =
+    if (onEnter) LocalContentColor.current else MaterialTheme.colorScheme.primary
+
+/**
+ * Marks the row that Enter in the search field opens, when [on]: a red tick in the margin before it, and
+ * the same in words for TalkBack (#195).
+ */
+@Composable
+private fun Modifier.enterMark(on: Boolean): Modifier {
+    if (!on) return this
+    val description = stringResource(R.string.search_enter)
+    val color = MaterialTheme.colorScheme.primary
+    return semantics { stateDescription = description }
+        .drawBehind {
+            val tick = Size(ENTER_TICK_WIDTH.toPx(), ENTER_TICK_HEIGHT.toPx())
+            // Centred in the row's 24dp margin, on the right in right-to-left layouts.
+            val middle = ENTER_TICK_CENTER.toPx()
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - middle else middle
+            drawRect(color, Offset(x - tick.width / 2, (size.height - tick.height) / 2), tick)
+        }
+}
+
+private val ENTER_TICK_WIDTH = 2.dp
+private val ENTER_TICK_HEIGHT = 16.dp
+private val ENTER_TICK_CENTER = 12.dp

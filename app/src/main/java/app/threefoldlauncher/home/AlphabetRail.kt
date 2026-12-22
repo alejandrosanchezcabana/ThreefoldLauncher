@@ -58,7 +58,7 @@ fun AlphabetRail(
 
     Column(
         modifier = modifier
-            .width(28.dp)
+            .width(RAIL_WIDTH)
             .fillMaxHeight()
             .testTag(TestTags.ALPHABET_RAIL)
             .onSizeChanged { heightPx = it.height }
@@ -123,3 +123,5 @@ fun AlphabetRail(
         }
     }
 }
+
+internal val RAIL_WIDTH = 28.dp

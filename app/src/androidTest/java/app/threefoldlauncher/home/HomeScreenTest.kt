@@ -198,8 +198,14 @@ class HomeScreenTest {
             it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == string(R.string.style_change)
         }
 
+    private val rail = hasTestTag(TestTags.ALPHABET_RAIL)
+
+    /** The search result, or the web row, that Enter opens. */
+    private val opensWithEnter
+        get() = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, string(R.string.search_enter))
+
     private fun touchRail(letter: Char) {
-        compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL)).performTouchInput {
+        compose.onNode(rail).performTouchInput {
             // Middle of the letter's slot; letters share the rail's height equally.
             val slot = height.toFloat() / AppIndex.RAIL.size
             click(Offset(centerX, slot * (AppIndex.RAIL.indexOf(letter) + 0.5f)))
@@ -228,7 +234,7 @@ class HomeScreenTest {
     fun freshInstallShowsTheChecklistASlimWidgetRowAndSearch() {
         waitFor(checklist)
         search.assertIsDisplayed()
-        compose.onNode(hasTestTag(TestTags.ALPHABET_RAIL)).assertIsDisplayed()
+        compose.onNode(rail).assertIsDisplayed()
         FirstRunStep.entries.forEach { waitFor(step(it, R.string.first_run_to_do)) }
         // #191: one line at the height of a touch target, not a box the size of the row it stands in for.
         // The Widgets page, composed next door, has an add tile too, so this takes the one on screen.
@@ -391,12 +397,59 @@ class HomeScreenTest {
         typeInSearch("sett")
         waitFor(item(SETTINGS))
         waitGone(checklist)
+        // #195: the rail does nothing for a search, and only the row Enter opens is marked.
+        waitGone(rail)
+        waitFor(opensWithEnter and hasText(SETTINGS, ignoreCase = true))
+        assertEquals("rows marked for Enter", 1, count(opensWithEnter))
 
         typeInSearch("zzqqxx")
-        waitFor(hasText(string(R.string.no_results), ignoreCase = true))
+        val noResults = hasText(string(R.string.no_results), ignoreCase = true)
+        waitFor(noResults)
+        val left = compose.onNode(noResults).fetchSemanticsNode().positionInRoot.x
+        assertEquals("left edge of the empty state", with(compose.density) { 24.dp.toPx() }, left, 1f)
+        // With no app to open, Enter searches the web.
+        waitFor(opensWithEnter and hasText("zzqqxx", substring = true, ignoreCase = true))
+        assertEquals("rows marked for Enter", 1, count(opensWithEnter))
 
+        leaveSearchField()
+        waitGone(rail)
+        // Clearing the text focuses the field, which brings the keyboard back.
         search.performTextClearance()
         waitFor(checklist)
+        leaveSearchField()
+        waitFor(rail)
+    }
+
+    /** #195: the keyboard takes the room of the clock and widgets, not of the favorites. */
+    @Test
+    fun focusingSearchKeepsTheLastFavoriteInView() {
+        waitFor(checklist)
+        searchFor("sett")
+        longPress(item(SETTINGS))
+        tap(item(string(R.string.menu_favorites)))
+        val always = item(string(R.string.scenes_always)) and isToggleable()
+        tap(always)
+        waitFor(always and isOn())
+        closeSheet(always)
+        search.performTextClearance()
+        leaveSearchField()
+        waitFor(changeStyle)
+        waitFor(rail)
+
+        search.performClick()
+        compose.waitUntil("the keyboard is up", TIMEOUT_MS) { keyboardShown() }
+        waitGone(changeStyle)
+        waitGone(rail)
+        compose.waitForIdle()
+        val favorite = compose.onNode(item(SETTINGS)).assertIsDisplayed().fetchSemanticsNode()
+        val field = search.fetchSemanticsNode()
+        assertEquals("the whole row shows", favorite.size.height.toFloat(), favorite.boundsInRoot.height, 1f)
+        assertTrue("it's above the search field", favorite.boundsInRoot.bottom <= field.boundsInRoot.top + 1f)
+
+        leaveSearchField()
+        waitFor(changeStyle)
+        waitFor(rail)
+        compose.onNode(item(SETTINGS)).assertIsDisplayed()
     }
 
     @Test
