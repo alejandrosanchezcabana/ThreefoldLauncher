@@ -9,6 +9,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.ViewGroup
+import android.view.WindowInsets
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.findViewTreeCompositionContext
@@ -496,7 +497,11 @@ class HomeScreenTest {
         compose.waitForIdle()
         search.assertIsNotDisplayed()
         compose.onAllNodes(newsTitle).onFirst().assertIsNotDisplayed()
-        compose.onNode(hasText(string(R.string.widgets_title), ignoreCase = true)).assertIsDisplayed()
+        // No title over the widgets: the tile's outline starts 24dp under the status bar, the page's 16dp and its own 8dp.
+        val tile = compose.onAllNodes(item(string(R.string.widget_add_tile))).filterToOne(isOnScreen()).fetchSemanticsNode()
+        val statusBar = compose.activity.window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.systemBars()).top
+        val gap = with(compose.density) { 24.dp.toPx() }
+        assertEquals("the tile starts at the top of the page", statusBar + gap, tile.boundsInRoot.top, 1f)
         back()
         search.assertIsDisplayed()
     }
