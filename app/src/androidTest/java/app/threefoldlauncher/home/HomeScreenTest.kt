@@ -497,10 +497,10 @@ class HomeScreenTest {
         compose.waitForIdle()
         search.assertIsNotDisplayed()
         compose.onAllNodes(newsTitle).onFirst().assertIsNotDisplayed()
-        // No title over the widgets: the page's tile starts 16dp under the status bar.
+        // No title over the widgets: the tile's outline starts 24dp under the status bar, the page's 16dp and its own 8dp.
         val tile = compose.onAllNodes(item(string(R.string.widget_add_tile))).filterToOne(isOnScreen()).fetchSemanticsNode()
         val statusBar = compose.activity.window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.systemBars()).top
-        val gap = with(compose.density) { 16.dp.toPx() }
+        val gap = with(compose.density) { 24.dp.toPx() }
         assertEquals("the tile starts at the top of the page", statusBar + gap, tile.boundsInRoot.top, 1f)
         back()
         search.assertIsDisplayed()
