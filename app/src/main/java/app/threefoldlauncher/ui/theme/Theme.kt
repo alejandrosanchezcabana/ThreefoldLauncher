@@ -22,6 +22,8 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.threefoldlauncher.wallpaper.LocalStatusBarFade
+import app.threefoldlauncher.wallpaper.StatusBarFade
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -45,7 +47,7 @@ val LocalBandsPending = staticCompositionLocalOf { false }
  * ([brandColorScheme]), never the wallpaper's: text is light, or dark when [lightWallpaper] says
  * the wallpaper is light. With [bands], each [Inked] piece picks its own ink for where it sits;
  * [bandsPending] keeps those pieces hidden until the bands have been read. [headerPlate] puts the
- * clock header on a plate ([HeaderPlate]).
+ * clock header on a plate ([HeaderPlate]). [statusBarFade] goes behind the status bar's icons.
  */
 @Composable
 fun ThreefoldTheme(
@@ -53,12 +55,14 @@ fun ThreefoldTheme(
     bands: WallpaperBands? = null,
     headerPlate: Boolean = false,
     bandsPending: Boolean = false,
+    statusBarFade: StatusBarFade? = null,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalWallpaperBands provides bands,
         LocalHeaderPlate provides headerPlate,
         LocalBandsPending provides bandsPending,
+        LocalStatusBarFade provides statusBarFade,
     ) {
         Tone(lightWallpaper, content)
     }

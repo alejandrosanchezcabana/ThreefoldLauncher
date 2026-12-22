@@ -62,6 +62,9 @@ class WallpaperBands(
      */
     val uniformDarkInk: Boolean? = (0 until BANDS).map { darkInk(it..it) }.distinct().singleOrNull()
 
+    /** The lightest luminance between [top] and [bottom] (fractions of the screen's height). */
+    fun lightest(top: Float, bottom: Float): Float = span(top, bottom).maxOf { max[it] }
+
     /** For storage: the bands as comma-separated numbers, min then max, then the picture's shape if known. */
     fun encode(): String = (min.asList() + max.asList() + listOfNotNull(aspect)).joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
 

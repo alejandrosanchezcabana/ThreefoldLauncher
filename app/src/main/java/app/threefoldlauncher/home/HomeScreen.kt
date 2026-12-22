@@ -118,6 +118,7 @@ import app.threefoldlauncher.ui.windowHeight
 import app.threefoldlauncher.ui.windowWidth
 import app.threefoldlauncher.wallpaper.FreeBand
 import app.threefoldlauncher.wallpaper.SendFreeBand
+import app.threefoldlauncher.wallpaper.StatusBarFadeLayer
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import app.threefoldlauncher.wallpaper.WallpaperBlur
 import app.threefoldlauncher.widgets.AddTarget
@@ -315,6 +316,7 @@ fun HomeScreen(
                 },
                 onCovered = onWallpaperCovered,
             )
+            StatusBarFadeLayer()
             HorizontalPager(
                 state = pagerState,
                 // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.
