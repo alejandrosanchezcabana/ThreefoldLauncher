@@ -8,7 +8,7 @@
 
 Threefold Launcher is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no account and no ads.
 
-It isn't on the Play Store yet: you build it from source and install it with adb.
+To try it, build it from source and install it with adb: see [Install](#install).
 
 <p align="center">
   <img src="docs/screenshots/1-monday.png" width="200" alt="Main page on Monday with the Yōbi wallpaper">
