@@ -40,7 +40,7 @@ Android's own backup can copy Threefold's settings to your Google account, as it
 
 ## Children
 
-Threefold isn't directed at children. It doesn't ask anyone's age, and what it sends, listed under [What leaves your phone](#what-leaves-your-phone), is the same for everyone.
+Threefold isn't directed at children. It doesn't ask anyone's age, so it treats everyone the same: what it sends is listed under [What leaves your phone](#what-leaves-your-phone).
 
 ## Changes
 
