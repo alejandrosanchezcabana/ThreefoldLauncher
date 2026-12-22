@@ -107,7 +107,7 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
   | When the change touches | Update |
   | --- | --- |
   | Anything a user would notice: a feature, a permission, network use | [README.md](../README.md) (features, permissions and privacy) |
-  | A permission, network use, or data the app keeps or sends | [PRIVACY.md](../PRIVACY.md), the privacy policy (linked from About) |
+  | A permission, network use, or data the app keeps or sends | [PRIVACY.md](../PRIVACY.md), the privacy policy (linked from About), and the form answers in [store/README.md](store/README.md#app-content-answers) |
   | Look, layout, type, colour, motion or copy | [DESIGN.md](DESIGN.md) |
   | Scenes: model, rules, signals, override, UI | [SCENES.md](SCENES.md) |
   | Tests, the emulator script or test setup | [TESTING.md](TESTING.md) |
@@ -252,5 +252,6 @@ cd <scratch-dir>/wt-release
 | Storage helpers (`resilient()`), settings export and import | `data/` |
 | Brand colour scheme and theme, test tags, shared controls (button roles, `LookTextField`, `BrandSheet`) | `ui/` |
 | Screenshots for the README and the store listing, and how to retake them | `docs/screenshots/` |
+| Play Store listing: text, graphics and form answers | `docs/store/` |
 | Instrumented tests, emulator script, CI's list of failed tests | `app/src/androidTest/`, `scripts/emulator.sh`, `scripts/failed-tests.py`, `docs/TESTING.md` |
 | Open work and milestones | GitHub issues (milestones are #1–#5) |

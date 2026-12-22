@@ -1,6 +1,6 @@
 # Screenshots
 
-Screenshots of Threefold Launcher for showing it to people and, later, for the Play Store listing. All seven use the Yōbi wallpaper, one day of the week each, so the set runs Monday to Sunday.
+Screenshots of Threefold Launcher for showing it to people and for the [Play Store listing](../store/README.md). All seven use the Yōbi wallpaper, one day of the week each, so the set runs Monday to Sunday.
 
 | | Day | Shows |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Screenshots of Threefold Launcher for showing it to people and, later, for the P
 | <img src="6-saturday.png" width="160" alt="Departure board clock on Saturday"> | Saturday, light | The Departure board clock, with only the default favorites at the weekend |
 | <img src="7-sunday.png" width="160" alt="HUD clock on Sunday evening, dark"> | Sunday, dark | The HUD clock in the evening |
 
-They're full-screen captures at 1344×2992, so they show the status and gesture bars. The Play Store wants phone screenshots no more than twice as tall as they are wide: crop 152 px off the top and bottom (1344×2688) before uploading them there.
+They're full-screen captures at 1344×2992, so they show the status and gesture bars. The Play Store takes them as they are: it wants 24-bit PNGs with no alpha channel, no more than 2.3 times as tall as they are wide. `screencap` writes an alpha channel, so remove it from a new capture.
 
 ## Retaking them
 
