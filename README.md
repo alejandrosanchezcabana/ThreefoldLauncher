@@ -92,6 +92,10 @@ Kotlin, Jetpack Compose, Material 3, DataStore and WorkManager. Min SDK 35, targ
 
 Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which covers setup, the tests every change needs and how to open a pull request. Please follow the [code of conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
+## Support
+
+Threefold is free and has no ads. If you enjoy it, you can [sponsor its development](https://github.com/sponsors/alejandrosanchezcabana).
+
 ## License
 
 [Apache License 2.0](LICENSE).
