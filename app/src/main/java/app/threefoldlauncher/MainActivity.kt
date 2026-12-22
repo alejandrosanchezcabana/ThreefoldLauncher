@@ -190,12 +190,16 @@ class MainActivity : ComponentActivity() {
         fun style(dark: Boolean) = if (dark) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
         val barBands = shown?.takeIf { !wallpaperCovered }
         val darkStatusIcons = barBands?.darkInk(0f, BAR_SHARE) ?: light
-        statusBarFade = StatusBarFade.of(
-            manufacturer = Build.MANUFACTURER,
-            darkIcons = darkStatusIcons,
-            primary = wallpaperColors?.primaryColor?.toArgb(),
-            topLuminance = barBands?.lightest(0f, BAR_SHARE)?.toDouble(),
-        )
+        val primary = wallpaperColors?.primaryColor?.toArgb()
+        val (darkest, lightest) = when {
+            barBands != null -> barBands.extremes(0f, BAR_SHARE).let { (min, max) -> StatusBarFade.grey(min) to StatusBarFade.grey(max) }
+            // The launcher's own designs are one plain colour up there, which is the main one Android reports.
+            // News's no-blur scrim is close to white.
+            primary != null && (ownLive || ownLight) && !wallpaperCovered -> primary to primary
+            else -> StatusBarFade.WHITE to StatusBarFade.WHITE
+        }
+        // Like the header plate, not before the stored bands are read, so it doesn't come and go on a cold start.
+        statusBarFade = if (bandsLoaded) StatusBarFade.of(Build.MANUFACTURER, darkStatusIcons, primary, lightest, darkest) else null
         enableEdgeToEdge(
             statusBarStyle = style(darkStatusIcons),
             navigationBarStyle = style(barBands?.darkInk(1f - BAR_SHARE, 1f) ?: light),

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -21,13 +21,18 @@ import kotlin.math.roundToInt
  *
  * On Samsung phones the status bar can keep white icons over a light wallpaper after a swipe home, though the
  * launcher's window asks for dark ones, and the launcher can't tell when that happens. So there it draws this
- * whenever it asks for dark icons: white ones then get [WHITE_CONTRAST], and dark ones still read well.
+ * whenever it asks for dark icons: white ones then get [WHITE_CONTRAST], unless that would cost the dark ones
+ * their [DARK_CONTRAST].
  */
 data class StatusBarFade(val color: Int, val alpha: Float) {
 
     companion object {
         /** White icons' contrast on the fade. Under 3:1 on purpose: more would show as a band across the wallpaper. */
         const val WHITE_CONTRAST = 2.2
+
+        /** The least the fade leaves One UI's dark icons, which come first: they're what shows when nothing goes wrong. */
+        const val DARK_CONTRAST = 3.0
+        const val DARK_ICONS = 0xFF444444.toInt()
 
         /** Where the fade starts to weaken, where it ends, and the middle of the icons, in status bar heights. */
         private const val START = .13f
@@ -39,25 +44,23 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
         private const val MAX_SATURATION = .85f
         private const val SHADE_VALUE = .45f
 
-        private const val WHITE = 0xFFFFFFFF.toInt()
+        const val WHITE = 0xFFFFFFFF.toInt()
 
         /**
          * The fade to draw, or null when none is needed: another maker's phone, light icons ([darkIcons] false),
-         * or a picture dark enough for white icons already.
+         * or a picture that's dark enough for white icons already, or has a part too dark to darken further.
          * - [primary]: the wallpaper's main colour as Android reports it, if it does. It gives the hue.
-         * - [topLuminance]: how light the picture gets behind the bar, when the launcher measured it. Otherwise
-         *   that's taken from [primary], or as white when [primary] is dark, since dark icons mean a light picture.
+         * - [lightest] and [darkest]: what's behind the bar, as far as the launcher knows; white when it doesn't,
+         *   so an unknown picture gets enough.
          */
-        fun of(manufacturer: String, darkIcons: Boolean, primary: Int?, topLuminance: Double?): StatusBarFade? {
+        fun of(manufacturer: String, darkIcons: Boolean, primary: Int?, lightest: Int = WHITE, darkest: Int = lightest): StatusBarFade? {
             if (!darkIcons || !manufacturer.equals("samsung", ignoreCase = true)) return null
-            val ground = when {
-                topLuminance != null -> grey(topLuminance)
-                primary != null && WallpaperBands.luminance(primary) >= .5 -> primary
-                else -> WHITE
-            }
             val shade = shade(primary ?: WHITE)
             val atIcons = strength(ICONS)
-            val alpha = (0..100).map { it / 100f }.firstOrNull { whiteContrast(mix(ground, shade, it * atIcons)) >= WHITE_CONTRAST } ?: 1f
+            val steps = (0..100).map { it / 100f }
+            val enough = steps.firstOrNull { whiteContrast(mix(lightest, shade, it * atIcons)) >= WHITE_CONTRAST } ?: 1f
+            val most = steps.lastOrNull { darkContrast(mix(darkest, shade, it * atIcons)) >= DARK_CONTRAST } ?: 0f
+            val alpha = min(enough, most)
             return if (alpha == 0f) null else StatusBarFade(shade, alpha)
         }
 
@@ -68,6 +71,8 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
         }
 
         fun whiteContrast(argb: Int): Double = WallpaperBands.contrast(1.0, WallpaperBands.luminance(argb))
+
+        fun darkContrast(argb: Int): Double = WallpaperBands.contrast(WallpaperBands.luminance(argb), WallpaperBands.luminance(DARK_ICONS))
 
         /** [over] on top of [ground] at [alpha], as the screen blends them. */
         fun mix(ground: Int, over: Int, alpha: Float): Int {
@@ -94,8 +99,8 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
         }
 
         /** The grey with this relative luminance. */
-        private fun grey(luminance: Double): Int {
-            val l = luminance.coerceIn(0.0, 1.0)
+        fun grey(luminance: Float): Int {
+            val l = luminance.toDouble().coerceIn(0.0, 1.0)
             val c = if (l <= .0031308) l * 12.92 else 1.055 * l.pow(1 / 2.4) - .055
             val v = (c * 255).roundToInt().coerceIn(0, 255)
             return (0xFF shl 24) or (v shl 16) or (v shl 8) or v
@@ -103,8 +108,8 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
     }
 }
 
-/** The fade behind the status bar, when it needs one ([StatusBarFade]). */
-val LocalStatusBarFade = staticCompositionLocalOf<StatusBarFade?> { null }
+/** The fade behind the status bar, when it needs one ([StatusBarFade]). Not static: it can change mid-swipe, and only the layer reads it. */
+val LocalStatusBarFade = compositionLocalOf<StatusBarFade?> { null }
 
 /** Draws [LocalStatusBarFade], if any, over the wallpaper. It goes behind the pages, so it never covers their text. */
 @Composable

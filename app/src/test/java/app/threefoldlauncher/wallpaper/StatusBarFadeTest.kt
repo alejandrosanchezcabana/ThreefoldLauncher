@@ -11,30 +11,30 @@ class StatusBarFadeTest {
     private val white = 0xFFFFFFFF.toInt()
     private val peach = YobiDay.Tuesday.light.ground
 
-    private fun fade(primary: Int?, topLuminance: Double? = null) = StatusBarFade.of("samsung", darkIcons = true, primary, topLuminance)
+    private fun fade(primary: Int?, lightest: Int = StatusBarFade.WHITE, darkest: Int = lightest) =
+        StatusBarFade.of("samsung", darkIcons = true, primary, lightest, darkest)
 
     private fun atIcons(ground: Int, fade: StatusBarFade) =
         StatusBarFade.mix(ground, fade.color, fade.alpha * StatusBarFade.strength(StatusBarFade.ICONS))
 
     @Test
     fun onlyWhereDarkIconsCanBeIgnored() {
-        assertNotNull(StatusBarFade.of("samsung", darkIcons = true, peach, null))
-        assertNotNull(StatusBarFade.of("Samsung", darkIcons = true, peach, null))
-        assertNull(StatusBarFade.of("Google", darkIcons = true, peach, null))
-        assertNull(StatusBarFade.of("samsung", darkIcons = false, peach, null))
+        assertNotNull(StatusBarFade.of("samsung", darkIcons = true, peach))
+        assertNotNull(StatusBarFade.of("Samsung", darkIcons = true, peach))
+        assertNull(StatusBarFade.of("Google", darkIcons = true, peach))
+        assertNull(StatusBarFade.of("samsung", darkIcons = false, peach))
     }
 
     @Test
     fun bothIconColoursReadOnEveryLightDesign() {
         val grounds = DesignWallpaper.entries.map { it.light.ground } + YobiDay.entries.map { it.light.ground } + white
         for (ground in grounds) {
-            val behind = atIcons(ground, fade(ground)!!)
+            val behind = atIcons(ground, fade(ground, ground)!!)
             val name = "#%06X".format(ground and 0xFFFFFF)
             val whiteIcons = StatusBarFade.whiteContrast(behind)
             assertTrue("$name: white icons at $whiteIcons", whiteIcons >= StatusBarFade.WHITE_CONTRAST)
             assertTrue("$name: no stronger than it needs to be, $whiteIcons", whiteIcons < 2.35)
-            // One UI's dark icons are a dark grey, not black.
-            val darkIcons = WallpaperBands.contrast(WallpaperBands.luminance(behind), WallpaperBands.luminance(0xFF444444.toInt()))
+            val darkIcons = StatusBarFade.darkContrast(behind)
             assertTrue("$name: dark icons at $darkIcons", darkIcons >= 4)
         }
     }
@@ -52,16 +52,28 @@ class StatusBarFadeTest {
 
     @Test
     fun followsTheMeasuredPictureBehindTheBar() {
-        val bright = fade(peach, topLuminance = 1.0)!!
-        val dimmer = fade(peach, topLuminance = .6)!!
+        val bright = fade(peach, StatusBarFade.grey(1f))!!
+        val dimmer = fade(peach, StatusBarFade.grey(.6f))!!
         assertTrue("weaker on a dimmer top", dimmer.alpha < bright.alpha)
-        assertNull("none where white already reads", fade(peach, topLuminance = .3))
+        assertNull("none where white already reads", fade(peach, StatusBarFade.grey(.3f)))
     }
 
+    /** Dark icons are what shows when One UI obeys, so a busy picture's darkest part limits the fade. */
     @Test
-    fun assumesALightPictureWhenTheMainColourIsDark() {
-        val dark = 0xFF203040.toInt()
-        assertTrue(StatusBarFade.whiteContrast(atIcons(white, fade(dark)!!)) >= StatusBarFade.WHITE_CONTRAST)
+    fun leavesDarkIconsReadableOnABusyPicture() {
+        val darkest = StatusBarFade.grey(.5f)
+        val busy = fade(peach, white, darkest)!!
+        assertTrue(busy.alpha < fade(peach)!!.alpha)
+        assertTrue(StatusBarFade.darkContrast(atIcons(darkest, busy)) >= StatusBarFade.DARK_CONTRAST)
+        assertNull("none where dark icons are already short of it", fade(peach, white, StatusBarFade.grey(.2f)))
+    }
+
+    /** News's no-blur scrim and wallpapers set elsewhere: the main colour gives only the hue. */
+    @Test
+    fun givesAnUnknownPictureEnoughForWhite() {
+        for (primary in listOf(0xFF203040.toInt(), 0xFFA0C8EB.toInt(), 0xFFBCBCBC.toInt())) {
+            assertTrue(StatusBarFade.whiteContrast(atIcons(white, fade(primary)!!)) >= StatusBarFade.WHITE_CONTRAST)
+        }
     }
 
     @Test

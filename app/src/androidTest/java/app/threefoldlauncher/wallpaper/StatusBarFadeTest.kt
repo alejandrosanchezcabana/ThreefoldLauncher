@@ -48,7 +48,7 @@ class StatusBarFadeTest {
 
     @Test
     fun darkensBehindTheIconsAndEndsBelowTheBar() {
-        val fade = StatusBarFade.of("samsung", darkIcons = true, primary = 0xFFFFFFFF.toInt(), topLuminance = null)!!
+        val fade = StatusBarFade.of("samsung", darkIcons = true, primary = StatusBarFade.WHITE)!!
         val colour = colours(fade)
         val contrast = 1.05 / (colour(StatusBarFade.ICONS).luminance() + .05)
         assertEquals("white icons' contrast", StatusBarFade.WHITE_CONTRAST, contrast, .1)
