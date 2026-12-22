@@ -120,8 +120,8 @@ fun Inked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * A plate behind [content] (the clock header, a widget page's title) when [LocalHeaderPlate] says the
- * wallpaper is unknown: brand navy at 60% under light text, paper at 70% under dark. The one exception to Wallpaper first (DESIGN.md).
+ * A plate behind [content] (the clock header) when [LocalHeaderPlate] says the wallpaper is unknown: brand
+ * navy at 60% under light text, paper at 70% under dark. The one exception to Wallpaper first (DESIGN.md).
  */
 @Composable
 fun HeaderPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
