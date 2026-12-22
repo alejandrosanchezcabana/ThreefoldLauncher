@@ -23,6 +23,7 @@ The style is **industrial minimalism**, in the tradition of Dieter Rams-era Brau
   - **One definition:** `BrandMark` (`ui/theme/BrandMark.kt`) holds these numbers. The Signal wallpaper and About draw it too, and `BrandMarkTest` checks that the icon's drawables and `docs/icon.svg` draw it.
   - **Monochrome layer:** the same panels and dot for Android's themed icons, the side panels kept at 55% alpha.
   - **Files:** `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `res/mipmap-anydpi/ic_launcher.xml`, and `docs/icon.svg` for the README.
+- **Store graphic:** `docs/store/feature-graphic.svg` sets the mark on brand navy beside the name in the clock's 5×7 dots, unlit dots included, over a tick rule and a tagline in monospace capitals. The mark's dot is its only red.
 - **In the app:** About opens with the mark in the sheet's ink (side panels at 55%, the dot red) beside the name, with "Version 0.1.0 (build 1)" under it, in place of a sheet title. The mark is the icon's size, 42.5×47.5dp, and grows with the font size like icons do; when the text no longer fits beside it, the text moves under it.
 - **Don't:** add a frame, outline, gradient, shadow or second colour to the mark, or set it in a typeface. It's always the three panels and the dot.
 
