@@ -32,6 +32,7 @@ import app.threefoldlauncher.clock.WeatherUi
 import app.threefoldlauncher.ui.BrandSheet
 import app.threefoldlauncher.ui.IndustrialSwitch
 import app.threefoldlauncher.ui.MIN_TARGET
+import app.threefoldlauncher.ui.Note
 import app.threefoldlauncher.ui.SHEET_HANDLE_HEIGHT
 import app.threefoldlauncher.ui.isShortWindow
 import app.threefoldlauncher.ui.windowHeight
@@ -99,7 +100,11 @@ fun StylePicker(
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))
-            if (statusBarFade != null) SwitchRow(stringResource(R.string.status_bar_fade), statusBarFade, onStatusBarFade)
+            if (statusBarFade != null) {
+                SwitchRow(stringResource(R.string.status_bar_fade), statusBarFade, onStatusBarFade)
+                // It changes nothing on a dark wallpaper, so say when it does.
+                Note(stringResource(R.string.status_bar_fade_note))
+            }
             OpenRow(stringResource(R.string.about_title), onAbout)
         }
     }

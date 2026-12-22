@@ -20,6 +20,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -134,9 +135,12 @@ class StylePickerTest {
         fade.performScrollTo().assertHeightIsAtLeast(MIN_TARGET).assertIsOn().performClick()
         assertEquals(false, statusBarFade)
         fade.assertIsOff()
+        val note = compose.onNodeWithText(compose.activity.getString(R.string.status_bar_fade_note))
+        note.performScrollTo().assertIsDisplayed()
 
         statusBarFade = null
         fade.assertDoesNotExist()
+        note.assertDoesNotExist()
     }
 
     @Test
