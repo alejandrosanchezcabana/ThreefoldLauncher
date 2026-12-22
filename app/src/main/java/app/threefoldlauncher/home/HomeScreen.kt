@@ -276,9 +276,9 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var searchKeyboard by remember { mutableStateOf(false) }
     LaunchedEffect(windowInfo) {
-        snapshotFlow { imeUp to searchFocused }.collect { (up, focused) ->
-            // The window's focus isn't watched: it comes back as a sheet closes, with the sheet's keyboard still
-            // on its way down.
+        // The window's focus isn't watched: it comes back as a sheet closes, with the sheet's keyboard still on its
+        // way down. If the field takes that keyboard over instead, the first edit shows it.
+        snapshotFlow { Triple(imeUp, searchFocused, viewModel.query) }.collect { (up, focused, _) ->
             if (!up) searchKeyboard = false else if (focused && windowInfo.isWindowFocused) searchKeyboard = true
         }
     }
