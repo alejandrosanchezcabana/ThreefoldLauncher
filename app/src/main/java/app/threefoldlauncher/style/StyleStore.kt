@@ -42,6 +42,11 @@ class StyleStore(context: Context) {
         .resilient()
         .map { prefs -> prefs[WEATHER] }
 
+    /** Whether to draw the fade behind the status bar on phones that need it (see `StatusBarFade`); on until it's turned off. */
+    val statusBarFade: Flow<Boolean> = dataStore.data
+        .resilient()
+        .map { prefs -> prefs[STATUS_BAR_FADE] ?: true }
+
     suspend fun setClock(style: ClockStyle) = save { it[CLOCK] = style.name }
 
     suspend fun setLook(style: LookStyle) = save { it[LOOK] = style.name }
@@ -49,6 +54,8 @@ class StyleStore(context: Context) {
     suspend fun setIcons(style: IconStyle) = save { it[ICONS] = style.name }
 
     suspend fun setWeather(on: Boolean) = save { it[WEATHER] = on }
+
+    suspend fun setStatusBarFade(on: Boolean) = save { it[STATUS_BAR_FADE] = on }
 
     /** A failed write (e.g. disk full) is logged and dropped rather than crashing the home screen. */
     private suspend fun save(change: (MutablePreferences) -> Unit) {
@@ -65,5 +72,6 @@ class StyleStore(context: Context) {
         val LOOK = stringPreferencesKey("look")
         val ICONS = stringPreferencesKey("icons")
         val WEATHER = booleanPreferencesKey("weather")
+        val STATUS_BAR_FADE = booleanPreferencesKey("status_bar_fade")
     }
 }

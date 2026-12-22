@@ -75,6 +75,14 @@ class StoresTest {
     }
 
     @Test
+    fun statusBarFadeIsOnUntilTurnedOff() = runTest {
+        val store = StyleStore(context)
+        assertEquals(true, store.statusBarFade.first())
+        store.setStatusBarFade(false)
+        assertEquals(false, StyleStore(context).statusBarFade.first())
+    }
+
+    @Test
     fun tagsAreAddedRemovedAndDeleted() = runTest {
         val store = TagStore(context)
         assertEquals(emptyMap<String, List<String>>(), store.tags.first())

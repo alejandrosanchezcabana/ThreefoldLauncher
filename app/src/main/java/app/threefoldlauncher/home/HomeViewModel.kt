@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -58,6 +59,7 @@ import app.threefoldlauncher.style.StyleStore
 import app.threefoldlauncher.tags.AppTags
 import app.threefoldlauncher.tags.TagStore
 import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.StatusBarFade
 import app.threefoldlauncher.wallpaper.WallpaperRepository
 import app.threefoldlauncher.wallpaper.WallpaperTarget
 import app.threefoldlauncher.weather.WeatherRepository
@@ -72,6 +74,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -655,6 +658,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openDotsAccess() = NotificationDots.openAccessSettings(getApplication())
+
+    /** Whether the fade behind the status bar is wanted; null on phones that don't need it, and until it's been read. */
+    val statusBarFade: StateFlow<Boolean?> =
+        (if (StatusBarFade.neededOn(Build.MANUFACTURER)) styleStore.statusBarFade else flowOf(null))
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setStatusBarFade(on: Boolean) {
+        viewModelScope.launch { styleStore.setStatusBarFade(on) }
+    }
 
     suspend fun shortcuts(app: AppInfo): List<AppShortcut> = appShortcuts.load(app)
 

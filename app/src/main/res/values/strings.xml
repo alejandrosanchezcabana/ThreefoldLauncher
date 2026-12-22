@@ -47,6 +47,8 @@
     <string name="style_wallpaper">Wallpaper</string>
     <string name="style_icons">Icons</string>
     <string name="notification_dots">Notification dots</string>
+    <string name="status_bar_fade">Shade the status bar</string>
+    <string name="status_bar_fade_note">Keeps its icons readable on light wallpapers.</string>
     <string name="media_open">Open the playing app</string>
     <string name="media_previous">Previous</string>
     <string name="media_play">Play</string>
