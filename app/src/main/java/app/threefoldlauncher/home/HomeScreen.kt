@@ -152,6 +152,7 @@ fun HomeScreen(
     val firstRun by viewModel.firstRun.collectAsStateWithLifecycle()
     val weather by viewModel.weather.collectAsStateWithLifecycle()
     val weatherOn by viewModel.weatherOn.collectAsStateWithLifecycle()
+    val statusBarFade by viewModel.statusBarFade.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val loadedStyle by viewModel.style.collectAsStateWithLifecycle()
     val loadedLayout by widgets.layout.collectAsStateWithLifecycle()
@@ -576,6 +577,8 @@ fun HomeScreen(
                     onIcons = viewModel::setIconStyle,
                     dotsOn = viewModel.dotsAllowed,
                     onDots = viewModel::openDotsAccess,
+                    statusBarFade = statusBarFade,
+                    onStatusBarFade = viewModel::setStatusBarFade,
                     wallpapers = remember(viewModel) {
                         WallpaperActions(
                             thumbnail = viewModel::wallpaperThumbnail,

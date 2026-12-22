@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 updateTextColour()
             }
         }
+        lifecycleScope.launch { viewModel.statusBarFade.collect { updateTextColour() } }
         // The plate is held off while a still is being set; decide again once that's over, stored or not.
         // Re-read the bands first: the store's own collector above may not have seen the new ones yet.
         lifecycleScope.launch {
@@ -158,7 +159,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Dark text and bar icons on a light home wallpaper, light otherwise. No scrim either way, but for a subtle
-     * fade behind the status bar on Samsung phones, which can ignore the dark icons asked for here ([StatusBarFade]).
+     * fade behind the status bar on Samsung phones, which can ignore the dark icons asked for here ([StatusBarFade]);
+     * the style sheet can turn it off.
      * - **Android's hint:** the wallpaper's own colours say whether it suits dark text. Live wallpapers may
      *   report no colours; those keep light text.
      * - **The launcher's own designs:** a light design version the launcher set is light while it's still the
@@ -199,7 +201,8 @@ class MainActivity : ComponentActivity() {
             else -> StatusBarFade.WHITE to StatusBarFade.WHITE
         }
         // Like the header plate, not before the stored bands are read, so it doesn't come and go on a cold start.
-        statusBarFade = if (bandsLoaded) StatusBarFade.of(Build.MANUFACTURER, darkStatusIcons, primary, lightest, darkest) else null
+        val fadeWanted = bandsLoaded && viewModel.statusBarFade.value == true
+        statusBarFade = if (fadeWanted) StatusBarFade.of(Build.MANUFACTURER, darkStatusIcons, primary, lightest, darkest) else null
         enableEdgeToEdge(
             statusBarStyle = style(darkStatusIcons),
             navigationBarStyle = style(barBands?.darkInk(1f - BAR_SHARE, 1f) ?: light),

@@ -49,6 +49,8 @@ class StylePickerTest {
 
     private var weatherOn by mutableStateOf(false)
 
+    private var statusBarFade by mutableStateOf<Boolean?>(true)
+
     private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
     /** A choice by its whole name: some names are in two groups (Industrial is a clock and a look). */
@@ -73,6 +75,8 @@ class StylePickerTest {
                         onWeather = { weatherOn = it },
                         dotsOn = false,
                         onDots = {},
+                        statusBarFade = statusBarFade,
+                        onStatusBarFade = { statusBarFade = it },
                         wallpapers = wallpapers,
                         onScenes = {},
                         onAbout = {},
@@ -122,6 +126,17 @@ class StylePickerTest {
         assertTrue(weatherOn)
         weather.assertIsOn().performClick()
         assertFalse(weatherOn)
+    }
+
+    @Test
+    fun statusBarFadeIsASwitchOnlyWhereItsNeeded() {
+        val fade = compose.onNode(hasText(compose.activity.getString(R.string.status_bar_fade), ignoreCase = true) and isToggleable())
+        fade.performScrollTo().assertHeightIsAtLeast(MIN_TARGET).assertIsOn().performClick()
+        assertEquals(false, statusBarFade)
+        fade.assertIsOff()
+
+        statusBarFade = null
+        fade.assertDoesNotExist()
     }
 
     @Test

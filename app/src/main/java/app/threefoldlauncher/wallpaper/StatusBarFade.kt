@@ -52,6 +52,9 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
 
         const val WHITE = 0xFFFFFFFF.toInt()
 
+        /** Only One UI is known to draw white icons where dark ones were asked for. */
+        fun neededOn(manufacturer: String): Boolean = manufacturer.equals("samsung", ignoreCase = true)
+
         /**
          * The fade to draw, or null when none is needed: another maker's phone, light icons ([darkIcons] false),
          * or a picture that's dark enough for white icons already, or has a part too dark to darken further.
@@ -60,7 +63,7 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
          *   so an unknown picture gets enough.
          */
         fun of(manufacturer: String, darkIcons: Boolean, primary: Int?, lightest: Int = WHITE, darkest: Int = lightest): StatusBarFade? {
-            if (!darkIcons || !manufacturer.equals("samsung", ignoreCase = true)) return null
+            if (!darkIcons || !neededOn(manufacturer)) return null
             val shade = shade(primary ?: WHITE)
             val atIcons = strength(ICONS)
             val steps = (0..100).map { it / 100f }

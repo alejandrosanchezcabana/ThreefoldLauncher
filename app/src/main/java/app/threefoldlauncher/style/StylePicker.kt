@@ -60,6 +60,9 @@ fun StylePicker(
     onIcons: (IconStyle) -> Unit,
     dotsOn: Boolean,
     onDots: () -> Unit,
+    /** Null hides the switch: only some phones need the fade (see `StatusBarFade`). */
+    statusBarFade: Boolean?,
+    onStatusBarFade: (Boolean) -> Unit,
     wallpapers: WallpaperActions,
     onScenes: () -> Unit,
     onAbout: () -> Unit,
@@ -96,6 +99,7 @@ fun StylePicker(
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.style_wallpaper))
             WallpaperRow(wallpapers, Modifier.padding(top = 4.dp, bottom = 8.dp))
+            if (statusBarFade != null) SwitchRow(stringResource(R.string.status_bar_fade), statusBarFade, onStatusBarFade)
             OpenRow(stringResource(R.string.about_title), onAbout)
         }
     }

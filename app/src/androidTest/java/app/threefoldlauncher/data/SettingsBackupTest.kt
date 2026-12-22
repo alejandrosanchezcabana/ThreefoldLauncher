@@ -48,6 +48,7 @@ class SettingsBackupTest {
         feeds.add("https://example.com/feed.xml")
         style.setClock(ClockStyle.Classic)
         style.setLook(LookStyle.Serif)
+        style.setStatusBarFade(false)
         val design = DesignWallpaper.entries.first { it != DesignWallpaper.Horizon }
         wallpaper.setThemeDesign(design)
 
@@ -64,6 +65,7 @@ class SettingsBackupTest {
         tags.delete("Work")
         feeds.remove("https://example.com/feed.xml")
         style.setClock(ClockStyle.Industrial)
+        style.setStatusBarFade(true)
         wallpaper.setThemeDesign(DesignWallpaper.Horizon)
         wallpaper.setLightStillId(42)
 
@@ -75,6 +77,7 @@ class SettingsBackupTest {
         assertEquals(savedTags, TagStore(context).tags.first())
         assertEquals(savedFeeds, FeedStore(context).feeds.first())
         assertEquals(savedStyle, StyleStore(context).settings.first())
+        assertEquals(false, StyleStore(context).statusBarFade.first())
         assertEquals(design, WallpaperStore(context).themeDesign.first())
         assertEquals(42, WallpaperStore(context).lightStillId.first())
     }
