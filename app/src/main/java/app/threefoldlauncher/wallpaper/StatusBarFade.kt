@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import app.threefoldlauncher.ui.theme.LocalLightWallpaper
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -111,19 +112,26 @@ data class StatusBarFade(val color: Int, val alpha: Float) {
 /** The fade behind the status bar, when it needs one ([StatusBarFade]). Not static: it can change mid-swipe, and only the layer reads it. */
 val LocalStatusBarFade = compositionLocalOf<StatusBarFade?> { null }
 
-/** Draws [LocalStatusBarFade], if any, over the wallpaper. It goes behind the pages, so it never covers their text. */
+/**
+ * Draws [LocalStatusBarFade], if any, over the wallpaper. It goes behind the pages, so it never covers their text.
+ * [newsAmount] is how far News is in (0 = none, 1 = full): under light text its scrim is black ([WallpaperBlur]),
+ * which does the fade's job, so the fade leaves as that comes in. Both together would be too dark for dark icons.
+ */
 @Composable
-fun StatusBarFadeLayer(modifier: Modifier = Modifier) {
+fun StatusBarFadeLayer(newsAmount: () -> Float, modifier: Modifier = Modifier) {
     val fade = LocalStatusBarFade.current ?: return
     val statusBars = WindowInsets.statusBars
+    val darkScrim = !LocalLightWallpaper.current
     Canvas(modifier.fillMaxSize()) {
         // None in a window away from the top of the screen, such as the lower half of a split one.
         val height = statusBars.getTop(this) * StatusBarFade.END
         if (height <= 0f) return@Canvas
+        val alpha = fade.alpha * if (darkScrim) 1 - newsAmount().coerceIn(0f, 1f) else 1f
+        if (alpha <= 0f) return@Canvas
         val color = Color(fade.color)
         val stops = Array(STOPS + 1) {
             val at = it / STOPS.toFloat()
-            at to color.copy(alpha = fade.alpha * StatusBarFade.strength(at * StatusBarFade.END))
+            at to color.copy(alpha = alpha * StatusBarFade.strength(at * StatusBarFade.END))
         }
         drawRect(Brush.verticalGradient(*stops, endY = height), size = Size(size.width, height))
     }

@@ -309,14 +309,12 @@ fun HomeScreen(
     LookTheme(look) {
         Box(Modifier.fillMaxSize()) {
             // Headlines are hard to read over a busy wallpaper, so News softens it as it swipes in.
-            WallpaperBlur(
-                amount = {
-                    val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                    1f - abs(position - NEWS_PAGE)
-                },
-                onCovered = onWallpaperCovered,
-            )
-            StatusBarFadeLayer()
+            val newsAmount = {
+                val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                1f - abs(position - NEWS_PAGE)
+            }
+            WallpaperBlur(amount = newsAmount, onCovered = onWallpaperCovered)
+            StatusBarFadeLayer(newsAmount)
             HorizontalPager(
                 state = pagerState,
                 // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.

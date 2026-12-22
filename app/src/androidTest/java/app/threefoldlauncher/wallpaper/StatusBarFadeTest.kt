@@ -31,13 +31,13 @@ class StatusBarFadeTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     /** The colour down the middle of the screen, at a number of status bar heights from the top. */
-    private fun colours(fade: StatusBarFade?): (Float) -> Color {
+    private fun colours(fade: StatusBarFade?, lightWallpaper: Boolean = true, news: Float = 0f): (Float) -> Color {
         var bar = 0
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent {
             bar = WindowInsets.statusBars.getTop(LocalDensity.current)
-            ThreefoldTheme(lightWallpaper = true, statusBarFade = fade) {
-                Box(Modifier.fillMaxSize().background(Color.White).testTag("screen")) { StatusBarFadeLayer() }
+            ThreefoldTheme(lightWallpaper = lightWallpaper, statusBarFade = fade) {
+                Box(Modifier.fillMaxSize().background(Color.White).testTag("screen")) { StatusBarFadeLayer(newsAmount = { news }) }
             }
         }
         compose.waitUntil("the status bar has a height", 5_000) { bar > 0 }
@@ -54,6 +54,17 @@ class StatusBarFadeTest {
         assertEquals("white icons' contrast", StatusBarFade.WHITE_CONTRAST, contrast, .1)
         assertTrue("weaker further down", colour(1f).luminance() > colour(StatusBarFade.ICONS).luminance())
         assertEquals("nothing below it", Color.White, colour(StatusBarFade.END + .1f))
+    }
+
+    /** Its scrim is black under light text and white under dark text, so only the first replaces the fade. */
+    @Test
+    fun leavesOnNewsUnderLightText() {
+        assertEquals(Color.White, colours(StatusBarFade.of("samsung", true, StatusBarFade.WHITE), lightWallpaper = false, news = 1f)(0f))
+    }
+
+    @Test
+    fun staysOnNewsUnderDarkText() {
+        assertTrue(colours(StatusBarFade.of("samsung", true, StatusBarFade.WHITE), news = 1f)(0f).luminance() < .5f)
     }
 
     @Test
