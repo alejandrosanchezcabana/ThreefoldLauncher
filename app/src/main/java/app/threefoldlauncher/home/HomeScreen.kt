@@ -117,6 +117,7 @@ import app.threefoldlauncher.ui.windowHeight
 import app.threefoldlauncher.ui.windowWidth
 import app.threefoldlauncher.wallpaper.FreeBand
 import app.threefoldlauncher.wallpaper.SendFreeBand
+import app.threefoldlauncher.wallpaper.StatusBarFadeLayer
 import app.threefoldlauncher.wallpaper.WallpaperActions
 import app.threefoldlauncher.wallpaper.WallpaperBlur
 import app.threefoldlauncher.widgets.AddTarget
@@ -307,13 +308,12 @@ fun HomeScreen(
     LookTheme(look) {
         Box(Modifier.fillMaxSize()) {
             // Headlines are hard to read over a busy wallpaper, so News softens it as it swipes in.
-            WallpaperBlur(
-                amount = {
-                    val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                    1f - abs(position - NEWS_PAGE)
-                },
-                onCovered = onWallpaperCovered,
-            )
+            val newsAmount = {
+                val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                1f - abs(position - NEWS_PAGE)
+            }
+            WallpaperBlur(amount = newsAmount, onCovered = onWallpaperCovered)
+            StatusBarFadeLayer(newsAmount)
             HorizontalPager(
                 state = pagerState,
                 // Neighbouring pages stay composed so their widgets don't rebuild on every swipe.

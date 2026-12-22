@@ -8,6 +8,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,6 +30,7 @@ import app.threefoldlauncher.home.HomeViewModel
 import app.threefoldlauncher.home.LocalNotifiedApps
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.threefoldlauncher.wallpaper.StatusBarFade
 import app.threefoldlauncher.wallpaper.ThemeWallpaperService
 import app.threefoldlauncher.wallpaper.WallpaperBands
 import app.threefoldlauncher.wallpaper.WallpaperStore
@@ -67,6 +69,9 @@ class MainActivity : ComponentActivity() {
 
     /** Whether the home wallpaper is one the launcher can't see (see [LocalHeaderPlate]). */
     private var headerPlate by mutableStateOf(false)
+
+    /** What goes behind the status bar's icons, on phones that may draw them white over a light wallpaper. */
+    private var statusBarFade by mutableStateOf<StatusBarFade?>(null)
 
     /** Whether News's no-blur scrim covers the wallpaper, bars included (see `WallpaperBlur`). */
     private var wallpaperCovered = false
@@ -115,7 +120,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            ThreefoldTheme(lightWallpaper = lightWallpaper, bands = bands, headerPlate = headerPlate, bandsPending = !bandsLoaded) {
+            ThreefoldTheme(
+                lightWallpaper = lightWallpaper,
+                bands = bands,
+                headerPlate = headerPlate,
+                bandsPending = !bandsLoaded,
+                statusBarFade = statusBarFade,
+            ) {
                 val notified by NotificationDots.apps.collectAsStateWithLifecycle()
                 // No access, no dots: a stale set from before access was revoked is ignored.
                 CompositionLocalProvider(LocalNotifiedApps provides if (viewModel.dotsAllowed) notified else emptySet()) {
@@ -146,7 +157,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Dark text and bar icons on a light home wallpaper, light otherwise. No scrim either way.
+     * Dark text and bar icons on a light home wallpaper, light otherwise. No scrim either way, but for a subtle
+     * fade behind the status bar on Samsung phones, which can ignore the dark icons asked for here ([StatusBarFade]).
      * - **Android's hint:** the wallpaper's own colours say whether it suits dark text. Live wallpapers may
      *   report no colours; those keep light text.
      * - **The launcher's own designs:** a light design version the launcher set is light while it's still the
@@ -177,8 +189,19 @@ class MainActivity : ComponentActivity() {
         val transparent = android.graphics.Color.TRANSPARENT
         fun style(dark: Boolean) = if (dark) SystemBarStyle.light(transparent, transparent) else SystemBarStyle.dark(transparent)
         val barBands = shown?.takeIf { !wallpaperCovered }
+        val darkStatusIcons = barBands?.darkInk(0f, BAR_SHARE) ?: light
+        val primary = wallpaperColors?.primaryColor?.toArgb()
+        val (darkest, lightest) = when {
+            barBands != null -> barBands.extremes(0f, BAR_SHARE).let { (min, max) -> StatusBarFade.grey(min) to StatusBarFade.grey(max) }
+            // The launcher's own designs are one plain colour up there, which is the main one Android reports.
+            // News's no-blur scrim is close to white.
+            primary != null && (ownLive || ownLight) && !wallpaperCovered -> primary to primary
+            else -> StatusBarFade.WHITE to StatusBarFade.WHITE
+        }
+        // Like the header plate, not before the stored bands are read, so it doesn't come and go on a cold start.
+        statusBarFade = if (bandsLoaded) StatusBarFade.of(Build.MANUFACTURER, darkStatusIcons, primary, lightest, darkest) else null
         enableEdgeToEdge(
-            statusBarStyle = style(barBands?.darkInk(0f, BAR_SHARE) ?: light),
+            statusBarStyle = style(darkStatusIcons),
             navigationBarStyle = style(barBands?.darkInk(1f - BAR_SHARE, 1f) ?: light),
         )
     }
