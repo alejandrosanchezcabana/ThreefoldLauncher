@@ -152,7 +152,7 @@
     <string name="scenes_intro">Una escena es un grupo de favoritos que se muestra mientras se cumplen sus reglas (a ciertas horas, con Android Auto o en un lugar) o cuando la eliges tú. Las apps de «Por defecto» se muestran siempre. Lo que está más arriba en la lista muestra antes sus apps.</string>
     <string name="scenes_always_note">Siempre visible</string>
     <string name="scenes_rules_note">Se activa cuando se cumple cada tipo de regla que tenga. En horarios y lugares, basta con uno cualquiera. Si no tiene reglas, elígela a mano.</string>
-    <string name="scenes_manual_note">Una escena elegida a mano se mantiene hasta que otra se active o se desactive sola, o hasta las 4:00.</string>
+    <string name="scenes_manual_note">Una escena elegida a mano se mantiene hasta que alguna escena se active o se desactive sola, o hasta las 4:00.</string>
     <string name="scenes_show_in">Mostrar %1$s en</string>
     <string name="scenes_show_in_note">Las apps de «Por defecto» se muestran siempre. Las de una escena, mientras está activa.</string>
     <string name="scenes_in_always">Está en «Por defecto», así que se muestra siempre</string>

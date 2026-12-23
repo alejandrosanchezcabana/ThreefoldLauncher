@@ -38,7 +38,7 @@ PRs are squash-merged, so the PR title becomes the commit message. Write it as a
 
 All the app's text is in [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml), in English. Each other language has a file of its own; Spanish is [`values-es/strings.xml`](app/src/main/res/values-es/strings.xml).
 
-- **To add a language,** copy the English file to `values-<code>/strings.xml` (`values-fr` for French), remove the lines marked `translatable="false"`, and translate the rest. Android's per-app language list picks it up on its own.
+- **To add a language,** copy the English file to `values-<code>/strings.xml` (`values-fr` for French), remove the lines marked `translatable="false"`, and translate the rest. Android's per-app language list picks it up on its own. Then add the language to `AppLanguageTest` and to the README's **Languages** line.
 - **Keep** placeholders such as `%1$s` and `%1$d`, `\n`, and the names of apps, licenses and libraries. Escape apostrophes (`\'`).
 - **Write** in sentence case, since the Industrial look adds the capitals, and follow the [copy guidelines](docs/DESIGN.md#copy). Keep labels short: many sit on one line.
 - **When you add or change an English string,** update every language in the same pull request: lint fails while a translation is missing. If you don't speak one of them, put in your best draft and say so in the pull request.

@@ -12,7 +12,7 @@ import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.weather.WeatherRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -31,7 +31,7 @@ class AppLanguageTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val locales = context.getSystemService(LocaleManager::class.java)
 
-    /** Android keeps the choice outside the app's data, so clearing that between tests doesn't undo it. */
+    /** So the choice doesn't outlast the test in a run that doesn't clear the app's data. */
     @After
     fun backToThePhonesLanguage() {
         locales.applicationLocales = LocaleList.getEmptyLocaleList()
@@ -44,17 +44,17 @@ class AppLanguageTest {
     }
 
     /**
-     * Regression test for #304: without a network or SIM country, the weather's °F or °C went by the
-     * language picked for Threefold, so Spanish on a US tablet turned °F into °C.
+     * Regression test for #304: the weather's °F or °C went by the language picked for Threefold, which
+     * lacks the phone's temperature preference and, without a network or SIM, changed the country too.
      */
     @Test
-    fun weatherCountryIsThePhonesNotTheApps() {
-        val phones = context.resources.configuration.locales[0].country
-        assertTrue("the emulator's language has a country", phones.isNotEmpty())
+    fun weatherUnitFollowsThePhonesLanguageNotTheApps() {
+        val phones = context.resources.configuration.locales[0]
+        assertNotEquals("the emulator isn't in Spanish already", "es", phones.language)
         locales.applicationLocales = LocaleList.forLanguageTags("es")
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForSpanish()
-            assertEquals(phones, WeatherRepository(context).languageCountry())
+            assertEquals(phones, WeatherRepository(context).phoneLocale())
         }
     }
 
