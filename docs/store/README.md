@@ -2,6 +2,8 @@
 
 The text, graphics and form answers for Threefold's Google Play page. Change them here first, then in Play Console. Anything that changes a permission, network use, or data the app keeps or sends changes the [form answers](#app-content-answers) too.
 
+Invitations for the closed test are in [testers.md](testers.md).
+
 ## Main store listing
 
 **App name** (30 characters at most)
