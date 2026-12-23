@@ -1101,7 +1101,5 @@ private fun PageFocus(requester: FocusRequester?, content: @Composable () -> Uni
             .fillMaxSize()
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .focusGroup(),
-        // The pager sizes its pages; pass that on.
-        propagateMinConstraints = true,
     ) { content() }
 }
