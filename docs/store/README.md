@@ -60,11 +60,7 @@ The code is public under the Apache License 2.0. Read it, report a problem or su
 Threefold needs Android 15 or newer.
 ```
 
-**Release notes for 0.1.0** (500 characters at most)
-
-```text
-The first release of Threefold Launcher.
-```
+**Release notes** (500 characters at most) are in [`whatsnew/whatsnew-en-US`](whatsnew/whatsnew-en-US), always for the next release or, right after one, the latest. The Release workflow sends them to Play with the bundle, so update them before tagging.
 
 ## Store settings
 
