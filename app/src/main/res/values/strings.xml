@@ -30,6 +30,7 @@
     <string name="weather_enable">Show weather</string>
     <string name="weather_summary" translatable="false">%1$d° %2$s</string>
     <string name="weather_temperature" translatable="false">%1$d°</string>
+    <!-- Conditions share one line with the temperature beside the clock ("18° Mostly sunny"): keep them under about 15 characters. -->
     <string name="weather_sunny">Sunny</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_mostly_sunny">Mostly sunny</string>

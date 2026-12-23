@@ -28,7 +28,7 @@
     <string name="weather_enable">Mostrar el tiempo</string>
     <string name="weather_sunny">Soleado</string>
     <string name="weather_clear">Despejado</string>
-    <string name="weather_mostly_sunny">Mayormente soleado</string>
+    <string name="weather_mostly_sunny">Poco nuboso</string>
     <string name="weather_mostly_clear">Poco nuboso</string>
     <string name="weather_partly_cloudy">Nubes y claros</string>
     <string name="weather_cloudy">Nublado</string>
@@ -216,7 +216,7 @@
     <string name="about_source">Código fuente en GitHub</string>
     <string name="about_sponsor">Patrocinar en GitHub</string>
     <string name="about_licenses">Licencias de código abierto</string>
-    <string name="about_licenses_intro">Threefold usa estas bibliotecas, todas con la licencia Apache 2.0, cuyo texto completo aparece a continuación:</string>
+    <string name="about_licenses_intro">Threefold usa estas bibliotecas, todas con la licencia Apache License 2.0, cuyo texto completo aparece a continuación:</string>
     <string-array name="about_libraries">
         <item>AndroidX y Jetpack Compose (The Android Open Source Project)</item>
         <item>Kotlin, kotlinx.coroutines y las anotaciones de JetBrains (JetBrains)</item>
