@@ -6,7 +6,7 @@ Thanks for your interest in Threefold. Bug reports, ideas and pull requests are 
 
 - **Bugs:** open an issue with the bug report template. Include your phone, Android version and the steps to reproduce.
 - **Features:** open an issue to discuss the idea before writing code. Threefold aims to stay small and quiet (see [docs/DESIGN.md](docs/DESIGN.md)), so not every good idea fits.
-- **Testing:** Threefold is in closed testing on Google Play. To volunteer, [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues/new?title=Closed%20test%20volunteer) with your device model and Android version, but not your email address: issues are public.
+- **Testing:** Threefold is in closed testing on Google Play. To volunteer, [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues/new?title=Closed%20test%20volunteer) with your country, device model and Android version, but not your email address: issues are public.
 - **Small fixes** such as typos or an obvious bug can go straight to a pull request.
 
 ## Setup
