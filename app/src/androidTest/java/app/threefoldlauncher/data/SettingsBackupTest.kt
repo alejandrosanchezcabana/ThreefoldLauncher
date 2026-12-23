@@ -21,6 +21,7 @@ import app.threefoldlauncher.wallpaper.WallpaperRepository
 import app.threefoldlauncher.wallpaper.WallpaperStore
 import app.threefoldlauncher.widgets.AddTarget
 import app.threefoldlauncher.widgets.CellWidth
+import app.threefoldlauncher.widgets.LauncherWidgetHost
 import app.threefoldlauncher.widgets.RowHeight
 import app.threefoldlauncher.widgets.WidgetRepository
 import java.io.ByteArrayInputStream
@@ -128,8 +129,12 @@ class SettingsBackupTest {
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 
+    /** Clearing the app's data leaves its widget ids with Android. */
     @After
-    fun revoke() = allowWidgets(false)
+    fun forgetWidgets() {
+        allowWidgets(false)
+        LauncherWidgetHost.get(context).deleteHost()
+    }
 
     private suspend fun addSample(widgets: WidgetRepository, name: String, target: AddTarget): Int {
         val info = widgets.options().first { it.label == name }.info

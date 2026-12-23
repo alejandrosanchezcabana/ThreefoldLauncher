@@ -64,6 +64,12 @@ class WidgetsViewModel(
             saved[KEY_PENDING_TARGET] = value?.target?.encode()
         }
 
+    /**
+     * Widgets another has taken the place of. The layout catches up a moment later, so a second tap on a card
+     * could otherwise add its widget twice. Android never gives an id out again.
+     */
+    private val replaced = mutableSetOf<Int>()
+
     init {
         // Ids from adds that never finished (app killed mid-way) would leak otherwise.
         viewModelScope.launch { repository.deleteOrphans(keep = pending?.id) }
@@ -103,6 +109,7 @@ class WidgetsViewModel(
     fun startSetUp(id: Int): AddStep {
         val info = layout.value?.toSetUp?.get(id)?.let(repository::installed) ?: return AddStep.Done
         // Android may no longer know the id: the app was reinstalled, or the layout came from Android's own backup.
+        if (id in replaced) return AddStep.Done
         if (!repository.holds(id)) return startAdd(AddTarget.Replace(id), info)
         cancel()
         pending = Pending(AddTarget.InPlace, id)
@@ -170,6 +177,7 @@ class WidgetsViewModel(
     private fun commit() {
         val current = pending ?: return
         pending = null
+        if (current.target is AddTarget.Replace) replaced += current.target.old
         viewModelScope.launch { repository.add(current.target, current.id) }
     }
 

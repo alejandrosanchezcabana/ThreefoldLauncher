@@ -3,6 +3,7 @@ package app.threefoldlauncher.home
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.UserManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -13,6 +14,7 @@ import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.R
 import app.threefoldlauncher.apps.AppKeys
 import app.threefoldlauncher.widgets.CellWidth
+import app.threefoldlauncher.widgets.LauncherWidgetHost
 import app.threefoldlauncher.widgets.SavedCell
 import app.threefoldlauncher.widgets.SavedWidget
 import app.threefoldlauncher.widgets.SavedWidgets
@@ -41,8 +43,12 @@ class ImportedWidgetTest {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
 
+    /** Clearing the app's data leaves its widget ids with Android. */
     @After
-    fun revoke() = allowWidgets(false)
+    fun forgetWidgets() {
+        allowWidgets(false)
+        LauncherWidgetHost.get(InstrumentationRegistry.getInstrumentation().targetContext).deleteHost()
+    }
 
     @Test
     fun aTapSetsItUpInPlace() = tapSetsItUp(idLost = false)
@@ -68,7 +74,13 @@ class ImportedWidgetTest {
 
         // As if Android's dialog had been answered with "Always allow", so it doesn't open here.
         allowWidgets(true)
-        compose.onNode(card).performClick()
+        if (idLost) {
+            // Twice before the layout catches up: still one widget.
+            val setUp = compose.onNode(card).fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+            compose.runOnUiThread { repeat(2) { setUp() } }
+        } else {
+            compose.onNode(card).performClick()
+        }
         compose.waitUntil("the widget takes its place", TIMEOUT_MS) { compose.onAllNodes(card).fetchSemanticsNodes().isEmpty() }
         val done = runBlocking { widgets.layout.first() }
         assertEquals(emptyMap<Int, String>(), done.toSetUp)
