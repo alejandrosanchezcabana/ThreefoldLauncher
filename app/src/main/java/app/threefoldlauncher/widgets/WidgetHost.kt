@@ -14,7 +14,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /** AppWidgetHost whose views report long-presses, so the launcher can show its widget menu. */
-class LauncherWidgetHost(context: Context) : AppWidgetHost(context.applicationContext, HOST_ID) {
+class LauncherWidgetHost private constructor(context: Context) : AppWidgetHost(context.applicationContext, HOST_ID) {
 
     override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
         LongPressWidgetHostView(context)
@@ -38,6 +38,15 @@ class LauncherWidgetHost(context: Context) : AppWidgetHost(context.applicationCo
 
     companion object {
         const val HOST_ID = 0x4c43 // "LC"
+
+        private var instance: LauncherWidgetHost? = null
+
+        /**
+         * The process's one host. It holds the views it made until it deletes their widgets itself, so with a
+         * second one an import would leave the replaced widgets' views in memory.
+         */
+        @Synchronized
+        fun get(context: Context): LauncherWidgetHost = instance ?: LauncherWidgetHost(context).also { instance = it }
     }
 }
 

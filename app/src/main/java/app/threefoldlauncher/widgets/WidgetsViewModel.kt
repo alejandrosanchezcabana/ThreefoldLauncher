@@ -64,6 +64,12 @@ class WidgetsViewModel(
             saved[KEY_PENDING_TARGET] = value?.target?.encode()
         }
 
+    /**
+     * Widgets another has taken the place of. The layout catches up a moment later, so a second tap on a card
+     * could otherwise add its widget twice. Android never gives an id out again.
+     */
+    private val replaced = mutableSetOf<Int>()
+
     init {
         // Ids from adds that never finished (app killed mid-way) would leak otherwise.
         viewModelScope.launch { repository.deleteOrphans(keep = pending?.id) }
@@ -93,9 +99,27 @@ class WidgetsViewModel(
 
     fun startAdd(target: AddTarget, info: AppWidgetProviderInfo): AddStep {
         closePicker()
-        pending?.let { repository.discard(it.id) }
+        cancel()
         val id = repository.allocateId()
         pending = Pending(target, id)
+        return bind(id, info)
+    }
+
+    /** Finishes an imported widget ([WidgetLayout.toSetUp]) where it is. Backing out leaves it to be set up later. */
+    fun startSetUp(id: Int): AddStep {
+        val info = layout.value?.toSetUp?.get(id)?.let(repository::installed) ?: return AddStep.Done
+        // Android may no longer know the id: the app was reinstalled, or the layout came from Android's own backup.
+        // A second tap before Android's dialog or the setup screen from the first is in front.
+        val busy = pending?.target == AddTarget.Replace(id) || pending?.let { it.target == AddTarget.InPlace && it.id == id } == true
+        if (busy || id in replaced) return AddStep.Done
+        if (!repository.holds(id)) return startAdd(AddTarget.Replace(id), info)
+        cancel()
+        pending = Pending(AddTarget.InPlace, id)
+        // Already bound when its setup screen was left halfway.
+        return if (repository.info(id) != null) afterBind(info) else bind(id, info)
+    }
+
+    private fun bind(id: Int, info: AppWidgetProviderInfo): AddStep {
         if (repository.bindIfAllowed(id, info)) return afterBind(info)
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -155,13 +179,14 @@ class WidgetsViewModel(
     private fun commit() {
         val current = pending ?: return
         pending = null
+        if (current.target is AddTarget.Replace) replaced += current.target.old
         viewModelScope.launch { repository.add(current.target, current.id) }
     }
 
     private fun cancel() {
         val current = pending ?: return
         pending = null
-        repository.discard(current.id)
+        if (current.target != AddTarget.InPlace) repository.discard(current.id)
     }
 
     private companion object {

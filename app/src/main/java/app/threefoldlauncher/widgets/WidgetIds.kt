@@ -94,6 +94,14 @@ object WidgetIds {
         return widths - id + (other to width)
     }
 
+    /** "12=0/pkg/class;20=…": the widgets still to set up, by id. No component name holds '=' or ';'. */
+    fun parseToSetUp(stored: String?): Map<Int, String> =
+        stored?.split(';')?.mapNotNull { entry ->
+            entry.substringBefore('=', "").toIntOrNull()?.let { it to entry.substringAfter('=') }
+        }?.toMap() ?: emptyMap()
+
+    fun formatToSetUp(toSetUp: Map<Int, String>): String = toSetUp.entries.joinToString(";") { "${it.key}=${it.value}" }
+
     /** Drops widths of widgets no longer in the row. */
     fun pruneWidths(row: List<List<Int>>, widths: Map<Int, CellWidth>): Map<Int, CellWidth> {
         val present = row.flatten().toSet()

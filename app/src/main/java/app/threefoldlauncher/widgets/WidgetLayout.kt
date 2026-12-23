@@ -14,6 +14,11 @@ data class WidgetLayout(
     val height: RowHeight = RowHeight.Tall,
     /** Pages added to the right of the Widgets page, each one stack. Empty pages are kept. */
     val extraPages: List<List<Int>> = emptyList(),
+    /**
+     * Widgets an import put in place that still need Android's permission or their own setup screen, with
+     * the provider each is for ([SavedWidget.provider]).
+     */
+    val toSetUp: Map<Int, String> = emptyMap(),
 ) {
     val allIds: List<List<Int>> get() = row + listOf(page) + extraPages
 
@@ -96,6 +101,9 @@ sealed interface AddTarget {
     /** In place of widget [old], which is then deleted; e.g. one whose app was uninstalled. */
     data class Replace(val old: Int) : AddTarget
 
+    /** Where it already is: an imported widget being set up ([WidgetLayout.toSetUp]). */
+    data object InPlace : AddTarget
+
     /** Compact form for saved state. */
     fun encode(): String = when (this) {
         Page -> "page"
@@ -103,11 +111,13 @@ sealed interface AddTarget {
         is RowNewCell -> "new:${after ?: "start"}"
         is ExtraPage -> "extra:$index"
         is Replace -> "replace:$old"
+        InPlace -> "in-place"
     }
 
     companion object {
         fun decode(value: String?): AddTarget? {
             if (value == "page") return Page
+            if (value == "in-place") return InPlace
             val (kind, arg) = value?.split(':')?.takeIf { it.size == 2 } ?: return null
             return when (kind) {
                 "cell" -> arg.toIntOrNull()?.let(::RowCell)

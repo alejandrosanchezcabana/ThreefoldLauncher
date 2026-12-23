@@ -146,6 +146,7 @@ fun HomeScreen(
     onHomeSettings: () -> Unit,
     onAddWidget: (AddTarget, AppWidgetProviderInfo) -> Unit,
     onWidgetSettings: (Int) -> Unit,
+    onSetUpWidget: (Int) -> Unit,
     onWallpaperCovered: (Boolean) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -336,9 +337,11 @@ fun HomeScreen(
                     NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news, onScreen = pagerState.settledPage == NEWS_PAGE) }
                     WIDGETS_PAGE -> WidgetsPage(
                         ids = widgetLayout.page,
+                        toSetUp = widgetLayout.toSetUp,
                         target = AddTarget.Page,
                         widgets = widgets,
                         onSettings = onWidgetSettings,
+                        onSetUp = onSetUpWidget,
                         onRemovePage = null,
                         bottomSpace = indicatorSpace,
                     )
@@ -346,9 +349,11 @@ fun HomeScreen(
                         val index = page - FIXED_PAGES
                         WidgetsPage(
                             ids = widgetLayout.extraPages[index],
+                            toSetUp = widgetLayout.toSetUp,
                             target = AddTarget.ExtraPage(index),
                             widgets = widgets,
                             onSettings = onWidgetSettings,
+                            onSetUp = onSetUpWidget,
                             onRemovePage = { widgets.removeEmptyPage(index, widgetLayout.extraPages.size) },
                             bottomSpace = indicatorSpace,
                         )
@@ -397,6 +402,7 @@ fun HomeScreen(
                                         onResize = widgets::setCellWidth,
                                         onHeight = widgets::setRowHeight,
                                         onSettings = onWidgetSettings,
+                                        onSetUp = onSetUpWidget,
                                         onEditStack = widgets::openStackEditor,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -699,6 +705,7 @@ fun HomeScreen(
                 } else {
                     StackEditor(
                         ids = stack,
+                        toSetUp = widgetLayout.toSetUp,
                         repository = widgets.repository,
                         onMove = widgets::moveInStack,
                         onDismiss = widgets::closeStackEditor,
@@ -727,19 +734,23 @@ fun HomeScreen(
 @Composable
 private fun WidgetsPage(
     ids: List<Int>,
+    toSetUp: Map<Int, String>,
     target: AddTarget,
     widgets: WidgetsViewModel,
     onSettings: (Int) -> Unit,
+    onSetUp: (Int) -> Unit,
     onRemovePage: (() -> Unit)?,
     bottomSpace: Dp,
 ) {
     WidgetPageStack(
         ids = ids,
+        toSetUp = toSetUp,
         target = target,
         repository = widgets.repository,
         onAdd = widgets::openPicker,
         onRemove = widgets::remove,
         onSettings = onSettings,
+        onSetUp = onSetUp,
         onEditStack = widgets::openStackEditor,
         onAddPage = widgets::addPage,
         onRemovePage = onRemovePage,

@@ -65,6 +65,7 @@ import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.ui.theme.Brand
 import app.threefoldlauncher.ui.theme.BrandMark
+import app.threefoldlauncher.wallpaper.ShownWallpaper
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -305,15 +306,27 @@ private fun Backup() {
     pending?.let { read ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            text = { Text(stringResource(R.string.backup_confirm), fontFamily = LocalLook.current.proseFamily) },
+            text = {
+                // One made with a photo has no wallpaper, and an older file no widgets and only the Follow theme design.
+                val parts = listOfNotNull(
+                    R.string.backup_confirm,
+                    R.string.backup_confirm_widgets.takeIf { read.widgets != null },
+                    R.string.backup_confirm_wallpaper.takeIf { read.shownWallpaper != ShownWallpaper() },
+                    R.string.backup_confirm_design.takeIf { !read.saysWhatWasShown && "wallpaper" in read.stores },
+                )
+                Text(parts.map { stringResource(it) }.joinToString(" "), fontFamily = LocalLook.current.proseFamily)
+            },
             confirmButton = {
                 DestructiveButton(onClick = {
                     pending = null
                     scope.launch {
                         message = try {
-                            backup.restore(read)
-                            R.string.backup_imported
+                            if (backup.restore(read)) R.string.backup_imported else R.string.backup_wallpaper_failed
                         } catch (_: IOException) {
+                            R.string.backup_apply_failed
+                        } catch (e: RuntimeException) {
+                            // The widget and wallpaper services can throw these too.
+                            if (e is CancellationException) throw e
                             R.string.backup_apply_failed
                         }
                     }
