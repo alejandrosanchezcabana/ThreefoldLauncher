@@ -1,20 +1,29 @@
 package app.threefoldlauncher.wallpaper
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.threefoldlauncher.R
 import app.threefoldlauncher.ui.theme.Brand
 import app.threefoldlauncher.ui.theme.Inked
 import app.threefoldlauncher.ui.theme.ThreefoldTheme
+import app.threefoldlauncher.widgets.SetUpWidget
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +67,20 @@ class InkedTest {
         compose.waitForIdle()
         assertEquals("header on white", Brand.Navy, top)
         assertEquals("list on black", Brand.Paper, bottom)
+    }
+
+    @Test
+    fun aSetUpCardTakesTheInkOfItsStretch() {
+        compose.setContent {
+            ThreefoldTheme(lightWallpaper = false, bands = split()) {
+                Box(Modifier.size(300.dp, 120.dp)) { SetUpWidget("Clock", onSetUp = {}, onMenu = {}) }
+            }
+        }
+        val title = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.widget_set_up_named, "Clock")
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(title, ignoreCase = true, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals("card on white", Brand.Navy, layouts.single().layoutInput.style.color.copy(alpha = 1f))
     }
 
     @Test

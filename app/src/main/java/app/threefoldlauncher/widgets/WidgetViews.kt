@@ -306,12 +306,12 @@ internal fun SetUpWidget(label: String, onSetUp: () -> Unit, onMenu: () -> Unit)
     WidgetPlaceholder(stringResource(R.string.widget_set_up_named, label), stringResource(R.string.widget_set_up_hint), onClick = onSetUp, onLongClick = onMenu)
 
 /**
- * A card with a [title], on as many lines as fit, and a [hint]. The hint is only shown when it fits whole under the title, so a short,
- * narrow cell (or a large font) never slices it. The title is a status line or a label, so it's cased; the
- * hint is prose.
+ * A card with a [title], on as many lines as fit, and a [hint]. The hint is only shown when it fits whole under
+ * the title, so a short, narrow cell (or a large font) never slices it. The title is a status line or a label,
+ * so it's cased; the hint is prose. It sits right on the wallpaper, so it picks its own ink.
  */
 @Composable
-private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, onLongClick: () -> Unit) = Inked(Modifier.fillMaxSize()) {
     val color = LocalContentColor.current.copy(alpha = 0.7f)
     val look = LocalLook.current
     Layout(
