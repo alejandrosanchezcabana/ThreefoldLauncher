@@ -124,12 +124,12 @@ class WallpaperRepository(context: Context) {
     }
 
     /**
-     * Offers [design] to a new install, in the same preview as [followTheme]. Nobody asked for it, so when it
-     * can't open, or the live wallpaper is already on, nothing happens and nothing is said.
+     * Offers [design] to a new install, in the same preview as [followTheme]. Nobody asked for it, so nothing
+     * is said when it can't open, or when the live wallpaper is already on (the app's data was cleared) and just
+     * switches design.
      */
     suspend fun offer(design: DesignWallpaper) {
-        if (themeWallpaperOn() || !store.setThemeDesign(design)) return
-        openThemePreview()
+        if (store.setThemeDesign(design) && !themeWallpaperOn()) openThemePreview()
     }
 
     private val themeService get() = ComponentName(appContext, ThemeWallpaperService::class.java)

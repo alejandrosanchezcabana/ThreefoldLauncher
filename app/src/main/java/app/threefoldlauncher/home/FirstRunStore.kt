@@ -42,7 +42,10 @@ class FirstRunStore(context: Context) {
     /** Uses up the wallpaper offer. Returns whether it was due; false too when that couldn't be saved, so it can't repeat. */
     suspend fun takeWallpaperOffer(): Boolean = try {
         var due = false
-        dataStore.edit { prefs -> due = prefs.remove(WALLPAPER_OFFER_DUE) == true }
+        dataStore.edit { prefs ->
+            due = prefs[WALLPAPER_OFFER_DUE] == true
+            prefs.remove(WALLPAPER_OFFER_DUE)
+        }
         due
     } catch (e: IOException) {
         Log.w(TAG, "Couldn't save the wallpaper offer", e)
