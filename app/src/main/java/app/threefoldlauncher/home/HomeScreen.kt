@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -66,6 +67,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInWindow
@@ -198,6 +203,7 @@ fun HomeScreen(
     var bandRight by remember { mutableFloatStateOf(0f) }
     val askLocation = rememberPermissionRequest(Manifest.permission.ACCESS_COARSE_LOCATION) { viewModel.refreshWeather() }
     val focusManager = LocalFocusManager.current
+    val shownPage = remember { FocusRequester() }
     // Computed here from the live query so results never lag the text field.
     // Apps first, so at the same rank Go launches an app rather than opening a tag.
     val searchable = remember(state.tags, state.apps) { state.apps.orEmpty().map(ListEntry::App) + state.tags }
@@ -331,235 +337,249 @@ fun HomeScreen(
                     }
                 },
                 pageNestedScrollConnection = pageConnection,
-                modifier = Modifier.fillMaxSize().testTag(TestTags.HOME_PAGER),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(TestTags.HOME_PAGER)
+                    // The first Enter or Tab after a touch makes Android give this window's content the focus, even
+                    // from behind a sheet. Left alone it goes to the first page, News, and the pager scrolls there
+                    // (#309). A tapped field asks for the focus with FocusDirection.Enter, which passes; Android
+                    // and the keys use a real direction.
+                    .focusProperties {
+                        onEnter = {
+                            if (requestedFocusDirection != FocusDirection.Enter && !shownPage.requestFocus()) cancelFocusChange()
+                        }
+                    }
+                    .focusGroup(),
             ) { page ->
-                when (page) {
-                    NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news, onScreen = pagerState.settledPage == NEWS_PAGE) }
-                    WIDGETS_PAGE -> WidgetsPage(
-                        ids = widgetLayout.page,
-                        toSetUp = widgetLayout.toSetUp,
-                        target = AddTarget.Page,
-                        widgets = widgets,
-                        onSettings = onWidgetSettings,
-                        onSetUp = onSetUpWidget,
-                        onRemovePage = null,
-                        bottomSpace = indicatorSpace,
-                    )
-                    in FIXED_PAGES until pageCount -> {
-                        val index = page - FIXED_PAGES
-                        WidgetsPage(
-                            ids = widgetLayout.extraPages[index],
+                PageFocus(if (page == pagerState.currentPage) shownPage else null) {
+                    when (page) {
+                        NEWS_PAGE -> Box(Modifier.padding(bottom = indicatorSpace)) { NewsPage(news, onScreen = pagerState.settledPage == NEWS_PAGE) }
+                        WIDGETS_PAGE -> WidgetsPage(
+                            ids = widgetLayout.page,
                             toSetUp = widgetLayout.toSetUp,
-                            target = AddTarget.ExtraPage(index),
+                            target = AddTarget.Page,
                             widgets = widgets,
                             onSettings = onWidgetSettings,
                             onSetUp = onSetUpWidget,
-                            onRemovePage = { widgets.removeEmptyPage(index, widgetLayout.extraPages.size) },
+                            onRemovePage = null,
                             bottomSpace = indicatorSpace,
                         )
-                    }
-                    else -> {
-                        // Keeps each widget stack on its widget while the header is folded.
-                        val headerState = rememberSaveableStateHolder()
-                        val header = @Composable {
-                            // One column: resting state only, so the all-apps list and search results get the full
-                            // height. Two panes: always, since they have a pane of their own.
-                            if (showHeader) {
-                                headerState.SaveableStateProvider("header") {
-                                    Inked {
-                                        HeaderPlate {
-                                            ClockHeader(
-                                                style = style.clock,
-                                                weather = weather,
-                                                actions = HeaderActions(
-                                                    onClock = viewModel::openClock,
-                                                    onCalendar = viewModel::openCalendar,
-                                                    onWeather = viewModel::openWeather,
-                                                    onLongPress = {
-                                                        stylePickerOpen = true
-                                                        viewModel.onStyleOpened()
+                        in FIXED_PAGES until pageCount -> {
+                            val index = page - FIXED_PAGES
+                            WidgetsPage(
+                                ids = widgetLayout.extraPages[index],
+                                toSetUp = widgetLayout.toSetUp,
+                                target = AddTarget.ExtraPage(index),
+                                widgets = widgets,
+                                onSettings = onWidgetSettings,
+                                onSetUp = onSetUpWidget,
+                                onRemovePage = { widgets.removeEmptyPage(index, widgetLayout.extraPages.size) },
+                                bottomSpace = indicatorSpace,
+                            )
+                        }
+                        else -> {
+                            // Keeps each widget stack on its widget while the header is folded.
+                            val headerState = rememberSaveableStateHolder()
+                            val header = @Composable {
+                                // One column: resting state only, so the all-apps list and search results get the full
+                                // height. Two panes: always, since they have a pane of their own.
+                                if (showHeader) {
+                                    headerState.SaveableStateProvider("header") {
+                                        Inked {
+                                            HeaderPlate {
+                                                ClockHeader(
+                                                    style = style.clock,
+                                                    weather = weather,
+                                                    actions = HeaderActions(
+                                                        onClock = viewModel::openClock,
+                                                        onCalendar = viewModel::openCalendar,
+                                                        onWeather = viewModel::openWeather,
+                                                        onLongPress = {
+                                                            stylePickerOpen = true
+                                                            viewModel.onStyleOpened()
+                                                        },
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                        // Fades and folds away instead of popping, showing the last track while it goes.
+                                        var lastPlaying by remember { mutableStateOf(nowPlaying) }
+                                        nowPlaying?.let { lastPlaying = it }
+                                        AnimatedVisibility(
+                                            visible = nowPlaying != null,
+                                            enter = fadeIn() + expandVertically(),
+                                            exit = fadeOut() + shrinkVertically(),
+                                        ) {
+                                            lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
+                                        }
+                                        WidgetRow(
+                                            layout = widgetLayout,
+                                            repository = widgets.repository,
+                                            onAdd = widgets::openPicker,
+                                            onRemove = widgets::remove,
+                                            onMoveCell = widgets::moveCell,
+                                            onResize = widgets::setCellWidth,
+                                            onHeight = widgets::setRowHeight,
+                                            onSettings = onWidgetSettings,
+                                            onSetUp = onSetUpWidget,
+                                            onEditStack = widgets::openStackEditor,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
+                                        )
+                                    }
+                                }
+                            }
+                            val list = @Composable { modifier: Modifier ->
+                                Row(modifier) {
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxSize()
+                                            // Beside the rail, whichever side it's on.
+                                            .onGloballyPositioned { box ->
+                                                // With two panes the free band is in the other one.
+                                                if (!twoPanes) {
+                                                    box.boundsInWindow().let {
+                                                        bandLeft = it.left
+                                                        bandRight = it.right
+                                                    }
+                                                }
+                                            },
+                                    ) {
+                                        when {
+                                            openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
+                                            viewModel.query.isNotBlank() -> SearchResults(
+                                                results, viewModel.query, state.appTags, viewModel.icons, actions, viewModel::canUninstall,
+                                                onOpenTag, viewModel::deleteTag, viewModel::searchWeb,
+                                            )
+                                            state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
+                                            else -> FavoritesList(
+                                                state = state,
+                                                firstRun = firstRun,
+                                                icons = viewModel.icons,
+                                                actions = AppActions(
+                                                    onLaunch = actions.onLaunch,
+                                                    onFavorites = actions.onFavorites,
+                                                    onTags = actions.onTags,
+                                                    onAppInfo = actions.onAppInfo,
+                                                    onUninstall = actions.onUninstall,
+                                                    shortcuts = actions.shortcuts,
+                                                    onShortcut = actions.onShortcut,
+                                                    onMove = viewModel::moveFavorite,
+                                                    onMenu = { open ->
+                                                        menuHoldsLayout = open && keyboardUp
+                                                        // Or the field would bring the keyboard back as the menu closes.
+                                                        if (menuHoldsLayout) focusManager.clearFocus()
                                                     },
                                                 ),
+                                                canUninstall = viewModel::canUninstall,
+                                                onSceneLine = { sceneSwitcherOpen = true },
+                                                onTop = { if (!twoPanes) bandBottom = it },
+                                                keyboardUp = keyboardUp,
                                             )
                                         }
                                     }
-                                    // Fades and folds away instead of popping, showing the last track while it goes.
-                                    var lastPlaying by remember { mutableStateOf(nowPlaying) }
-                                    nowPlaying?.let { lastPlaying = it }
-                                    AnimatedVisibility(
-                                        visible = nowPlaying != null,
-                                        enter = fadeIn() + expandVertically(),
-                                        exit = fadeOut() + shrinkVertically(),
-                                    ) {
-                                        lastPlaying?.let { Inked { NowPlayingStrip(it, viewModel.mediaActions, Modifier.padding(bottom = 4.dp)) } }
+                                    // It would do nothing for a search, so it goes while one is on. Its room stays, so
+                                    // nothing beside it moves. Never from under a finger, when the keyboard comes up late.
+                                    if (!railTouched && (keyboardUp || viewModel.query.isNotBlank())) {
+                                        Spacer(Modifier.width(RAIL_WIDTH))
+                                    } else {
+                                        val available = remember(state.sections) { state.sections.map { it.first } }
+                                        AlphabetRail(
+                                            letters = AppIndex.RAIL,
+                                            available = available.toSet(),
+                                            onTouching = { touching ->
+                                                railTouched = touching
+                                                // Only hold a layout that has the header: from search or the
+                                                // list there is nothing to keep.
+                                                railHoldsLayout = touching && resting
+                                            },
+                                            onLetter = { letter ->
+                                                val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
+                                                focusManager.clearFocus()
+                                                viewModel.clearSearch()
+                                                viewModel.closeTag()
+                                                viewModel.showAllApps()
+                                                allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
+                                            },
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                        )
                                     }
-                                    WidgetRow(
-                                        layout = widgetLayout,
-                                        repository = widgets.repository,
-                                        onAdd = widgets::openPicker,
-                                        onRemove = widgets::remove,
-                                        onMoveCell = widgets::moveCell,
-                                        onResize = widgets::setCellWidth,
-                                        onHeight = widgets::setRowHeight,
-                                        onSettings = onWidgetSettings,
-                                        onSetUp = onSetUpWidget,
-                                        onEditStack = widgets::openStackEditor,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .onGloballyPositioned { widgetsBottom = it.boundsInWindow().bottom },
-                                    )
                                 }
                             }
-                        }
-                        val list = @Composable { modifier: Modifier ->
-                            Row(modifier) {
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxSize()
-                                        // Beside the rail, whichever side it's on.
-                                        .onGloballyPositioned { box ->
-                                            // With two panes the free band is in the other one.
-                                            if (!twoPanes) {
-                                                box.boundsInWindow().let {
-                                                    bandLeft = it.left
-                                                    bandRight = it.right
+                            val searchField = @Composable {
+                                Box(Modifier.onFocusChanged { searchFocused = it.hasFocus }) {
+                                    Inked {
+                                        SearchField(
+                                            state = viewModel.search,
+                                            onGo = {
+                                                when (val first = results.firstOrNull()) {
+                                                    is ListEntry.App -> viewModel.launch(first.app)
+                                                    is ListEntry.Tag -> onOpenTag(first)
+                                                    // Nothing on the phone matches: take it to the web.
+                                                    null -> viewModel.searchWeb()
                                                 }
-                                            }
-                                        },
-                                ) {
-                                    when {
-                                        openTag != null -> TagApps(openTag, state.appTags, viewModel.icons, actions, viewModel::canUninstall)
-                                        viewModel.query.isNotBlank() -> SearchResults(
-                                            results, viewModel.query, state.appTags, viewModel.icons, actions, viewModel::canUninstall,
-                                            onOpenTag, viewModel::deleteTag, viewModel::searchWeb,
-                                        )
-                                        state.mode == HomeMode.AllApps -> AllAppsList(state, viewModel.icons, actions, viewModel::canUninstall, allAppsListState, onOpenTag, viewModel::deleteTag)
-                                        else -> FavoritesList(
-                                            state = state,
-                                            firstRun = firstRun,
-                                            icons = viewModel.icons,
-                                            actions = AppActions(
-                                                onLaunch = actions.onLaunch,
-                                                onFavorites = actions.onFavorites,
-                                                onTags = actions.onTags,
-                                                onAppInfo = actions.onAppInfo,
-                                                onUninstall = actions.onUninstall,
-                                                shortcuts = actions.shortcuts,
-                                                onShortcut = actions.onShortcut,
-                                                onMove = viewModel::moveFavorite,
-                                                onMenu = { open ->
-                                                    menuHoldsLayout = open && keyboardUp
-                                                    // Or the field would bring the keyboard back as the menu closes.
-                                                    if (menuHoldsLayout) focusManager.clearFocus()
-                                                },
-                                            ),
-                                            canUninstall = viewModel::canUninstall,
-                                            onSceneLine = { sceneSwitcherOpen = true },
-                                            onTop = { if (!twoPanes) bandBottom = it },
-                                            keyboardUp = keyboardUp,
+                                            },
+                                            onWallpaper = true,
                                         )
                                     }
                                 }
-                                // It would do nothing for a search, so it goes while one is on. Its room stays, so
-                                // nothing beside it moves. Never from under a finger, when the keyboard comes up late.
-                                if (!railTouched && (keyboardUp || viewModel.query.isNotBlank())) {
-                                    Spacer(Modifier.width(RAIL_WIDTH))
-                                } else {
-                                    val available = remember(state.sections) { state.sections.map { it.first } }
-                                    AlphabetRail(
-                                        letters = AppIndex.RAIL,
-                                        available = available.toSet(),
-                                        onTouching = { touching ->
-                                            railTouched = touching
-                                            // Only hold a layout that has the header: from search or the
-                                            // list there is nothing to keep.
-                                            railHoldsLayout = touching && resting
-                                        },
-                                        onLetter = { letter ->
-                                            val section = AppIndex.nearestSection(available, letter) ?: return@AlphabetRail
-                                            focusManager.clearFocus()
-                                            viewModel.clearSearch()
-                                            viewModel.closeTag()
-                                            viewModel.showAllApps()
-                                            allAppsListState.requestScrollToItem(sectionStartIndex(state, section))
-                                        },
-                                        modifier = Modifier.padding(vertical = 8.dp),
-                                    )
-                                }
                             }
-                        }
-                        val searchField = @Composable {
-                            Box(Modifier.onFocusChanged { searchFocused = it.hasFocus }) {
-                                Inked {
-                                    SearchField(
-                                        state = viewModel.search,
-                                        onGo = {
-                                            when (val first = results.firstOrNull()) {
-                                                is ListEntry.App -> viewModel.launch(first.app)
-                                                is ListEntry.Tag -> onOpenTag(first)
-                                                // Nothing on the phone matches: take it to the web.
-                                                null -> viewModel.searchWeb()
-                                            }
-                                        },
-                                        onWallpaper = true,
-                                    )
-                                }
-                            }
-                        }
-                        // The keyboard covers the indicator, so its room isn't needed above the keyboard.
-                        val aboveKeyboard = Modifier
-                            .padding(bottom = if (WindowInsets.isImeVisible) 0.dp else indicatorSpace)
-                            .imePadding()
+                            // The keyboard covers the indicator, so its room isn't needed above the keyboard.
+                            val aboveKeyboard = Modifier
+                                .padding(bottom = if (WindowInsets.isImeVisible) 0.dp else indicatorSpace)
+                                .imePadding()
 
-                        Column(
-                            modifier = Modifier.fillMaxSize().systemBarsPadding(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            if (!isDefaultHome) {
-                                Inked {
-                                    TextButton(onClick = onSetDefaultHome) {
-                                        Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                            Column(
+                                modifier = Modifier.fillMaxSize().systemBarsPadding(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                if (!isDefaultHome) {
+                                    Inked {
+                                        TextButton(onClick = onSetDefaultHome) {
+                                            Text(cased(stringResource(R.string.set_default_home)), letterSpacing = look.letterSpacing)
+                                        }
                                     }
                                 }
-                            }
-                            if (twoPanes) {
-                                val paneScroll = rememberScrollState()
-                                Row(Modifier.weight(1f).widthIn(max = HomeLayout.COLUMN_MAX * 2).fillMaxWidth()) {
+                                if (twoPanes) {
+                                    val paneScroll = rememberScrollState()
+                                    Row(Modifier.weight(1f).widthIn(max = HomeLayout.COLUMN_MAX * 2).fillMaxWidth()) {
+                                        Column(
+                                            Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                // Not above the keyboard: this pane stays still while you search in the other.
+                                                .padding(bottom = indicatorSpace)
+                                                .testTag(TestTags.HOME_START_PANE)
+                                                .onGloballyPositioned { pane ->
+                                                    pane.boundsInWindow().let {
+                                                        bandLeft = it.left
+                                                        bandRight = it.right
+                                                        bandBottom = it.bottom
+                                                    }
+                                                }
+                                                // A phone on its side can be too short for the clock and a tall widget row.
+                                                // Only then: an enabled scroller takes vertical drags from the widgets.
+                                                .verticalScroll(paneScroll, enabled = paneScroll.maxValue > 0),
+                                        ) { header() }
+                                        Column(Modifier.weight(1f).fillMaxHeight().then(aboveKeyboard)) {
+                                            list(Modifier.weight(1f))
+                                            searchField()
+                                        }
+                                    }
+                                } else {
                                     Column(
                                         Modifier
                                             .weight(1f)
-                                            .fillMaxHeight()
-                                            // Not above the keyboard: this pane stays still while you search in the other.
-                                            .padding(bottom = indicatorSpace)
-                                            .testTag(TestTags.HOME_START_PANE)
-                                            .onGloballyPositioned { pane ->
-                                                pane.boundsInWindow().let {
-                                                    bandLeft = it.left
-                                                    bandRight = it.right
-                                                    bandBottom = it.bottom
-                                                }
-                                            }
-                                            // A phone on its side can be too short for the clock and a tall widget row.
-                                            // Only then: an enabled scroller takes vertical drags from the widgets.
-                                            .verticalScroll(paneScroll, enabled = paneScroll.maxValue > 0),
-                                    ) { header() }
-                                    Column(Modifier.weight(1f).fillMaxHeight().then(aboveKeyboard)) {
+                                            .then(if (layout == HomeLayout.Medium) Modifier.widthIn(max = HomeLayout.COLUMN_MAX) else Modifier)
+                                            .fillMaxWidth()
+                                            .then(aboveKeyboard),
+                                    ) {
+                                        header()
                                         list(Modifier.weight(1f))
                                         searchField()
                                     }
-                                }
-                            } else {
-                                Column(
-                                    Modifier
-                                        .weight(1f)
-                                        .then(if (layout == HomeLayout.Medium) Modifier.widthIn(max = HomeLayout.COLUMN_MAX) else Modifier)
-                                        .fillMaxWidth()
-                                        .then(aboveKeyboard),
-                                ) {
-                                    header()
-                                    list(Modifier.weight(1f))
-                                    searchField()
                                 }
                             }
                         }
@@ -1071,4 +1091,15 @@ private fun Hint(text: String) {
             )
         }
     }
+}
+
+/** A page as one stop for the focus: [requester], on the page shown, sends the focus into it. */
+@Composable
+private fun PageFocus(requester: FocusRequester?, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
+            .focusGroup(),
+    ) { content() }
 }
