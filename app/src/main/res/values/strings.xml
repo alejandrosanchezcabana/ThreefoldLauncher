@@ -220,6 +220,7 @@
     <string name="about_news_credit">News comes from the feeds you choose; articles belong to their publishers.</string>
     <string name="about_privacy">Privacy policy</string>
     <string name="about_source">Source code on GitHub</string>
+    <string name="about_sponsor">Sponsor on GitHub</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_intro">Threefold uses these libraries, all under the Apache License 2.0, whose full text follows:</string>
     <string name="about_ofl_note">The Yōbi wallpaper draws its kanji with Noto Sans JP (© 2014–2021 Adobe), under the SIL Open Font License 1.1, whose full text follows:</string>
