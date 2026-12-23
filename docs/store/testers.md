@@ -7,6 +7,8 @@ Before sending one, replace the placeholders:
 - `<GROUP LINK>`: the Google Group added to the closed test's **Testers** tab. Anyone with the link must be able to join it, and its member list should be hidden from members.
 - `<TEST LINK>`: the "join on the web" link from the same tab. It works once the closed test release is published, which can take a few hours. The internal test's link is a different one, and its testers don't count: anyone in the internal test has to leave it before joining this one.
 
+In the closed test's country settings, select every country your testers are in: people elsewhere can't install the app.
+
 Keep a note of who you asked, what they said and what changed because of it: the production application asks.
 
 ## Friends and family
