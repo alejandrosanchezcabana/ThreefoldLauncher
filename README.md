@@ -74,7 +74,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 Then press Home and pick Threefold as the default home app.
 
-A build from source and the Play version are signed with different keys, so neither installs over the other. To switch, export your settings from About, uninstall the one you have, then install the other and import them. Widgets aren't in the export.
+A build from source and the Play version are signed with different keys, so neither installs over the other. To switch, export your settings from About, uninstall the one you have, then install the other and import them. "Settings backup" under [Features](#features) says what the export leaves out.
 
 ## Design
 
