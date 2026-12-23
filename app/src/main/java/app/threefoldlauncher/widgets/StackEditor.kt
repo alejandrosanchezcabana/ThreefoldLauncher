@@ -35,6 +35,7 @@ import java.util.Locale
 @Composable
 fun StackEditor(
     ids: List<Int>,
+    toSetUp: Map<Int, String>,
     repository: WidgetRepository,
     onMove: (id: Int, delta: Int) -> Unit,
     onDismiss: () -> Unit,
@@ -45,7 +46,9 @@ fun StackEditor(
             SheetTitle(stringResource(R.string.widget_stack_title))
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 itemsIndexed(ids, key = { _, id -> id }) { index, id ->
-                    val label = remember(id, repository.host.providersVersion) { repository.label(id) } ?: unavailable
+                    val label = remember(id, toSetUp[id], repository.host.providersVersion) {
+                        repository.label(id) ?: toSetUp[id]?.let(repository::label)
+                    } ?: unavailable
                     StackRow(
                         position = index + 1,
                         label = label,

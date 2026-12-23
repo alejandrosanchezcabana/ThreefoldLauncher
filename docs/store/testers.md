@@ -56,7 +56,7 @@ What you need: a phone, foldable or tablet with Android 15 or newer.
 How to join:
 1. Join the Google Group with the Google account you use in Google Play on your phone: <GROUP LINK>
 2. Opt in with the same account and install from Play: <TEST LINK>
-If you already installed a build from GitHub, export your settings from About and uninstall it first. Widgets aren't in the export.
+If you already installed a build from GitHub, export your settings from About and uninstall it first. Your widgets and any Threefold wallpaper are in the export; a photo isn't.
 
 Google asks for 14 days in a row of testing, so please stay opted in for at least that long and open it now and then, even if it doesn't become your daily launcher.
 
@@ -70,5 +70,5 @@ The source is on GitHub: https://github.com/alejandrosanchezcabana/ThreefoldLaun
 Goes in the [README](../../README.md) under the introduction once both links work, and comes out when the test ends.
 
 ```markdown
-> **Testers wanted.** Threefold is in closed testing on Google Play and needs people with an Android 15 or newer device. [Join the group](<GROUP LINK>) with the Google account you use in Google Play, then [opt in and install it from Play](<TEST LINK>) with the same account. If you installed a build from source, export your settings from About and uninstall it first; widgets aren't in the export. Please stay opted in and use it now and then for at least 14 days, and [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues) with anything you notice.
+> **Testers wanted.** Threefold is in closed testing on Google Play and needs people with an Android 15 or newer device. [Join the group](<GROUP LINK>) with the Google account you use in Google Play, then [opt in and install it from Play](<TEST LINK>) with the same account. If you installed a build from source, export your settings from About and uninstall it first; widgets and any Threefold wallpaper are in the export, a photo isn't. Please stay opted in and use it now and then for at least 14 days, and [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues) with anything you notice.
 ```

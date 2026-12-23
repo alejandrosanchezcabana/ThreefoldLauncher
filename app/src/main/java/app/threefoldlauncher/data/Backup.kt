@@ -1,5 +1,7 @@
 package app.threefoldlauncher.data
 
+import app.threefoldlauncher.wallpaper.ShownWallpaper
+import app.threefoldlauncher.widgets.SavedWidgets
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -10,7 +12,15 @@ typealias StoreValues = Map<String, Any>
 /** The result of reading a settings file. */
 sealed interface BackupRead {
     /** The stores in the file, already narrowed to what [Backup] carries. */
-    data class Ok(val stores: Map<String, StoreValues>) : BackupRead
+    data class Ok(val stores: Map<String, StoreValues>) : BackupRead {
+        /** The widgets in the file, or null when it has none to restore (one from an older build). */
+        val widgets: SavedWidgets? by lazy {
+            (stores[Backup.WIDGETS]?.get(Backup.WIDGETS_LAYOUT) as? String)?.let(SavedWidgets::decode)
+        }
+
+        /** The launcher's designs in the file; neither screen has one when it was made with another wallpaper. */
+        val shownWallpaper: ShownWallpaper by lazy { ShownWallpaper.decode(stores[Backup.SHOWN_WALLPAPER].orEmpty()) }
+    }
 
     /** Not a settings file, or a damaged one. */
     data object NotABackup : BackupRead
@@ -22,8 +32,10 @@ sealed interface BackupRead {
 /**
  * The settings file: which stores and keys it carries, and its JSON form. Every value keeps its
  * type, so a restore writes back exactly what was saved, including keys this build doesn't use
- * yet. Only settings travel: widgets (their ids belong to this install), the news cache and
- * per-device state such as which still wallpaper is light are left out.
+ * yet. Only settings travel: the news cache and per-device state such as which still wallpaper is
+ * light are left out. Two stores aren't copies of a DataStore, since ids mean nothing on another
+ * install: [WIDGETS] says which widgets sit where, and [SHOWN_WALLPAPER] which of the launcher's
+ * designs are showing. A build that doesn't know them skips them.
  */
 object Backup {
     const val FORMAT = "threefold-settings"
@@ -32,6 +44,13 @@ object Backup {
     /** The largest file read on import; a real one is a few kilobytes. */
     const val MAX_BYTES = 1 shl 20
 
+    /** The widgets, as [SavedWidgets] under [WIDGETS_LAYOUT]. */
+    const val WIDGETS = "widgets"
+    const val WIDGETS_LAYOUT = "layout"
+
+    /** The designs on the home and lock screens, as [ShownWallpaper] encodes them. */
+    const val SHOWN_WALLPAPER = "shown_wallpaper"
+
     /** The stores carried, with the keys carried for each (null: all of them). */
     val STORES: Map<String, Set<String>?> = mapOf(
         "favorites" to null,
@@ -39,6 +58,8 @@ object Backup {
         "news" to null,
         "style" to null,
         "wallpaper" to setOf("theme_design"),
+        WIDGETS to setOf(WIDGETS_LAYOUT),
+        SHOWN_WALLPAPER to setOf(ShownWallpaper.HOME, ShownWallpaper.LOCK),
     )
 
     /**
@@ -51,6 +72,8 @@ object Backup {
         "news" to mapOf("feeds" to "string", "disabled" to "string", "catalog_version" to "int"),
         "style" to mapOf("clock" to "string", "look" to "string", "icons" to "string", "weather" to "boolean", "status_bar_fade" to "boolean"),
         "wallpaper" to mapOf("theme_design" to "string"),
+        WIDGETS to mapOf(WIDGETS_LAYOUT to "string"),
+        SHOWN_WALLPAPER to mapOf(ShownWallpaper.HOME to "string", ShownWallpaper.LOCK to "string"),
     )
 
     fun carries(store: String, key: String): Boolean =
@@ -105,7 +128,10 @@ object Backup {
                 put(store, values)
             }
         }
-        return BackupRead.Ok(stores)
+        val read = BackupRead.Ok(stores)
+        // Checked now, so a damaged file is refused before anything changes.
+        if (stores[WIDGETS]?.containsKey(WIDGETS_LAYOUT) == true && read.widgets == null) return BackupRead.NotABackup
+        return read
     }
 
     private fun encodeValue(value: Any): JSONObject? {

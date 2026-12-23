@@ -1,7 +1,12 @@
 package app.threefoldlauncher.data
 
+import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.ShownWallpaper
+import app.threefoldlauncher.widgets.SavedWidget
+import app.threefoldlauncher.widgets.SavedWidgets
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BackupTest {
@@ -12,6 +17,8 @@ class BackupTest {
         "news" to mapOf("feeds" to "https://a\nhttps://b", "disabled" to "", "catalog_version" to 3),
         "style" to mapOf("clock" to "Classic", "look" to "Serif", "weather" to false),
         "wallpaper" to mapOf("theme_design" to "Ruler"),
+        "widgets" to mapOf("layout" to SavedWidgets(page = listOf(SavedWidget(7, "0/a/a.B"))).encode()),
+        "shown_wallpaper" to mapOf("home" to "still:Ruler:night", "lock" to "same_as_home"),
     )
 
     @Test
@@ -37,11 +44,12 @@ class BackupTest {
     @Test
     fun onlyCarriedStoresAndKeysAreWritten() {
         val withExtras = stores + mapOf(
-            "widgets" to mapOf("row" to "1,2"),
+            "widgets" to mapOf("row_main" to "1,2"),
             "wallpaper" to mapOf("theme_design" to "Ruler", "light_still_id" to 42),
         )
         val json = JSONObject(Backup.encode(withExtras, exportedAt = 1L)).getJSONObject("stores")
-        assertEquals(setOf("favorites", "tags", "news", "style", "wallpaper"), json.keys().asSequence().toSet())
+        assertEquals(stores.keys, json.keys().asSequence().toSet())
+        assertEquals(emptySet<String>(), json.getJSONObject("widgets").keys().asSequence().toSet())
         assertEquals(setOf("theme_design"), json.getJSONObject("wallpaper").keys().asSequence().toSet())
     }
 
@@ -49,9 +57,29 @@ class BackupTest {
     fun uncarriedStoresAndKeysInAFileAreIgnored() {
         val file = JSONObject(Backup.encode(stores, exportedAt = 1L))
         val storesJson = file.getJSONObject("stores")
-        storesJson.put("widgets", JSONObject().put("row", JSONObject().put("type", "string").put("value", "1")))
+        storesJson.put("first_run", JSONObject().put("done", JSONObject().put("type", "string").put("value", "1")))
+        storesJson.getJSONObject("widgets").put("row_main", JSONObject().put("type", "string").put("value", "1"))
         storesJson.getJSONObject("wallpaper").put("light_still_id", JSONObject().put("type", "int").put("value", 42))
         assertEquals(BackupRead.Ok(stores), Backup.decode(file.toString()))
+    }
+
+    @Test
+    fun widgetsAndTheWallpaperAreReadFromTheFile() {
+        val read = Backup.decode(Backup.encode(stores, exportedAt = 1L)) as BackupRead.Ok
+        assertEquals(SavedWidgets(page = listOf(SavedWidget(7, "0/a/a.B"))), read.widgets)
+        val ruler = ShownWallpaper(ShownWallpaper.Choice.Still(DesignWallpaper.Ruler, night = true), ShownWallpaper.Choice.SameAsHome)
+        assertEquals(ruler, read.shownWallpaper)
+
+        // A file from before they were carried says nothing about either.
+        val old = Backup.decode(Backup.encode(stores - "widgets" - "shown_wallpaper", exportedAt = 1L)) as BackupRead.Ok
+        assertNull(old.widgets)
+        assertEquals(ShownWallpaper(), old.shownWallpaper)
+    }
+
+    @Test
+    fun damagedWidgetsRejectTheWholeFile() {
+        val damaged = stores + ("widgets" to mapOf("layout" to "{\"row\":3}"))
+        assertEquals(BackupRead.NotABackup, Backup.decode(Backup.encode(damaged, exportedAt = 1L)))
     }
 
     @Test

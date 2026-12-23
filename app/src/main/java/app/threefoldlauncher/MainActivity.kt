@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
                         onHomeSettings = ::openHomeSettings,
                         onAddWidget = { target, info -> handle(widgets.startAdd(target, info)) },
                         onWidgetSettings = ::openWidgetSettings,
+                        onSetUpWidget = { handle(widgets.startSetUp(it)) },
                         onWallpaperCovered = {
                             if (wallpaperCovered != it) {
                                 wallpaperCovered = it

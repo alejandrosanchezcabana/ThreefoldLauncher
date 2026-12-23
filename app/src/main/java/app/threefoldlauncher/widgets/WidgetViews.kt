@@ -82,6 +82,7 @@ fun WidgetRow(
     onResize: (Int, CellWidth) -> Unit,
     onHeight: (RowHeight) -> Unit,
     onSettings: (Int) -> Unit,
+    onSetUp: (Int) -> Unit,
     onEditStack: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,11 +102,13 @@ fun WidgetRow(
                 val width = layout.widthOf(cell)
                 WidgetCell(
                     ids = cell,
+                    toSetUp = layout.toSetUp,
                     repository = repository,
+                    onSetUp = onSetUp,
                     menu = { id ->
                         WidgetMenu(
                             groups = listOf(
-                                listOfNotNull(replaceItem(repository, id, onAdd), settingsItem(repository, id, onSettings)),
+                                ownItems(repository, id, layout.toSetUp[id], onAdd, onSettings, onSetUp),
                                 listOfNotNull(
                                     WidgetMenuItem(R.string.widget_add_to_stack) { onAdd(AddTarget.RowCell(id)) },
                                     if (cell.size > 1) WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) } else null,
@@ -146,11 +149,13 @@ fun WidgetRow(
 @Composable
 fun WidgetPageStack(
     ids: List<Int>,
+    toSetUp: Map<Int, String>,
     target: AddTarget,
     repository: WidgetRepository,
     onAdd: (AddTarget) -> Unit,
     onRemove: (Int) -> Unit,
     onSettings: (Int) -> Unit,
+    onSetUp: (Int) -> Unit,
     onEditStack: (Int) -> Unit,
     onAddPage: () -> Unit,
     onRemovePage: (() -> Unit)?,
@@ -170,11 +175,13 @@ fun WidgetPageStack(
     }
     WidgetCell(
         ids = ids,
+        toSetUp = toSetUp,
         repository = repository,
+        onSetUp = onSetUp,
         menu = { id ->
             WidgetMenu(
                 groups = listOf(
-                    listOfNotNull(replaceItem(repository, id, onAdd), settingsItem(repository, id, onSettings)),
+                    ownItems(repository, id, toSetUp[id], onAdd, onSettings, onSetUp),
                     listOfNotNull(
                         WidgetMenuItem(R.string.widget_add) { onAdd(target) },
                         if (ids.size > 1) WidgetMenuItem(R.string.widget_edit_stack) { onEditStack(id) } else null,
@@ -202,7 +209,9 @@ private fun PageButton(label: Int, onClick: () -> Unit) {
 @Composable
 private fun WidgetCell(
     ids: List<Int>,
+    toSetUp: Map<Int, String>,
     repository: WidgetRepository,
+    onSetUp: (Int) -> Unit,
     menu: (Int) -> WidgetMenu,
     modifier: Modifier = Modifier,
     reserveDots: Boolean = false,
@@ -220,7 +229,7 @@ private fun WidgetCell(
                 .clip(WIDGET_SHAPE),
         ) { page ->
             val id = ids[page]
-            HostedWidget(id = id, repository = repository, menu = { menu(id) })
+            HostedWidget(id = id, toSetUp = toSetUp[id], repository = repository, onSetUp = { onSetUp(id) }, menu = { menu(id) })
         }
         if (ids.size > 1 || reserveDots) {
             Dots(count = if (ids.size > 1) ids.size else 0, position = { pagerState.currentPage + pagerState.currentPageOffsetFraction })
@@ -231,14 +240,17 @@ private fun WidgetCell(
 @Composable
 private fun HostedWidget(
     id: Int,
+    toSetUp: String?,
     repository: WidgetRepository,
+    onSetUp: () -> Unit,
     menu: () -> WidgetMenu,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var sizeDp by remember { mutableStateOf<SizeF?>(null) }
     val density = LocalDensity.current
     // Looked up again when widget apps come or go, e.g. this widget's app is uninstalled.
-    val info = remember(id, repository.host.providersVersion) { repository.info(id) }
+    val info = remember(id, toSetUp, repository.host.providersVersion) { if (toSetUp == null) repository.info(id) else null }
+    val setUpLabel = remember(toSetUp, repository.host.providersVersion) { toSetUp?.let(repository::label) }
 
     Box(
         Modifier
@@ -247,7 +259,9 @@ private fun HostedWidget(
                 with(density) { sizeDp = SizeF(px.width.toDp().value, px.height.toDp().value) }
             },
     ) {
-        if (info == null) {
+        if (setUpLabel != null) {
+            SetUpWidget(setUpLabel, onSetUp = onSetUp, onMenu = { menuOpen = true })
+        } else if (info == null) {
             UnavailableWidget(onMenu = { menuOpen = true })
         } else {
             AndroidView(
@@ -277,25 +291,40 @@ private fun HostedWidget(
 
 /**
  * Stands in for a widget whose app was uninstalled (or whose id is gone). The whole card opens
- * the menu on tap or long-press, where it can be replaced or removed. The hint is only shown when
- * it fits whole under the title, so a short, narrow cell (or a large font) never slices it. The
- * title is a status line, so it's cased; the hint is prose.
+ * the menu on tap or long-press, where it can be replaced or removed.
  */
 @Composable
-internal fun UnavailableWidget(onMenu: () -> Unit) {
+internal fun UnavailableWidget(onMenu: () -> Unit) =
+    WidgetPlaceholder(stringResource(R.string.widget_unavailable), stringResource(R.string.widget_unavailable_hint), onClick = onMenu, onLongClick = onMenu)
+
+/**
+ * Stands in for an imported widget, called [label], that needs the user to finish it. A tap does; a long-press
+ * opens the menu.
+ */
+@Composable
+internal fun SetUpWidget(label: String, onSetUp: () -> Unit, onMenu: () -> Unit) =
+    WidgetPlaceholder(stringResource(R.string.widget_set_up_named, label), stringResource(R.string.widget_set_up_hint), onClick = onSetUp, onLongClick = onMenu)
+
+/**
+ * A card with a [title] and a [hint]. The hint is only shown when it fits whole under the title, so a short,
+ * narrow cell (or a large font) never slices it. The title is a status line or a label, so it's cased; the
+ * hint is prose.
+ */
+@Composable
+private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, onLongClick: () -> Unit) {
     val color = LocalContentColor.current.copy(alpha = 0.7f)
     val look = LocalLook.current
     Layout(
         content = {
             Text(
-                text = cased(stringResource(R.string.widget_unavailable)),
+                text = cased(title),
                 color = color,
                 letterSpacing = look.letterSpacing,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(R.string.widget_unavailable_hint),
+                text = hint,
                 color = color,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = look.proseFamily,
@@ -307,19 +336,19 @@ internal fun UnavailableWidget(onMenu: () -> Unit) {
             .fillMaxSize()
             .border(1.dp, color.copy(alpha = 0.3f), WIDGET_SHAPE)
             .clip(WIDGET_SHAPE)
-            .combinedClickable(onLongClick = onMenu, onClick = onMenu)
+            .combinedClickable(onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val title = measurables[0].measure(loose)
-        val hint = measurables[1].measure(loose.copy(maxHeight = Constraints.Infinity))
-            .takeIf { title.height + it.height <= constraints.maxHeight }
-        val height = title.height + (hint?.height ?: 0)
+        val titleText = measurables[0].measure(loose)
+        val hintText = measurables[1].measure(loose.copy(maxHeight = Constraints.Infinity))
+            .takeIf { titleText.height + it.height <= constraints.maxHeight }
+        val height = titleText.height + (hintText?.height ?: 0)
         layout(constraints.maxWidth, constraints.maxHeight) {
             var y = (constraints.maxHeight - height) / 2
-            title.placeRelative(0, y)
-            y += title.height
-            hint?.placeRelative(0, y)
+            titleText.placeRelative(0, y)
+            y += titleText.height
+            hintText?.placeRelative(0, y)
         }
     }
 }
@@ -398,6 +427,24 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 internal val WIDGET_SHAPE = RoundedCornerShape(20.dp)
 
 private val DOTS_HEIGHT = 17.dp
+
+/** The menu's first group, about the widget itself. One still [toSetUp] can be set up or replaced, not configured. */
+private fun ownItems(
+    repository: WidgetRepository,
+    id: Int,
+    toSetUp: String?,
+    onAdd: (AddTarget) -> Unit,
+    onSettings: (Int) -> Unit,
+    onSetUp: (Int) -> Unit,
+): List<WidgetMenuItem> =
+    if (toSetUp == null) {
+        listOfNotNull(replaceItem(repository, id, onAdd), settingsItem(repository, id, onSettings))
+    } else {
+        listOfNotNull(
+            if (repository.installed(toSetUp) != null) WidgetMenuItem(R.string.widget_set_up) { onSetUp(id) } else null,
+            WidgetMenuItem(R.string.widget_replace) { onAdd(AddTarget.Replace(id)) },
+        )
+    }
 
 /** For a widget whose app is gone: pick another widget to take its place. */
 private fun replaceItem(repository: WidgetRepository, id: Int, onAdd: (AddTarget) -> Unit): WidgetMenuItem? =

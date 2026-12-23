@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import app.threefoldlauncher.R
+import app.threefoldlauncher.wallpaper.ShownWallpaper.Choice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -58,13 +59,61 @@ class WallpaperRepository(context: Context) {
      * Sets [design] as a still picture, drawn at the screen's full resolution in the version for the
      * theme that's on now. Returns whether it worked.
      */
-    suspend fun apply(design: DesignWallpaper, target: WallpaperTarget): Boolean {
-        val night = isNight()
+    suspend fun apply(design: DesignWallpaper, target: WallpaperTarget): Boolean = told(setStill(design, target, isNight()))
+
+    /** Sets [design] as a still picture in its [night] or day version. Returns whether it worked. */
+    private suspend fun setStill(design: DesignWallpaper, target: WallpaperTarget, night: Boolean): Boolean {
         val bitmap = withContext(Dispatchers.Default) {
             val (width, height) = screenSize()
             render(design, width, height, night, density())
         }
-        return set(bitmap, target, design, night)
+        return stillMutex.withLock { setLocked(bitmap, target, design, night) }
+    }
+
+    /** Which of the launcher's designs are on the home and lock screens now, for a settings export. */
+    suspend fun shown(): ShownWallpaper {
+        val (homeId, lockId) = try {
+            manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) to manager.getWallpaperId(WallpaperManager.FLAG_LOCK)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Can't read the wallpaper ids", e)
+            return ShownWallpaper()
+        }
+        val home = if (themeWallpaperOn()) {
+            Choice.FollowTheme(store.themeDesign.first())
+        } else {
+            store.stillDesign.first()?.takeIf { it.id == homeId }?.let { Choice.Still(it.design, it.night) }
+        }
+        val lock = if (lockId < 0) {
+            // No picture of its own: it shows the home one.
+            Choice.SameAsHome.takeIf { home is Choice.Still }
+        } else {
+            store.dailyLock.first()?.takeIf { it.drawn?.id == lockId }?.let { Choice.Daily(it.design) }
+                ?: store.lockStill.first()?.takeIf { it.id == lockId }?.let { Choice.Still(it.design, it.night) }
+        }
+        return ShownWallpaper(home, lock)
+    }
+
+    /**
+     * Puts [shown], from a settings file, on the home and lock screens, and leaves a screen it says nothing about
+     * alone. The live wallpaper opens Android's preview, as in [followTheme], unless it's already on. Returns
+     * whether it all worked; the caller says so.
+     */
+    suspend fun show(shown: ShownWallpaper): Boolean {
+        // The lock screen first, so the preview comes last.
+        val lockDone = when (val lock = shown.lock) {
+            is Choice.Daily -> startDailyLock(lock.design)
+            is Choice.Still -> setStill(lock.design, WallpaperTarget.Lock, lock.night)
+            else -> true
+        }
+        val homeDone = when (val home = shown.home) {
+            is Choice.FollowTheme -> store.setThemeDesign(home.design) && (themeWallpaperOn() || openThemePreview())
+            is Choice.Still -> {
+                val target = if (shown.lock == Choice.SameAsHome) WallpaperTarget.Both else WallpaperTarget.Home
+                setStill(home.design, target, home.night)
+            }
+            else -> true
+        }
+        return lockDone && homeDone
     }
 
     /**
@@ -157,13 +206,11 @@ class WallpaperRepository(context: Context) {
      * Keeps [design], a daily one, on the lock screen as a still picture of the day ([DailyLock]):
      * draws it now and sets the alarm for midnight. Returns whether it worked.
      */
-    suspend fun dailyLock(design: DesignWallpaper): Boolean {
-        // Under the lock, so a refresh that's about to stop the old choice can't wipe this one.
-        val done = dailyLockMutex.withLock {
-            store.setDailyLock(design) && store.dailyLock.first() != null && refreshDailyLockLocked()
-        }
-        toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
-        return done
+    suspend fun dailyLock(design: DesignWallpaper): Boolean = told(startDailyLock(design))
+
+    // Under the lock, so a refresh that's about to stop the old choice can't wipe this one.
+    private suspend fun startDailyLock(design: DesignWallpaper): Boolean = dailyLockMutex.withLock {
+        store.setDailyLock(design) && store.dailyLock.first() != null && refreshDailyLockLocked()
     }
 
     /**
@@ -276,7 +323,7 @@ class WallpaperRepository(context: Context) {
             toast(appContext.getString(R.string.wallpaper_failed))
             return false
         }
-        return set(bitmap, target)
+        return told(stillMutex.withLock { setLocked(bitmap, target, design = null, night = false) })
     }
 
     /** Opens the system's own wallpaper screen, for other live wallpapers and manual cropping. */
@@ -292,9 +339,8 @@ class WallpaperRepository(context: Context) {
         }
     }
 
-    /** [setLocked] for a wallpaper the user picked, and a toast saying whether it worked, which it returns. */
-    private suspend fun set(bitmap: Bitmap, target: WallpaperTarget, design: DesignWallpaper? = null, night: Boolean = false): Boolean {
-        val done = stillMutex.withLock { setLocked(bitmap, target, design, night) }
+    /** Says in a toast whether setting a wallpaper the user picked worked ([done]), which it returns. */
+    private fun told(done: Boolean): Boolean {
         toast(appContext.getString(if (done) R.string.wallpaper_set else R.string.wallpaper_failed))
         return done
     }
@@ -303,7 +349,8 @@ class WallpaperRepository(context: Context) {
      * Sets [bitmap] for [target], with [stillMutex] held. When it goes on the home screen, it also measures it
      * and stores its bands ([WallpaperStore.stillBands]), holding off the header plate meanwhile
      * ([WallpaperBands.measuring]), and remembers which [design] it is, if any, in its [night] or day version
-     * ([WallpaperStore.stillDesign], [WallpaperStore.lightStillId]). When it [redraws] a still, [redrawTarget]
+     * ([WallpaperStore.stillDesign], [WallpaperStore.lightStillId]); on the lock screen, it remembers the design
+     * too ([WallpaperStore.lockStill]). When it [redraws] a still, [redrawTarget]
      * decides the target at the last moment, so it can't replace a picture set meanwhile. Returns whether it worked.
      */
     private suspend fun setLocked(
@@ -318,6 +365,7 @@ class WallpaperRepository(context: Context) {
         val home = target.flags and WallpaperManager.FLAG_SYSTEM != 0
         val lock = target.flags and WallpaperManager.FLAG_LOCK != 0
         val bands = if (home) withContext(Dispatchers.Default) { measure(bitmap) } else null
+        var onLock = lock
         if (home) WallpaperBands.measuring.update { it + 1 }
         return try {
             val setBitmap: suspend (Int) -> Int = { flags ->
@@ -339,7 +387,12 @@ class WallpaperRepository(context: Context) {
             // refresh drawing at the same moment can't land on top of it; and only once it's set, so a
             // failure leaves the daily picture changing.
             val id = if (redraws != null) {
-                dailyLockMutex.withLock { redrawTarget(redraws)?.let { setBitmap(it.flags) } ?: 0 }
+                dailyLockMutex.withLock {
+                    redrawTarget(redraws)?.let {
+                        onLock = it == WallpaperTarget.Both
+                        setBitmap(it.flags)
+                    } ?: 0
+                }
             } else if (!lock) {
                 setBitmap(target.flags)
             } else {
@@ -357,6 +410,7 @@ class WallpaperRepository(context: Context) {
                 store.setStillDesign(design?.let { StillDesign(id, it, night, width, height) })
                 store.setStillBands(id, bands)
             }
+            if (id != 0 && onLock) store.setLockStill(design?.let { LockStill(id, it, night) })
             id != 0
         } finally {
             // Also on cancellation or an unexpected error, so the plate is never held off for good.

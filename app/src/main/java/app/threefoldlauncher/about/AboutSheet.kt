@@ -65,6 +65,7 @@ import app.threefoldlauncher.ui.SheetTitle
 import app.threefoldlauncher.ui.TestTags
 import app.threefoldlauncher.ui.theme.Brand
 import app.threefoldlauncher.ui.theme.BrandMark
+import app.threefoldlauncher.wallpaper.ShownWallpaper
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -303,14 +304,21 @@ private fun Backup() {
     pending?.let { read ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            text = { Text(stringResource(R.string.backup_confirm), fontFamily = LocalLook.current.proseFamily) },
+            text = {
+                // An older file has no widgets, and one made with a photo no wallpaper: those stay as they are.
+                val parts = listOfNotNull(
+                    R.string.backup_confirm,
+                    R.string.backup_confirm_widgets.takeIf { read.widgets != null },
+                    R.string.backup_confirm_wallpaper.takeIf { read.shownWallpaper != ShownWallpaper() },
+                )
+                Text(parts.map { stringResource(it) }.joinToString(" "), fontFamily = LocalLook.current.proseFamily)
+            },
             confirmButton = {
                 DestructiveButton(onClick = {
                     pending = null
                     scope.launch {
                         message = try {
-                            backup.restore(read)
-                            R.string.backup_imported
+                            if (backup.restore(read)) R.string.backup_imported else R.string.backup_wallpaper_failed
                         } catch (_: IOException) {
                             R.string.backup_apply_failed
                         }

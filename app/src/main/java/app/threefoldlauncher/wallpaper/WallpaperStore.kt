@@ -47,6 +47,9 @@ private object StillDataStore {
  */
 data class StillDesign(val id: Int, val design: DesignWallpaper, val night: Boolean, val width: Int, val height: Int)
 
+/** A still [design] the launcher set as the lock screen's wallpaper [id], in its [night] or day version. */
+data class LockStill(val id: Int, val design: DesignWallpaper, val night: Boolean)
+
 /**
  * The design the theme-following live wallpaper shows, which still wallpaper the launcher set and
  * what it knows about it, and the daily design it keeps on the lock screen.
@@ -132,6 +135,37 @@ class WallpaperStore(context: Context) {
         }
     }
 
+    /**
+     * The still design the launcher set on the lock screen, alone or with the home screen, for a settings export.
+     * It only counts while that id is still the one there.
+     */
+    val lockStill: Flow<LockStill?> = stillDataStore.data
+        .resilient()
+        .map { prefs ->
+            LockStill(
+                id = prefs[LOCK_STILL_ID] ?: return@map null,
+                design = DesignWallpaper.entries.firstOrNull { it.name == prefs[LOCK_STILL] } ?: return@map null,
+                night = prefs[LOCK_STILL_NIGHT] ?: return@map null,
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setLockStill(still: LockStill?) {
+        try {
+            stillDataStore.edit {
+                if (still == null) {
+                    listOf(LOCK_STILL_ID, LOCK_STILL, LOCK_STILL_NIGHT).forEach { key -> it.remove(key) }
+                } else {
+                    it[LOCK_STILL_ID] = still.id
+                    it[LOCK_STILL] = still.design.name
+                    it[LOCK_STILL_NIGHT] = still.night
+                }
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't save the lock screen's still design", e)
+        }
+    }
+
     suspend fun setLightStillId(id: Int?) {
         try {
             dataStore.edit { if (id == null) it.remove(LIGHT_STILL_ID) else it[LIGHT_STILL_ID] = id }
@@ -209,6 +243,9 @@ class WallpaperStore(context: Context) {
         val STILL_DESIGN_NIGHT = booleanPreferencesKey("still_design_night")
         val STILL_DESIGN_WIDTH = intPreferencesKey("still_design_width")
         val STILL_DESIGN_HEIGHT = intPreferencesKey("still_design_height")
+        val LOCK_STILL_ID = intPreferencesKey("lock_still_id")
+        val LOCK_STILL = stringPreferencesKey("lock_still")
+        val LOCK_STILL_NIGHT = booleanPreferencesKey("lock_still_night")
         val DAILY_LOCK_DESIGN = stringPreferencesKey("daily_lock_design")
         val DAILY_LOCK_ID = intPreferencesKey("daily_lock_id")
         val DAILY_LOCK_DATE = stringPreferencesKey("daily_lock_date")

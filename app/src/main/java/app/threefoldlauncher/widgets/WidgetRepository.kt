@@ -18,6 +18,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.threefoldlauncher.apps.AppKeys
 import app.threefoldlauncher.apps.InstalledApp
 import app.threefoldlauncher.data.resilient
 import java.io.IOException
@@ -45,6 +46,7 @@ class WidgetRepository(context: Context) {
     private val dataStore = appContext.widgetsDataStore
     private val manager = AppWidgetManager.getInstance(appContext)
     private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
+    private val userManager = appContext.getSystemService(UserManager::class.java)
 
     val host = LauncherWidgetHost(appContext)
 
@@ -60,6 +62,7 @@ class WidgetRepository(context: Context) {
             widths = WidgetIds.parseWidths(prefs[WIDTHS]),
             height = RowHeight.read(prefs[HEIGHT], prefs[LEGACY_HEIGHT]),
             extraPages = WidgetIds.parsePages(prefs[EXTRA_PAGES]),
+            toSetUp = WidgetIds.parseToSetUp(prefs[TO_SET_UP]),
         )
     }
 
@@ -70,6 +73,8 @@ class WidgetRepository(context: Context) {
         this[HEIGHT] = layout.height.name
         remove(LEGACY_HEIGHT)
         this[EXTRA_PAGES] = WidgetIds.formatPages(layout.extraPages)
+        val placed = layout.allIds.flatten().toSet()
+        this[TO_SET_UP] = WidgetIds.formatToSetUp(layout.toSetUp.filterKeys { it in placed })
         remove(LEGACY_MAIN)
     }
 
@@ -78,11 +83,67 @@ class WidgetRepository(context: Context) {
     /** A placed widget's name, as the picker shows it; null when its app is gone. */
     fun label(id: Int): String? = info(id)?.loadLabel(appContext.packageManager)
 
+    /** The installed widget [provider] ([SavedWidget.provider]) names, or null when its app or profile isn't here. */
+    fun installed(provider: String): AppWidgetProviderInfo? {
+        val user = provider.substringBefore('/').toLongOrNull()?.let(userManager::getUserForSerialNumber) ?: return null
+        val component = ComponentName.unflattenFromString(provider.substringAfter('/')) ?: return null
+        if (user !in launcherApps.profiles) return null
+        return manager.getInstalledProvidersForPackage(component.packageName, user).firstOrNull { it.provider == component }
+    }
+
+    /** The name of the widget [provider] names, as the picker shows it; null when it isn't installed. */
+    fun label(provider: String): String? = installed(provider)?.loadLabel(appContext.packageManager)
+
+    /** The layout for a settings file. Reads storage strictly, so an [IOException] reaches the caller. */
+    suspend fun export(): SavedWidgets {
+        val layout = decode(dataStore.data.first())
+        return SavedWidgets.of(layout, providers(layout) + layout.toSetUp)
+    }
+
+    /** The provider of each placed widget that works, by id. */
+    private fun providers(layout: WidgetLayout): Map<Int, String> = buildMap {
+        for (id in layout.allIds.flatten() - layout.toSetUp.keys) {
+            val info = info(id) ?: continue
+            put(id, AppKeys.of(userManager.getSerialNumberForUser(info.profile), info.provider))
+        }
+    }
+
+    /**
+     * Replaces every widget with [saved]'s. A placed widget that's in the file too stays, with its own settings.
+     * The others are new: ready at once when Android allows it and they have nothing to ask, otherwise left
+     * [WidgetLayout.toSetUp] for the user to finish with a tap, so an import never opens a row of dialogs. An
+     * [IOException] reaches the caller, with nothing changed.
+     */
+    suspend fun restore(saved: SavedWidgets) {
+        val current = decode(dataStore.data.first())
+        val created = mutableListOf<Int>()
+        val toSetUp = mutableMapOf<Int, String>()
+        var before = emptyList<Int>()
+        var stored = false
+        try {
+            val ids = saved.all.zip(saved.reuse(providers(current))) { widget, placed ->
+                placed ?: allocateId().also { id ->
+                    created += id
+                    val info = installed(widget.provider)
+                    if (info == null || needsConfiguration(info) || !bindIfAllowed(id, info)) toSetUp[id] = widget.provider
+                }
+            }
+            val layout = saved.toLayout(ids).copy(toSetUp = toSetUp)
+            dataStore.edit { prefs ->
+                before = decode(prefs).allIds.flatten()
+                prefs.write(layout)
+            }
+            stored = true
+            (before - ids.toSet()).forEach(host::deleteAppWidgetId)
+        } finally {
+            if (!stored) created.forEach(host::deleteAppWidgetId)
+        }
+    }
+
     /** Installed widget providers across profiles, by app then widget name. */
     fun options(): List<WidgetOption> {
         val pm = appContext.packageManager
         val collator = Collator.getInstance()
-        val userManager = appContext.getSystemService(UserManager::class.java)
         // One per app and profile, shared by its widgets.
         val apps = HashMap<Pair<String, UserHandle>, InstalledApp>()
         return launcherApps.profiles
@@ -149,7 +210,7 @@ class WidgetRepository(context: Context) {
     suspend fun add(target: AddTarget, id: Int) {
         save { prefs ->
             val layout = decode(prefs)
-            prefs.write(placed(layout, target, id))
+            prefs.write(placed(layout, target, id).let { it.copy(toSetUp = it.toSetUp - id) })
         }
         // The replaced widget is gone from the layout (or already was), so free its id.
         if (target is AddTarget.Replace) host.deleteAppWidgetId(target.old)
@@ -157,6 +218,7 @@ class WidgetRepository(context: Context) {
 
     private fun placed(layout: WidgetLayout, target: AddTarget, id: Int): WidgetLayout =
         when (target) {
+            AddTarget.InPlace -> layout
             AddTarget.Page -> layout.copy(page = WidgetIds.add(layout.page, id))
             is AddTarget.RowCell -> layout.copy(row = WidgetIds.addToCellOf(layout.row, target.anchor, id))
             is AddTarget.RowNewCell -> layout.copy(row = WidgetIds.insertCellAfter(layout.row, target.after, id))
@@ -253,6 +315,7 @@ class WidgetRepository(context: Context) {
         val WIDTHS = stringPreferencesKey("row_widths")
         val HEIGHT = stringPreferencesKey("main_row_height")
         val EXTRA_PAGES = stringPreferencesKey("extra_pages")
+        val TO_SET_UP = stringPreferencesKey("to_set_up")
         const val SEM_CONFIGURE = "android.appwidget.provider.semConfigureActivity"
         const val SAMSUNG_COLORFUL_INFO = "samsung.appwidget.colorful.info"
 

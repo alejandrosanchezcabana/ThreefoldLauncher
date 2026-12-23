@@ -1,8 +1,11 @@
 package app.threefoldlauncher.data
 
+import android.app.WallpaperManager
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.news.FeedStore
 import app.threefoldlauncher.scenes.SceneOverride
 import app.threefoldlauncher.scenes.SceneStore
@@ -12,11 +15,19 @@ import app.threefoldlauncher.style.LookStyle
 import app.threefoldlauncher.style.StyleStore
 import app.threefoldlauncher.tags.TagStore
 import app.threefoldlauncher.wallpaper.DesignWallpaper
+import app.threefoldlauncher.wallpaper.ShownWallpaper
+import app.threefoldlauncher.wallpaper.ShownWallpaper.Choice
+import app.threefoldlauncher.wallpaper.WallpaperRepository
 import app.threefoldlauncher.wallpaper.WallpaperStore
+import app.threefoldlauncher.widgets.AddTarget
+import app.threefoldlauncher.widgets.CellWidth
+import app.threefoldlauncher.widgets.RowHeight
+import app.threefoldlauncher.widgets.WidgetRepository
 import java.io.ByteArrayInputStream
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -108,6 +119,106 @@ class SettingsBackupTest {
         assertEquals(ClockStyle.Classic, StyleStore(context).settings.first().clock)
         assertEquals(LookStyle.Industrial, style.settings.first().look)
         assertEquals(savedFeeds, FeedStore(context).feeds.first())
+    }
+
+    /** `appwidget` lets the launcher bind widgets, as "Always allow" in Android's dialog does. */
+    private fun allowWidgets(allow: Boolean) {
+        val command = "appwidget ${if (allow) "grantbind" else "revokebind"} --package ${context.packageName} --user 0"
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
+    @After
+    fun revoke() = allowWidgets(false)
+
+    private suspend fun addSample(widgets: WidgetRepository, name: String, target: AddTarget): Int {
+        val info = widgets.options().first { it.label == name }.info
+        val id = widgets.allocateId()
+        assertTrue(widgets.bindIfAllowed(id, info))
+        widgets.add(target, id)
+        return id
+    }
+
+    @Test
+    fun widgetsComeBackWhereTheyWere() = runTest {
+        allowWidgets(true)
+        val widgets = WidgetRepository(context)
+        val one = addSample(widgets, "Sampler one", AddTarget.RowNewCell(null))
+        val two = addSample(widgets, "Sampler two", AddTarget.RowNewCell(one))
+        widgets.setCellWidth(one, CellWidth.Wide)
+        widgets.setRowHeight(RowHeight.Short)
+        widgets.addPage()
+        val three = addSample(widgets, "Sampler three", AddTarget.ExtraPage(0))
+        val backup = SettingsBackup(context)
+        val file = backup.read(ByteArrayInputStream(backup.exportText().toByteArray())) as BackupRead.Ok
+
+        // One stays, two and three go, and four isn't in the file.
+        widgets.remove(two)
+        widgets.remove(three)
+        val four = addSample(widgets, "Sampler four", AddTarget.Page)
+        assertTrue(backup.restore(file))
+
+        val layout = widgets.layout.first()
+        val (first, second) = layout.row.map { it.single() }
+        assertEquals("the same widget, with its settings", one, first)
+        assertEquals("Sampler two", widgets.label(second))
+        assertEquals("Sampler three", widgets.label(layout.extraPages.single().single()))
+        assertEquals(emptyList<Int>(), layout.page)
+        assertEquals(CellWidth.Wide, layout.widthOf(layout.row[0]))
+        assertEquals(RowHeight.Short, layout.height)
+        assertEquals(emptyMap<Int, String>(), layout.toSetUp)
+        assertNull("the one not in the file is freed", widgets.info(four))
+        assertEquals(layout.allIds.flatten().toSet(), widgets.host.appWidgetIds.toSet())
+    }
+
+    @Test
+    fun aWidgetAndroidMustAskAboutWaitsToBeSetUp() = runTest {
+        allowWidgets(true)
+        val widgets = WidgetRepository(context)
+        addSample(widgets, "Sampler one", AddTarget.Page)
+        val backup = SettingsBackup(context)
+        val file = backup.read(ByteArrayInputStream(backup.exportText().toByteArray())) as BackupRead.Ok
+        widgets.remove(widgets.layout.first().page.single())
+        allowWidgets(false)
+        backup.restore(file)
+
+        val waiting = widgets.layout.first()
+        val id = waiting.page.single()
+        assertNull(widgets.info(id))
+        assertEquals("Sampler one", widgets.label(waiting.toSetUp.getValue(id)))
+        // Exported again before it's set up, it's still in the file.
+        val again = backup.read(ByteArrayInputStream(backup.exportText().toByteArray())) as BackupRead.Ok
+        assertEquals(file.widgets!!.page.map { it.provider }, again.widgets!!.page.map { it.provider })
+
+        widgets.add(AddTarget.InPlace, id)
+        assertEquals(waiting.copy(toSetUp = emptyMap()), widgets.layout.first())
+    }
+
+    @Test
+    fun theLaunchersOwnWallpaperComesBackAndAnotherIsLeftOut() = runTest {
+        val manager = WallpaperManager.getInstance(context)
+        val wallpapers = WallpaperRepository(context)
+        val backup = SettingsBackup(context)
+        val shown = ShownWallpaper(home = Choice.Still(DesignWallpaper.Ruler, night = true), lock = Choice.Still(DesignWallpaper.Dial, night = false))
+        assertTrue(wallpapers.show(shown))
+        assertEquals(shown, wallpapers.shown())
+        val file = backup.read(ByteArrayInputStream(backup.exportText().toByteArray())) as BackupRead.Ok
+
+        // A picture from elsewhere on both screens: nothing to export, and nothing for that file to change.
+        context.resources.openRawResource(android.R.drawable.ic_menu_gallery)
+            .use { manager.setStream(it, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK) }
+        assertEquals(ShownWallpaper(), wallpapers.shown())
+        val other = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        val without = backup.read(ByteArrayInputStream(backup.exportText().toByteArray())) as BackupRead.Ok
+        assertTrue(backup.restore(without))
+        assertEquals(other, manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM))
+
+        assertTrue(backup.restore(file))
+        assertEquals(shown, wallpapers.shown())
+
+        val shared = ShownWallpaper(home = Choice.Still(DesignWallpaper.Horizon, night = false), lock = Choice.SameAsHome)
+        assertTrue(wallpapers.show(shared))
+        assertEquals(shared, wallpapers.shown())
     }
 
     @Test

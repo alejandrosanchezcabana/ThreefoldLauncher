@@ -16,7 +16,9 @@ import app.threefoldlauncher.news.newsDataStore
 import app.threefoldlauncher.scenes.favoritesDataStore
 import app.threefoldlauncher.style.styleDataStore
 import app.threefoldlauncher.tags.tagsDataStore
+import app.threefoldlauncher.wallpaper.WallpaperRepository
 import app.threefoldlauncher.wallpaper.wallpaperDataStore
+import app.threefoldlauncher.widgets.WidgetRepository
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -31,6 +33,8 @@ import kotlinx.coroutines.withContext
 class SettingsBackup(context: Context) {
 
     private val app = context.applicationContext
+    private val widgets = WidgetRepository(app)
+    private val wallpapers = WallpaperRepository(app)
 
     private val stores: Map<String, DataStore<Preferences>> = mapOf(
         "favorites" to app.favoritesDataStore,
@@ -45,7 +49,11 @@ class SettingsBackup(context: Context) {
         val snapshot = stores.mapValues { (_, store) ->
             store.data.first().asMap().mapKeys { (key, _) -> key.name }
         }
-        return Backup.encode(snapshot, exportedAt = now)
+        val live = mapOf(
+            Backup.WIDGETS to mapOf(Backup.WIDGETS_LAYOUT to widgets.export().encode()),
+            Backup.SHOWN_WALLPAPER to wallpapers.shown().encode(),
+        )
+        return Backup.encode(snapshot + live, exportedAt = now)
     }
 
     /** Reads and checks a file without changing anything. */
@@ -58,9 +66,11 @@ class SettingsBackup(context: Context) {
      * Replaces the carried keys of each store in [backup] with the backup's values. Stores the file
      * doesn't have are left alone, and so are keys the file doesn't carry (like the light wallpaper id).
      * Not cancellable, so closing the sheet can't stop it halfway. Each store is written on its own,
-     * so an I/O error can leave some stores restored; running it again is safe.
+     * so an I/O error can leave some stores restored; running it again is safe. Then come the widgets
+     * ([WidgetRepository.restore]) and the wallpaper ([WallpaperRepository.show]), last since it can open
+     * Android's preview. Returns false when only the wallpaper couldn't be set.
      */
-    suspend fun restore(backup: BackupRead.Ok) = withContext(NonCancellable) {
+    suspend fun restore(backup: BackupRead.Ok): Boolean = withContext(NonCancellable) {
         for ((name, values) in backup.stores) {
             val store = stores[name] ?: continue
             store.edit { prefs ->
@@ -68,6 +78,8 @@ class SettingsBackup(context: Context) {
                 values.forEach { (key, value) -> prefs.put(key, value) }
             }
         }
+        backup.widgets?.let { widgets.restore(it) }
+        wallpapers.show(backup.shownWallpaper)
     }
 
     private fun MutablePreferences.removeKey(key: Preferences.Key<*>) {

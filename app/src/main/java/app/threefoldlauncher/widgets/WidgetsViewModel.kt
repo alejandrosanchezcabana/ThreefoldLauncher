@@ -93,9 +93,22 @@ class WidgetsViewModel(
 
     fun startAdd(target: AddTarget, info: AppWidgetProviderInfo): AddStep {
         closePicker()
-        pending?.let { repository.discard(it.id) }
+        cancel()
         val id = repository.allocateId()
         pending = Pending(target, id)
+        return bind(id, info)
+    }
+
+    /** Finishes an imported widget ([WidgetLayout.toSetUp]) where it is. Backing out leaves it to be set up later. */
+    fun startSetUp(id: Int): AddStep {
+        val info = layout.value?.toSetUp?.get(id)?.let(repository::installed) ?: return AddStep.Done
+        cancel()
+        pending = Pending(AddTarget.InPlace, id)
+        // Already bound when its setup screen was left halfway.
+        return if (repository.info(id) != null) afterBind(info) else bind(id, info)
+    }
+
+    private fun bind(id: Int, info: AppWidgetProviderInfo): AddStep {
         if (repository.bindIfAllowed(id, info)) return afterBind(info)
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -161,7 +174,7 @@ class WidgetsViewModel(
     private fun cancel() {
         val current = pending ?: return
         pending = null
-        repository.discard(current.id)
+        if (current.target != AddTarget.InPlace) repository.discard(current.id)
     }
 
     private companion object {

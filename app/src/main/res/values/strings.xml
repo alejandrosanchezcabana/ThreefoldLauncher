@@ -120,6 +120,9 @@
     <string name="widget_add_tile">+ Add widget</string>
     <string name="widget_unavailable">Widget unavailable</string>
     <string name="widget_unavailable_hint">Tap to replace or remove</string>
+    <string name="widget_set_up">Set up widget</string>
+    <string name="widget_set_up_named">Set up %1$s</string>
+    <string name="widget_set_up_hint">Tap to finish importing it</string>
     <string name="widget_replace">Replace widget</string>
     <string name="widget_picker_title">Widgets</string>
     <string name="widget_picker_no_match">No widgets match</string>
@@ -227,7 +230,7 @@
     <string name="backup_header">Settings backup</string>
     <string name="backup_export">Export settings</string>
     <string name="backup_import">Import settings</string>
-    <string name="backup_note">Favorites, scenes, tags, feeds, style and wallpaper design, in one file. Widgets aren\'t included: add them again after an import.</string>
+    <string name="backup_note">Favorites, scenes, tags, feeds, style, widgets and wallpaper, in one file. A photo or another app\'s wallpaper isn\'t included, and some widgets need setting up again after an import.</string>
     <string name="backup_exported">Settings exported</string>
     <string name="backup_export_failed">Couldn\'t save the file. Try again.</string>
     <string name="backup_imported">Settings imported</string>
@@ -237,6 +240,9 @@
     <string name="backup_too_new">That file comes from a newer version of Threefold. Update this one first.</string>
     <string name="backup_no_picker">No app here can save or open files.</string>
     <string name="backup_confirm">Replace your favorites, scenes, tags, feeds, style and wallpaper design with the ones in this file?</string>
+    <string name="backup_confirm_widgets">Your widgets are replaced too.</string>
+    <string name="backup_confirm_wallpaper">The wallpaper changes too.</string>
+    <string name="backup_wallpaper_failed">Settings imported, but the wallpaper couldn\'t be set. Pick it in the style sheet.</string>
     <string name="backup_replace">Replace</string>
     <string name="backup_cancel">Cancel</string>
     <string name="sheet_handle">Drag handle</string>

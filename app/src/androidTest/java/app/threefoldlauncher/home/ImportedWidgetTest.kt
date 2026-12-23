@@ -1,0 +1,73 @@
+package app.threefoldlauncher.home
+
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.os.UserManager
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.threefoldlauncher.MainActivity
+import app.threefoldlauncher.R
+import app.threefoldlauncher.apps.AppKeys
+import app.threefoldlauncher.widgets.CellWidth
+import app.threefoldlauncher.widgets.SavedCell
+import app.threefoldlauncher.widgets.SavedWidget
+import app.threefoldlauncher.widgets.SavedWidgets
+import app.threefoldlauncher.widgets.WidgetRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+
+/** #297: an imported widget Android has to ask about keeps its place, and a tap there finishes it. */
+@RunWith(AndroidJUnit4::class)
+class ImportedWidgetTest {
+
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(WallpaperOfferTakenRule()).around(compose)
+
+    private fun allowWidgets(allow: Boolean) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val command = "appwidget ${if (allow) "grantbind" else "revokebind"} --package ${instrumentation.targetContext.packageName} --user 0"
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+    }
+
+    @After
+    fun revoke() = allowWidgets(false)
+
+    @Test
+    fun aTapSetsItUpInPlace() {
+        val widgets = WidgetRepository(compose.activity)
+        val serial = compose.activity.getSystemService(UserManager::class.java).getSerialNumberForUser(Process.myUserHandle())
+        val sample = widgets.options().first { it.label == "Sampler one" }
+        runBlocking {
+            val provider = AppKeys.of(serial, sample.info.provider)
+            widgets.restore(SavedWidgets(row = listOf(SavedCell(CellWidth.Half, listOf(SavedWidget(1, provider))))))
+        }
+        val waiting = runBlocking { widgets.layout.first() }
+        assertEquals(setOf(waiting.row.single().single()), waiting.toSetUp.keys)
+        val card = hasText(compose.activity.getString(R.string.widget_set_up_named, "Sampler one"), ignoreCase = true) and hasClickAction()
+        compose.waitUntil("its card shows", TIMEOUT_MS) { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+
+        // As if Android's dialog had been answered with "Always allow", so it doesn't open here.
+        allowWidgets(true)
+        compose.onNode(card).performClick()
+        compose.waitUntil("the widget takes its place", TIMEOUT_MS) { compose.onAllNodes(card).fetchSemanticsNodes().isEmpty() }
+        val done = runBlocking { widgets.layout.first() }
+        assertEquals(waiting.copy(toSetUp = emptyMap()), done)
+        assertEquals("Sampler one", widgets.label(done.row.single().single()))
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 10_000L
+    }
+}
