@@ -45,7 +45,13 @@ class ImportedWidgetTest {
     fun revoke() = allowWidgets(false)
 
     @Test
-    fun aTapSetsItUpInPlace() {
+    fun aTapSetsItUpInPlace() = tapSetsItUp(idLost = false)
+
+    /** Its app was reinstalled, or the layout came from Android's own backup: Android doesn't know the id. */
+    @Test
+    fun aTapSetsItUpWhenAndroidForgotItsId() = tapSetsItUp(idLost = true)
+
+    private fun tapSetsItUp(idLost: Boolean) {
         val widgets = WidgetRepository(compose.activity)
         val serial = compose.activity.getSystemService(UserManager::class.java).getSerialNumberForUser(Process.myUserHandle())
         val sample = widgets.options().first { it.label == "Sampler one" }
@@ -55,6 +61,8 @@ class ImportedWidgetTest {
         }
         val waiting = runBlocking { widgets.layout.first() }
         assertEquals(setOf(waiting.row.single().single()), waiting.toSetUp.keys)
+        val waitingId = waiting.row.single().single()
+        if (idLost) widgets.host.deleteAppWidgetId(waitingId)
         val card = hasText(compose.activity.getString(R.string.widget_set_up_named, "Sampler one"), ignoreCase = true) and hasClickAction()
         compose.waitUntil("its card shows", TIMEOUT_MS) { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
 
@@ -63,7 +71,8 @@ class ImportedWidgetTest {
         compose.onNode(card).performClick()
         compose.waitUntil("the widget takes its place", TIMEOUT_MS) { compose.onAllNodes(card).fetchSemanticsNodes().isEmpty() }
         val done = runBlocking { widgets.layout.first() }
-        assertEquals(waiting.copy(toSetUp = emptyMap()), done)
+        assertEquals(emptyMap<Int, String>(), done.toSetUp)
+        assertEquals("the same id", !idLost, done.row.single().single() == waitingId)
         assertEquals("Sampler one", widgets.label(done.row.single().single()))
     }
 

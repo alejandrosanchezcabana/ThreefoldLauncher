@@ -321,6 +321,10 @@ private fun Backup() {
                             if (backup.restore(read)) R.string.backup_imported else R.string.backup_wallpaper_failed
                         } catch (_: IOException) {
                             R.string.backup_apply_failed
+                        } catch (e: RuntimeException) {
+                            // The widget and wallpaper services can throw these too.
+                            if (e is CancellationException) throw e
+                            R.string.backup_apply_failed
                         }
                     }
                 }) { Text(cased(stringResource(R.string.backup_replace)), letterSpacing = spacing) }

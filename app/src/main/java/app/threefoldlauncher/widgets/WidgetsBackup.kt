@@ -66,7 +66,12 @@ data class SavedWidgets(
             )
         }
 
-        /** Null when [text] isn't what [encode] writes. Unknown sizes read as the defaults. */
+        /** Far more than anyone places; past these, a file is damaged or made to hang the launcher. */
+        const val MAX_WIDGETS = 200
+        const val MAX_PAGES = 50
+        private const val MAX_PROVIDER_LENGTH = 1_000
+
+        /** Null when [text] isn't what [encode] writes, or holds more than the limits. Unknown sizes read as the defaults. */
         fun decode(text: String): SavedWidgets? = try {
             val json = JSONObject(text)
             SavedWidgets(
@@ -79,7 +84,7 @@ data class SavedWidgets(
                 height = RowHeight.parse(json.optString("height")),
                 page = json.getJSONArray("page").widgets(),
                 extraPages = json.getJSONArray("extraPages").let { pages -> List(pages.length()) { pages.getJSONArray(it).widgets() } },
-            )
+            ).takeIf { it.all.size <= MAX_WIDGETS && it.extraPages.size <= MAX_PAGES }
         } catch (_: JSONException) {
             null
         } catch (_: StackOverflowError) {
@@ -95,7 +100,7 @@ data class SavedWidgets(
             objects().map { widget ->
                 val provider = widget.getString("provider")
                 // Never in a component name, and they separate entries where the layout is stored (WidgetIds).
-                if (provider.any { it == ';' || it == '=' }) throw JSONException("Not a widget provider: $provider")
+                if (provider.length > MAX_PROVIDER_LENGTH || provider.any { it == ';' || it == '=' }) throw JSONException("Not a widget provider")
                 SavedWidget(widget.getInt("id"), provider)
             }
     }

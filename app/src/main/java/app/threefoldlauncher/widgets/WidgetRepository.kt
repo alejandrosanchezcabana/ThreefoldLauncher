@@ -24,9 +24,11 @@ import app.threefoldlauncher.data.resilient
 import java.io.IOException
 import org.xmlpull.v1.XmlPullParser
 import java.text.Collator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 private val Context.widgetsDataStore by preferencesDataStore(
     name = "widgets",
@@ -48,7 +50,7 @@ class WidgetRepository(context: Context) {
     private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
     private val userManager = appContext.getSystemService(UserManager::class.java)
 
-    val host = LauncherWidgetHost(appContext)
+    val host = LauncherWidgetHost.get(appContext)
 
     val layout: Flow<WidgetLayout> = dataStore.data.resilient().map(::decode)
 
@@ -95,9 +97,9 @@ class WidgetRepository(context: Context) {
     fun label(provider: String): String? = installed(provider)?.loadLabel(appContext.packageManager)
 
     /** The layout for a settings file. Reads storage strictly, so an [IOException] reaches the caller. */
-    suspend fun export(): SavedWidgets {
+    suspend fun export(): SavedWidgets = withContext(Dispatchers.IO) {
         val layout = decode(dataStore.data.first())
-        return SavedWidgets.of(layout, providers(layout) + layout.toSetUp)
+        SavedWidgets.of(layout, providers(layout) + layout.toSetUp)
     }
 
     /** The provider of each placed widget that works, by id. */
@@ -114,7 +116,7 @@ class WidgetRepository(context: Context) {
      * [WidgetLayout.toSetUp] for the user to finish with a tap, so an import never opens a row of dialogs. An
      * [IOException] reaches the caller, with nothing changed.
      */
-    suspend fun restore(saved: SavedWidgets) {
+    suspend fun restore(saved: SavedWidgets) = withContext(Dispatchers.IO) {
         val current = decode(dataStore.data.first())
         val created = mutableListOf<Int>()
         val toSetUp = mutableMapOf<Int, String>()
@@ -191,6 +193,9 @@ class WidgetRepository(context: Context) {
             }
             null
         }
+
+    /** Whether Android still knows [id] as one of the launcher's. */
+    fun holds(id: Int): Boolean = id in host.appWidgetIds
 
     fun allocateId(): Int = host.allocateAppWidgetId()
 

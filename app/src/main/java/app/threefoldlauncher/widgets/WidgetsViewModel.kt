@@ -102,6 +102,8 @@ class WidgetsViewModel(
     /** Finishes an imported widget ([WidgetLayout.toSetUp]) where it is. Backing out leaves it to be set up later. */
     fun startSetUp(id: Int): AddStep {
         val info = layout.value?.toSetUp?.get(id)?.let(repository::installed) ?: return AddStep.Done
+        // Android may no longer know the id: the app was reinstalled, or the layout came from Android's own backup.
+        if (!repository.holds(id)) return startAdd(AddTarget.Replace(id), info)
         cancel()
         pending = Pending(AddTarget.InPlace, id)
         // Already bound when its setup screen was left halfway.

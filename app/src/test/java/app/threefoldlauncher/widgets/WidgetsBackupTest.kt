@@ -60,6 +60,16 @@ class WidgetsBackupTest {
     }
 
     @Test
+    fun moreThanAnyoneWouldPlaceIsRefused() {
+        fun widgets(count: Int) = SavedWidgets(page = List(count) { SavedWidget(it, clock) })
+        fun pages(count: Int) = SavedWidgets(extraPages = List(count) { emptyList() })
+        for (saved in listOf(widgets(SavedWidgets.MAX_WIDGETS), pages(SavedWidgets.MAX_PAGES))) assertEquals(saved, SavedWidgets.decode(saved.encode()))
+        assertNull(SavedWidgets.decode(widgets(SavedWidgets.MAX_WIDGETS + 1).encode()))
+        assertNull(SavedWidgets.decode(pages(SavedWidgets.MAX_PAGES + 1).encode()))
+        assertNull(SavedWidgets.decode(SavedWidgets(page = listOf(SavedWidget(1, "0/" + "a".repeat(2_000)))).encode()))
+    }
+
+    @Test
     fun widgetsToSetUpRoundTrip() {
         val toSetUp = mapOf(12 to clock, 20 to "0/a/a.B\$C")
         assertEquals(toSetUp, WidgetIds.parseToSetUp(WidgetIds.formatToSetUp(toSetUp)))
