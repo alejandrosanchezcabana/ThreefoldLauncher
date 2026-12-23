@@ -2,6 +2,7 @@ package app.threefoldlauncher.weather
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.LocaleManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -52,8 +53,12 @@ class WeatherRepository(private val context: Context) {
         // Devices without a radio throw UnsupportedOperationException here (target SDK 35+).
         val network = runCatching { telephony?.networkCountryIso }.getOrNull().orEmpty()
         val sim = runCatching { telephony?.simCountryIso }.getOrNull().orEmpty()
-        return network.ifEmpty { sim }.ifEmpty { context.resources.configuration.locales[0].country }
+        return network.ifEmpty { sim }.ifEmpty { languageCountry() }
     }
+
+    /** The country of the phone's own language, whatever language is picked for Threefold alone. */
+    internal fun languageCountry(): String =
+        context.getSystemService(LocaleManager::class.java).systemLocales[0].country
 
     @SuppressLint("MissingPermission") // Checked in fetch().
     private suspend fun location(): Location? {
