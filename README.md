@@ -42,7 +42,7 @@ More in [docs/screenshots](docs/screenshots/README.md).
 Threefold has no account, no analytics and no server of its own. It only goes online for:
 
 - **Weather:** from [Open-Meteo](https://open-meteo.com), using a coarse location. Turn it on or off with "Show weather" in the style sheet.
-- **News:** the RSS/Atom feeds you turn on, and their article pictures.
+- **News:** the RSS/Atom feeds that are on, and their articles' pictures. A few feeds are on from the start; you can turn any of them off in the News page's feed settings.
 
 Everything else stays on the device; the [privacy policy](PRIVACY.md) has the details. A settings export is a plain JSON file saved wherever you choose. It includes your scenes' places, so keep it somewhere private. Some features ask for a permission when you first use them:
 
