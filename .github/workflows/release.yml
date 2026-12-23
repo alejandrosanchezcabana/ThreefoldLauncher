@@ -1,7 +1,8 @@
 name: Release
 
 # A pushed release tag (vMAJOR.MINOR.PATCH, see docs/WORKFLOW.md § Release) builds the bundle signed
-# with the Play upload key, from the repo's secrets, and keeps it as an artifact to upload to Play.
+# with the Play upload key, from the repo's secrets, keeps it as an artifact, and sends it to Play's
+# internal testing track. Moving a release on to other tracks stays a manual step in Play Console.
 on:
   push:
     tags: ['v[0-9]*']
@@ -32,6 +33,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+
+      # Play takes 500 characters at most. Checked first, so a bad file stops the run before the build.
+      - name: Check the release notes
+        run: |
+          notes=docs/store/whatsnew/whatsnew-en-US
+          [ -s "$notes" ] || { echo "::error::$notes is missing or empty"; exit 1; }
+          count=$(python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$notes")
+          [ "$count" -le 500 ] || { echo "::error::$notes has $count characters; Play takes 500"; exit 1; }
 
       # Without all four secrets the build would come out unsigned, or stop with a less clear error.
       - name: Check the signing secrets
@@ -73,3 +82,44 @@ jobs:
             app/build/outputs/mapping/release/mapping.txt
           retention-days: 30
           if-no-files-found: error
+
+  # A job of its own, so only it can ask for a Google sign-in token, and so a failed upload can be
+  # re-run without building again.
+  publish:
+    name: Upload to Play internal testing
+    needs: bundle
+    # Skipped until the Google sign-in is set up (docs/WORKFLOW.md § Release).
+    if: vars.PLAY_WORKLOAD_IDENTITY_PROVIDER != '' && vars.PLAY_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # For the release notes.
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-release-${{ github.ref_name }}
+          path: release
+
+      # Workload Identity Federation: a short-lived token for this run, no stored key.
+      - name: Sign in to Google
+        id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+
+      - name: Upload to the internal track
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
+          packageName: app.threefoldlauncher
+          releaseFiles: release/bundle/release/app-release.aab
+          mappingFile: release/mapping/release/mapping.txt
+          whatsNewDirectory: docs/store/whatsnew
+          tracks: internal
+          # Play only takes 'draft' while the app itself is still a draft in Play Console.
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}

@@ -193,13 +193,42 @@ In CI, the [Release workflow](../.github/workflows/release.yml) signs with four 
 
 The workflow writes the keystore outside the checkout, passes the rest to Gradle as `ORG_GRADLE_PROJECT_*` environment variables, and deletes the keystore when it's done. Anywhere else, set all four Gradle properties or none: the build stops if only some are there.
 
+**Uploading to Play.** After signing, the workflow's second job uploads the bundle, R8's mapping and the [release notes](store/whatsnew/whatsnew-en-US) to Play's internal testing track, and testers get it without a click in Play Console. Moving a release on to closed testing or production is always done by hand in Play Console. The job signs in as a Google service account through Workload Identity Federation, so there's no key to store or leak. Until the two variables below exist, it's skipped. Set it up once:
+
+1. In a Google Cloud project, with `gcloud` signed in, make the service account and let this repo's release tags, and nothing else, sign in as it (`1457670973` is the repo's ID, which survives a rename):
+   ```bash
+   P=<project-id>
+   N=$(gcloud projects describe $P --format='value(projectNumber)')
+   gcloud services enable androidpublisher.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project $P
+   gcloud iam service-accounts create play-upload --project $P
+   gcloud iam workload-identity-pools create github --location global --project $P
+   gcloud iam workload-identity-pools providers create-oidc threefold --project $P \
+     --location global --workload-identity-pool github \
+     --issuer-uri https://token.actions.githubusercontent.com \
+     --attribute-mapping 'google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
+     --attribute-condition "assertion.repository_id == '1457670973' && assertion.ref.startsWith('refs/tags/v')"
+   gcloud iam service-accounts add-iam-policy-binding play-upload@$P.iam.gserviceaccount.com --project $P \
+     --role roles/iam.workloadIdentityUser \
+     --member "principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository_id/1457670973"
+   ```
+2. In Play Console → **Users and permissions**, invite `play-upload@<project-id>.iam.gserviceaccount.com`, for this app only, with the permissions to view app information and release to testing tracks. Leave production out.
+3. In GitHub, under Settings → Secrets and variables → Actions → **Variables**, add:
+
+   | Variable | Value |
+   | --- | --- |
+   | `PLAY_WORKLOAD_IDENTITY_PROVIDER` | `projects/<project-number>/locations/global/workloadIdentityPools/github/providers/threefold` |
+   | `PLAY_SERVICE_ACCOUNT` | `play-upload@<project-id>.iam.gserviceaccount.com` |
+   | `PLAY_RELEASE_STATUS` | Optional. `draft` while Play Console still shows the app itself as a draft, since Play then refuses anything else and you roll each release out by hand; delete it afterwards. |
+
 **Versions come from tags.** A release is a `vMAJOR.MINOR.PATCH` tag on a commit of `main`, with MAJOR up to 209999 (so the code stays under Play's limit of 2100000000) and MINOR and PATCH below 100; `v0.0.0` doesn't count, since its code would be 0. A release build of a tagged commit takes its version name from the tag (`v1.2.3` is 1.2.3) and its version code from MAJOR·10000 + MINOR·100 + PATCH (`v0.1.0` is 100, `v1.2.3` is 10203). Play refuses a version code it has seen, so every release tag must be higher than the last. Debug builds, and release builds of an untagged commit, are version `dev` with code 1. The About screen shows the version and the commit a build comes from.
 
 A release bundle signed with the upload key must come from a clean commit (no changes and no untracked files) with exactly one release tag: otherwise `bundleRelease` stops at `checkSignedRelease`, so two uploads can't share a version code or carry changes no commit has. Debug builds and release APKs, signed or not, build on any commit.
 
 Release builds go through R8, which shrinks and renames the code and drops unused resources. Keep rules beyond the libraries' own go in `app/proguard-rules.pro`, and only for what R8 can't see is used, such as reflection. The bundle carries R8's mapping (`app/build/outputs/mapping/release/mapping.txt`), so Play turns crash stack traces back into names on its own.
 
-To cut a release, do everything in one fresh detached worktree of `main`, so the commit you check is the commit you tag. Copy `local.properties` into it, and remove the worktree once the bundle is uploaded.
+Before cutting a release, update the [release notes](store/whatsnew/whatsnew-en-US) in a PR of their own or with the last change: the tagged commit's notes are the ones Play gets.
+
+To cut a release, do everything in one fresh detached worktree of `main`, so the commit you check is the commit you tag. Copy `local.properties` into it, and remove the worktree once the bundle is on Play.
 
 ```bash
 git -C ~/dev/ThreefoldLauncher fetch -q origin
@@ -213,7 +242,9 @@ cd <scratch-dir>/wt-release
    git tag -a v0.1.0 -m "Threefold 0.1.0" HEAD
    git push origin v0.1.0
    ```
-3. **Get the signed bundle.** Pushing the tag runs the Release workflow, which builds the bundle, checks its signature and keeps it, with R8's mapping, as the run's `app-release-v0.1.0` artifact for 30 days: download it with `gh run download <run-id> -n app-release-v0.1.0`, taking the run ID from `gh run list -w Release`. Without the secrets that run fails, and you can build the bundle in the worktree instead and check its signature:
+3. **Check that it reached Play.** Pushing the tag runs the Release workflow, which builds the bundle, checks its signature and uploads it to internal testing. Watch it with `gh run watch <run-id>`, taking the run ID from `gh run list -w Release`. If only the upload fails, fix the cause and re-run that job with `gh run rerun <run-id> --failed`; no new tag is needed.
+
+   The run also keeps the bundle, with R8's mapping, as its `app-release-v0.1.0` artifact for 30 days. If the upload is skipped or can't be fixed, download it with `gh run download <run-id> -n app-release-v0.1.0` and upload it in Play Console by hand. Without the signing secrets the run fails, and you can build the bundle in the worktree instead and check its signature:
    ```bash
    ./gradlew bundleRelease
    jarsigner -verify app/build/outputs/bundle/release/app-release.aab
