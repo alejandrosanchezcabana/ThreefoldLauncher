@@ -13,7 +13,7 @@ Thanks for your interest in Threefold. Bug reports, ideas and pull requests are 
 
 You need:
 
-- JDK 21. Android Studio's bundled one works; point `JAVA_HOME` at it as shown in the [README](README.md#install).
+- JDK 21. Android Studio's bundled one works; point `JAVA_HOME` at it as shown in the [README](README.md#build-from-source).
 - The Android SDK.
 - An emulator image for API 35 or newer, for the instrumented tests. Without one, `./gradlew pixel9Api36DebugAndroidTest --rerun` runs them on an emulator Gradle downloads itself (see [docs/TESTING.md](docs/TESTING.md#gradle-managed-device)).
 - An Android 15+ phone is helpful for checking how a change looks and feels, but it isn't required.

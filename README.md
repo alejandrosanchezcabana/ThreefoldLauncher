@@ -8,7 +8,7 @@
 
 Threefold Launcher is a home screen for Android 15 and newer. It puts your favorite apps, the time and the things you check most within thumb reach, and keeps everything else one search away. There's no dock, no account and no ads.
 
-To try it, build it from source and install it with adb: see [Install](#install).
+[Get it on Google Play](https://play.google.com/store/apps/details?id=app.threefoldlauncher), or [build it from source](#build-from-source).
 
 > **Testers wanted.** Threefold is in closed testing on Google Play and needs people with an Android 15 or newer device. To volunteer, [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues/new?title=Closed%20test%20volunteer) with your country, device model and Android version, and you'll get a reply on how to join. Issues are public, so leave out your email address.
 
@@ -57,6 +57,10 @@ Everything else stays on the device; the [privacy policy](PRIVACY.md) has the de
 
 ## Install
 
+Install [Threefold Launcher from Google Play](https://play.google.com/store/apps/details?id=app.threefoldlauncher) on an Android 15+ device, then press Home and pick Threefold as the default home app.
+
+### Build from source
+
 You need JDK 21 (Android Studio's bundled one works), the Android SDK and an Android 15+ phone with USB or wireless debugging turned on.
 
 ```bash
@@ -71,6 +75,8 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
 Then press Home and pick Threefold as the default home app.
+
+A build from source and the Play version are signed with different keys, so neither installs over the other. To switch, export your settings from About, uninstall the one you have, then install the other and import them. "Settings backup" under [Features](#features) says what the export leaves out.
 
 ## Design
 
