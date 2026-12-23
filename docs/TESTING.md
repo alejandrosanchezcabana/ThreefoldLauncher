@@ -80,7 +80,7 @@ scripts/emulator.sh test -Pandroid.testInstrumentationRunnerArguments.class=app.
 scripts/emulator.sh run
 ```
 
-Builds, installs and opens the launcher on a running emulator, booting one if none is up, and leaves it running. `run`, `shot` and `stop` never touch an emulator a `test` run booted (those use ports 5600 and up). Then `scripts/emulator.sh shot` takes a screenshot (to `$TMPDIR/emulator.png`), and `scripts/emulator.sh stop emulator-NNNN` shuts it down.
+Builds, installs and opens the launcher (the debug build, Threefold Dev) on a running emulator, booting one if none is up, and leaves it running. `run`, `shot` and `stop` never touch an emulator a `test` run booted (those use ports 5600 and up). Then `scripts/emulator.sh shot` takes a screenshot (to `$TMPDIR/emulator.png`), and `scripts/emulator.sh stop emulator-NNNN` shuts it down.
 
 - `AVD=Pixel_9_Pro_XL` picks the AVD (default: the first in `emulator -list-avds`). Use API 35 or newer.
 - `WINDOW=1` shows the emulator window.

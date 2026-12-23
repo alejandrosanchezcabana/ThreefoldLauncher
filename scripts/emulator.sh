@@ -20,7 +20,9 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$SDK/platform-tools/adb"
 EMULATOR="$SDK/emulator/emulator"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
-APP_ID=app.threefoldlauncher
+# Debug builds have an app ID of their own; the classes keep the namespace.
+APP_ID=app.threefoldlauncher.dev
+MAIN_ACTIVITY=app.threefoldlauncher.MainActivity
 
 die() { echo "emulator.sh: $*" >&2; exit 1; }
 
@@ -122,7 +124,7 @@ case "$cmd" in
     fi
     ./gradlew assembleDebug
     "$ADB" -s "$SERIAL" install -r app/build/outputs/apk/debug/app-debug.apk
-    "$ADB" -s "$SERIAL" shell am start -n "$APP_ID/.MainActivity"
+    "$ADB" -s "$SERIAL" shell am start -n "$APP_ID/$MAIN_ACTIVITY"
     echo "Running on $SERIAL. Screenshot: scripts/emulator.sh shot  ·  Stop: scripts/emulator.sh stop $SERIAL"
     ;;
   shot)

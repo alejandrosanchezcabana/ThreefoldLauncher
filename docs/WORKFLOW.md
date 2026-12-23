@@ -83,8 +83,9 @@ Shell variables don't survive between separate Claude Code Bash calls. Set `ADB`
 - **Install and launch:**
   ```bash
   $ADB -s $C install -r app/build/outputs/apk/debug/app-debug.apk
-  $ADB -s $C shell input keyevent KEYCODE_HOME
+  $ADB -s $C shell am start -n app.threefoldlauncher.dev/app.threefoldlauncher.MainActivity
   ```
+  A debug build is an app of its own, **Threefold Dev** (`app.threefoldlauncher.dev`), next to the Play version. Never install over, clear or uninstall the Play version (`app.threefoldlauncher`), and don't change which of the two is the default home without asking.
 - **Look before judging:** first check that the phone is unlocked:
   ```bash
   $ADB -s $C shell dumpsys window | grep isKeyguardShowing
@@ -207,7 +208,7 @@ git -C ~/dev/ThreefoldLauncher worktree add --detach <scratch-dir>/wt-release or
 cd <scratch-dir>/wt-release
 ```
 
-1. **Check the release build on an emulator.** The instrumented tests and the phone check run on the debug build, which R8 doesn't touch, so check the commit before you tag it: a fix found after tagging needs a new tag. Build a signed APK with `./gradlew assembleRelease` and the upload key set (an emulator only installs a signed APK), uninstall the debug build first (the two are signed with different keys), then go through the app once and check `adb logcat -b crash`. Cover the home screen, search and the A-Z list, the News page with a refresh (feeds and pictures), the Widgets page, weather, the style sheet, a drawn and the follow-theme wallpaper, scenes, and notification dots.
+1. **Check the release build on an emulator.** The instrumented tests and the phone check run on the debug build, which R8 doesn't touch, so check the commit before you tag it: a fix found after tagging needs a new tag. Build a signed APK with `./gradlew assembleRelease` and the upload key set (an emulator only installs a signed APK), install it (it sits next to a debug build, which has its own app ID), then go through the app once and check `adb logcat -b crash`. Cover the home screen, search and the A-Z list, the News page with a refresh (feeds and pictures), the Widgets page, weather, the style sheet, a drawn and the follow-theme wallpaper, scenes, and notification dots.
 2. **Tag the commit you checked and push the tag,** from the worktree, so a PR merged in the meantime doesn't slip in:
    ```bash
    git tag -a v0.1.0 -m "Threefold 0.1.0" HEAD

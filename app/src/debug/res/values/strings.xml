@@ -1,0 +1,5 @@
+<resources>
+    <!-- Debug builds install next to the Play version (see applicationIdSuffix), so they're named apart. -->
+    <string name="app_name">Threefold Dev</string>
+    <string name="wallpaper_theme_service">Threefold Dev designs</string>
+</resources>

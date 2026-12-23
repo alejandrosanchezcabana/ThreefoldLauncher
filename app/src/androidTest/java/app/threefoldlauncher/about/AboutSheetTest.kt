@@ -21,7 +21,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.BuildConfig
+import app.threefoldlauncher.R
 import app.threefoldlauncher.style.LookStyle
 import app.threefoldlauncher.style.LookTheme
 import app.threefoldlauncher.ui.TestTags
@@ -61,7 +63,8 @@ class AboutSheetTest {
     fun opensWithTheMarkTheNameAndTheVersion() {
         showAbout()
         compose.onNodeWithTag(TestTags.BRAND_MARK).assertIsDisplayed()
-        compose.onNode(isHeading() and hasText("Threefold", ignoreCase = true)).assertIsDisplayed()
+        val name = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.app_name)
+        compose.onNode(isHeading() and hasText(name, ignoreCase = true)).assertIsDisplayed()
         compose.onNodeWithText(
             "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
             ignoreCase = true,

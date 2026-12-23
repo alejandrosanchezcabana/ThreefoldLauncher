@@ -119,6 +119,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // An app of its own, "Threefold Dev", so it installs next to the Play version: the two are signed
+            // with different keys, and one can't replace the other.
+            applicationIdSuffix = ".dev"
+        }
         release {
             // R8 shrinks and optimises the code, then drops resources nothing uses. Libraries bring
             // their own keep rules; proguard-rules.pro holds ours.

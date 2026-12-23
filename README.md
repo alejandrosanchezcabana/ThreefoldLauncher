@@ -68,7 +68,9 @@ If `java` isn't on your PATH, point `JAVA_HOME` at Android Studio's JDK first. O
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
-Then press Home and pick Threefold as the default home app.
+Then open Threefold Dev and tap "Set as default home".
+
+A debug build is an app of its own, Threefold Dev (`app.threefoldlauncher.dev`), so it installs next to the Play version and leaves it alone. Each keeps its own settings; to copy them over, export them from About in one and import them in the other.
 
 ## Design
 
