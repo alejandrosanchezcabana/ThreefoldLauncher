@@ -509,6 +509,45 @@ class HomeScreenTest {
         search.assertIsDisplayed()
     }
 
+    /**
+     * Presses [key] as on a physical keyboard, with the screen last touched by a finger. Enter and Tab end
+     * touch mode, and then Android gives every window's content the focus, not only the window in front.
+     */
+    private fun pressKeyAfterTouch(key: Int) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.setInTouchMode(true)
+        compose.waitForIdle()
+        instrumentation.sendKeyDownUpSync(key)
+        compose.waitForIdle()
+    }
+
+    /** #309: the focus went to the first page, News, and the pager followed it. */
+    @Test
+    fun enterInASheetLeavesThePageBehindAlone() {
+        waitFor(checklist)
+        longPress(changeStyle)
+        val scenes = item(string(R.string.scenes_title) + "  ›")
+        waitFor(scenes)
+        compose.onNode(scenes).performScrollTo()
+        tap(scenes)
+        val newScene = hasSetTextAction() and !hasTestTag(TestTags.SEARCH_FIELD)
+        waitFor(newScene)
+        compose.onNode(newScene).performTextInput(SCENE)
+        pressKeyAfterTouch(KeyEvent.KEYCODE_ENTER)
+        waitFor(item(SCENE))
+        search.assertIsDisplayed()
+    }
+
+    @Test
+    fun firstTabStaysOnThePageShown() {
+        waitFor(checklist)
+        leaveSearchField()
+        pressKeyAfterTouch(KeyEvent.KEYCODE_TAB)
+        search.assertIsDisplayed()
+        waitFor(isFocused())
+        compose.onNode(isFocused()).assertIsDisplayed()
+    }
+
     /** Runs [command] as the shell and waits for it to finish. */
     private fun shell(command: String) {
         val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
