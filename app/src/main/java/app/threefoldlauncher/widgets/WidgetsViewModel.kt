@@ -109,7 +109,9 @@ class WidgetsViewModel(
     fun startSetUp(id: Int): AddStep {
         val info = layout.value?.toSetUp?.get(id)?.let(repository::installed) ?: return AddStep.Done
         // Android may no longer know the id: the app was reinstalled, or the layout came from Android's own backup.
-        if (id in replaced) return AddStep.Done
+        // A second tap before Android's dialog or the setup screen from the first is in front.
+        val busy = pending?.target == AddTarget.Replace(id) || pending?.let { it.target == AddTarget.InPlace && it.id == id } == true
+        if (busy || id in replaced) return AddStep.Done
         if (!repository.holds(id)) return startAdd(AddTarget.Replace(id), info)
         cancel()
         pending = Pending(AddTarget.InPlace, id)

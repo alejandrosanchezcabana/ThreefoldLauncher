@@ -28,6 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private val Context.widgetsDataStore by preferencesDataStore(
@@ -116,7 +118,9 @@ class WidgetRepository(context: Context) {
      * [WidgetLayout.toSetUp] for the user to finish with a tap, so an import never opens a row of dialogs. An
      * [IOException] reaches the caller, with nothing changed.
      */
-    suspend fun restore(saved: SavedWidgets) = withContext(Dispatchers.IO) {
+    suspend fun restore(saved: SavedWidgets) = withContext(Dispatchers.IO) { idsMutex.withLock { restoreLocked(saved) } }
+
+    private suspend fun restoreLocked(saved: SavedWidgets) {
         val current = decode(dataStore.data.first())
         val created = mutableListOf<Int>()
         val toSetUp = mutableMapOf<Int, String>()
@@ -293,7 +297,9 @@ class WidgetRepository(context: Context) {
      * Reads storage strictly: on a read error nothing is deleted, since an empty fallback
      * would make every widget look orphaned. [keep] protects an add still in progress.
      */
-    suspend fun deleteOrphans(keep: Int?) {
+    suspend fun deleteOrphans(keep: Int?) = idsMutex.withLock { deleteOrphansLocked(keep) }
+
+    private suspend fun deleteOrphansLocked(keep: Int?) {
         val stored = try {
             dataStore.data.first()
         } catch (e: IOException) {
@@ -315,6 +321,9 @@ class WidgetRepository(context: Context) {
 
     private companion object {
         const val TAG = "WidgetRepository"
+
+        /** An import's new ids aren't in the layout until it's saved, so a cleanup must not run meanwhile. */
+        val idsMutex = Mutex()
         val ROW = stringPreferencesKey("row_main")
         val PAGE = stringPreferencesKey("stack_page")
         val WIDTHS = stringPreferencesKey("row_widths")

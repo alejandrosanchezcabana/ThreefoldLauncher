@@ -308,46 +308,48 @@ internal fun SetUpWidget(label: String, onSetUp: () -> Unit, onMenu: () -> Unit)
 /**
  * A card with a [title], on as many lines as fit, and a [hint]. The hint is only shown when it fits whole under
  * the title, so a short, narrow cell (or a large font) never slices it. The title is a status line or a label,
- * so it's cased; the hint is prose. It sits right on the wallpaper, so it picks its own ink.
+ * so it's cased; the hint is prose. The text sits right on the wallpaper, so it picks its own ink.
  */
 @Composable
-private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, onLongClick: () -> Unit) = Inked(Modifier.fillMaxSize()) {
-    val color = LocalContentColor.current.copy(alpha = 0.7f)
+private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, onLongClick: () -> Unit) {
     val look = LocalLook.current
-    Layout(
-        content = {
-            Text(
-                text = cased(title),
-                color = color,
-                letterSpacing = look.letterSpacing,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = hint,
-                color = color,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = look.proseFamily,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        modifier = Modifier
+    Box(
+        Modifier
             .fillMaxSize()
-            .border(1.dp, color.copy(alpha = 0.5f), WIDGET_SHAPE)
+            .border(1.dp, LocalContentColor.current.copy(alpha = 0.5f), WIDGET_SHAPE)
             .clip(WIDGET_SHAPE)
             .combinedClickable(onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val titleText = measurables[0].measure(loose)
-        val hintText = measurables[1].measure(loose.copy(maxHeight = Constraints.Infinity))
-            .takeIf { titleText.height + it.height <= constraints.maxHeight }
-        val height = titleText.height + (hintText?.height ?: 0)
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            var y = (constraints.maxHeight - height) / 2
-            titleText.placeRelative(0, y)
-            y += titleText.height
-            hintText?.placeRelative(0, y)
+        contentAlignment = Alignment.Center,
+    ) {
+        // Only around the text: a card can be as tall as the page, over light and dark stretches alike.
+        Inked(Modifier.fillMaxWidth()) {
+            val color = LocalContentColor.current.copy(alpha = 0.7f)
+            Layout(
+                content = {
+                    Text(
+                        text = cased(title),
+                        color = color,
+                        letterSpacing = look.letterSpacing,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = hint,
+                        color = color,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = look.proseFamily,
+                    )
+                },
+            ) { measurables, constraints ->
+                val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                val titleText = measurables[0].measure(loose)
+                val hintText = measurables[1].measure(loose.copy(maxHeight = Constraints.Infinity))
+                    .takeIf { titleText.height + it.height <= constraints.maxHeight }
+                layout(constraints.maxWidth, titleText.height + (hintText?.height ?: 0)) {
+                    titleText.placeRelative(0, 0)
+                    hintText?.placeRelative(0, titleText.height)
+                }
+            }
         }
     }
 }

@@ -1,9 +1,14 @@
 package app.threefoldlauncher.home
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.appwidget.AppWidgetManager
+import android.content.IntentFilter
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.UserManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -18,6 +23,7 @@ import app.threefoldlauncher.widgets.LauncherWidgetHost
 import app.threefoldlauncher.widgets.SavedCell
 import app.threefoldlauncher.widgets.SavedWidget
 import app.threefoldlauncher.widgets.SavedWidgets
+import app.threefoldlauncher.widgets.WidgetLayout
 import app.threefoldlauncher.widgets.WidgetRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -57,7 +63,37 @@ class ImportedWidgetTest {
     @Test
     fun aTapSetsItUpWhenAndroidForgotItsId() = tapSetsItUp(idLost = true)
 
-    private fun tapSetsItUp(idLost: Boolean) {
+    @Test
+    fun aDoubleTapAsksAndroidOnce() {
+        val (widgets, waiting, card) = importSample()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // Stands in for Android's dialog, and answers no.
+        val dialog = instrumentation.addMonitor(
+            IntentFilter(AppWidgetManager.ACTION_APPWIDGET_BIND),
+            Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null),
+            true,
+        )
+        try {
+            tapTwice(card)
+            compose.waitForIdle()
+            assertEquals(1, dialog.hits)
+            assertEquals("it can still be set up", waiting, runBlocking { widgets.layout.first() })
+            tapTwice(card)
+            compose.waitForIdle()
+            assertEquals("asked again", 2, dialog.hits)
+        } finally {
+            instrumentation.removeMonitor(dialog)
+        }
+    }
+
+    /** Both taps before anything the first one starts is in front. */
+    private fun tapTwice(card: SemanticsMatcher) {
+        val setUp = compose.onNode(card).fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { repeat(2) { setUp() } }
+    }
+
+    /** An imported sample widget, waiting on Main, with its card. */
+    private fun importSample(): Triple<WidgetRepository, WidgetLayout, SemanticsMatcher> {
         val widgets = WidgetRepository(compose.activity)
         val serial = compose.activity.getSystemService(UserManager::class.java).getSerialNumberForUser(Process.myUserHandle())
         val sample = widgets.options().first { it.label == "Sampler one" }
@@ -67,17 +103,21 @@ class ImportedWidgetTest {
         }
         val waiting = runBlocking { widgets.layout.first() }
         assertEquals(setOf(waiting.row.single().single()), waiting.toSetUp.keys)
-        val waitingId = waiting.row.single().single()
-        if (idLost) widgets.host.deleteAppWidgetId(waitingId)
         val card = hasText(compose.activity.getString(R.string.widget_set_up_named, "Sampler one"), ignoreCase = true) and hasClickAction()
         compose.waitUntil("its card shows", TIMEOUT_MS) { compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+        return Triple(widgets, waiting, card)
+    }
+
+    private fun tapSetsItUp(idLost: Boolean) {
+        val (widgets, waiting, card) = importSample()
+        val waitingId = waiting.row.single().single()
+        if (idLost) widgets.host.deleteAppWidgetId(waitingId)
 
         // As if Android's dialog had been answered with "Always allow", so it doesn't open here.
         allowWidgets(true)
         if (idLost) {
             // Twice before the layout catches up: still one widget.
-            val setUp = compose.onNode(card).fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-            compose.runOnUiThread { repeat(2) { setUp() } }
+            tapTwice(card)
         } else {
             compose.onNode(card).performClick()
         }
