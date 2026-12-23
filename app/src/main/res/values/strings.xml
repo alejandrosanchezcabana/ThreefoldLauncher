@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Threefold</string>
+    <string name="app_name" translatable="false">Threefold</string>
     <string name="search_hint">Search</string>
     <string name="first_run_all_apps">Touch the letters to see all apps</string>
     <string name="first_run_favorite">Long-press an app to add a favorite</string>
@@ -25,10 +25,11 @@
     <string name="cant_open">Can\'t open %1$s</string>
     <string name="clock_label">Clock</string>
     <string name="calendar_label">Calendar</string>
+    <!-- The weather app, and what is searched for on the web when there is none. -->
     <string name="weather_label">Weather</string>
     <string name="weather_enable">Show weather</string>
-    <string name="weather_summary">%1$d° %2$s</string>
-    <string name="weather_temperature">%1$d°</string>
+    <string name="weather_summary" translatable="false">%1$d° %2$s</string>
+    <string name="weather_temperature" translatable="false">%1$d°</string>
     <string name="weather_sunny">Sunny</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_mostly_sunny">Mostly sunny</string>
@@ -41,7 +42,7 @@
     <string name="weather_showers">Showers</string>
     <string name="weather_snow">Snow</string>
     <string name="weather_thunderstorm">Thunderstorm</string>
-    <string name="weather_unknown">—</string>
+    <string name="weather_unknown" translatable="false">—</string>
     <string name="style_clock">Clock</string>
     <string name="style_look">Look</string>
     <string name="style_wallpaper">Wallpaper</string>
@@ -54,6 +55,7 @@
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="media_next">Next</string>
+    <!-- App icons: in colour, in one colour (Mono) or not shown. Three buttons in a row, so keep them short. -->
     <string name="icons_colour">Colour</string>
     <string name="icons_mono">Mono</string>
     <string name="icons_off">Off</string>
@@ -70,6 +72,7 @@
     <string name="wallpaper_cancel">Cancel</string>
     <string name="wallpaper_set">Wallpaper set</string>
     <string name="wallpaper_failed">Can\'t set the wallpaper</string>
+    <!-- Names of the drawn wallpapers, under 80dp-wide thumbnails: keep them short. -->
     <string name="wallpaper_dial">Dial</string>
     <string name="wallpaper_signal">Signal</string>
     <string name="wallpaper_scope">Scope</string>
@@ -78,7 +81,8 @@
     <string name="wallpaper_livery">Livery</string>
     <string name="wallpaper_horizon">Horizon</string>
     <string name="wallpaper_ruler">Ruler</string>
-    <string name="wallpaper_yobi">Yōbi</string>
+    <string name="wallpaper_yobi" translatable="false">Yōbi</string>
+    <!-- What the kanji for each weekday means, drawn in capitals in the Yōbi wallpaper. -->
     <string name="yobi_sun">Sun</string>
     <string name="yobi_moon">Moon</string>
     <string name="yobi_fire">Fire</string>
@@ -92,9 +96,10 @@
     <string name="clock_style_compact">Compact</string>
     <string name="clock_style_industrial">Industrial</string>
     <string name="clock_style_transit">Transit</string>
-    <string name="clock_style_hud">HUD</string>
+    <string name="clock_style_hud" translatable="false">HUD</string>
     <string name="clock_style_board">Departure board</string>
     <string name="look_default">Default</string>
+    <!-- Light as in thin, not as in bright. -->
     <string name="look_text_only">Light</string>
     <string name="look_compact">Compact</string>
     <string name="look_large">Large</string>
@@ -130,7 +135,8 @@
     <string name="news_feeds">Feeds</string>
     <string name="news_empty">No articles yet.\nPull down to refresh.</string>
     <string name="news_no_feeds">No feeds switched on.\nTap Feeds to choose some.</string>
-    <string name="news_meta">%1$s · %2$s</string>
+    <string name="news_meta" translatable="false">%1$s · %2$s</string>
+    <!-- An article's age beside its source: "The Verge · 5m". Keep it short. -->
     <string name="news_age_now">now</string>
     <string name="news_age_minutes">%1$dm</string>
     <string name="news_age_hours">%1$dh</string>
@@ -148,6 +154,7 @@
     <string name="news_feed_invalid">That doesn\'t look like a web address</string>
     <string name="news_feed_failed">Couldn\'t load · %1$s</string>
     <string name="scenes_title">Scenes</string>
+    <!-- The group of favorites that always shows. Notes below refer to it by this name. -->
     <string name="scenes_always">Default</string>
     <string name="scenes_auto">Auto</string>
     <string name="scenes_edit">Edit scenes…</string>
@@ -171,18 +178,23 @@
     <string name="scenes_no_times">No times</string>
     <string name="scenes_rules">Rules</string>
     <string name="scenes_paused">Paused</string>
+    <!-- A short date: "Paused until Mon 21 Dec". -->
     <string name="scenes_paused_until_summary">Paused until %1$s</string>
     <string name="scenes_paused_no_end">Until I turn it off</string>
     <string name="scenes_paused_until_date">Until a date…</string>
     <string name="scenes_paused_until">Until %1$s</string>
     <string name="scenes_paused_note">Never turns on by itself while paused. Its rules are kept, and you can still pick it by hand. A pause until a date ends as that day starts.</string>
-    <string name="scenes_android_auto">Android Auto</string>
+    <string name="scenes_android_auto" translatable="false">Android Auto</string>
     <string name="scenes_places">Places</string>
     <string name="scenes_no_places">No places</string>
     <string name="scenes_add_place">Add place</string>
     <string name="scenes_place_name">Place name</string>
-    <string name="scenes_place_summary">%1$s · %2$s</string>
+    <string name="scenes_place_summary" translatable="false">%1$s · %2$s</string>
     <string name="scenes_radius">Radius %1$s</string>
+    <!-- A distance under a kilometre: "800 m". -->
+    <string name="scenes_meters">%1$d m</string>
+    <!-- A distance from a kilometre up: "1.5 km", the number already in the phone's format. -->
+    <string name="scenes_kilometers">%1$s km</string>
     <string name="scenes_place_here">Saved at where the phone is now. The launcher never sends it anywhere.</string>
     <string name="scenes_locating">Finding your location…</string>
     <string name="scenes_no_fix">Couldn\'t get a precise location. Try again near a window or outdoors.</string>
@@ -199,14 +211,15 @@
     <string name="scenes_remove_time">Remove time</string>
     <string name="scenes_delete">Delete scene</string>
     <string name="scenes_delete_confirm">Delete %1$s? Its apps stay installed.</string>
-    <string name="scenes_time_range">%1$s %2$s–%3$s</string>
+    <string name="scenes_time_range" translatable="false">%1$s %2$s–%3$s</string>
+    <!-- Days: "Sat all day" or "Mon–Fri all day". -->
     <string name="scenes_time_all_day">%1$s all day</string>
     <string name="scenes_line">Scene · %1$s</string>
     <string name="scenes_line_manual">%1$s · Manual</string>
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s (build %2$s)</string>
     <string name="about_built_from">Built from</string>
-    <string name="about_built_from_value">%1$s, %2$s</string>
+    <string name="about_built_from_value" translatable="false">%1$s, %2$s</string>
     <string name="about_status">Status</string>
     <string name="about_default_home">Default home</string>
     <string name="about_yes">Yes</string>
@@ -226,6 +239,15 @@
     <string name="about_sponsor">Sponsor on GitHub</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_intro">Threefold uses these libraries, all under the Apache License 2.0, whose full text follows:</string>
+    <!-- Libraries in the app, all Apache License 2.0. Keep the names and the owners in brackets as they are. -->
+    <string-array name="about_libraries">
+        <item>AndroidX and Jetpack Compose (The Android Open Source Project)</item>
+        <item>Kotlin, kotlinx.coroutines and JetBrains annotations (JetBrains)</item>
+        <item>Coil (Coil Contributors)</item>
+        <item>OkHttp and Okio (Square)</item>
+        <item>Guava ListenableFuture and Error Prone annotations (Google)</item>
+        <item>JSpecify (The JSpecify Authors)</item>
+    </string-array>
     <string name="about_ofl_note">The Yōbi wallpaper draws its kanji with Noto Sans JP (© 2014–2021 Adobe), under the SIL Open Font License 1.1, whose full text follows:</string>
     <string name="about_mpl_note">OkHttp also bundles the Public Suffix List, under the Mozilla Public License 2.0 (mozilla.org/MPL/2.0).</string>
     <string name="backup_header">Settings backup</string>

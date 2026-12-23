@@ -159,6 +159,13 @@ class ScenesTest {
     }
 
     @Test
+    fun kilometersFollowTheLanguage() {
+        assertEquals("1.5", SceneText.kilometers(1500, java.util.Locale.ENGLISH))
+        assertEquals("1,5", SceneText.kilometers(1500, java.util.Locale.forLanguageTag("es-ES")))
+        assertEquals("2", SceneText.kilometers(2000, java.util.Locale.ENGLISH))
+    }
+
+    @Test
     fun `android auto rule is three-valued and ANDs with times`() {
         val driving = Scene("drive", "Driving", listOf("waze"), androidAuto = true)
         val commute = Scene("commute", "Commute", listOf("podcasts"), listOf(TimeWindow(weekdays, time(8), time(10))), androidAuto = true)

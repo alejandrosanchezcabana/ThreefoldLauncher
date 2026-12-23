@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -82,16 +83,6 @@ private const val REPO_URL = "https://github.com/alejandrosanchezcabana/Threefol
 private const val SPONSOR_URL = "https://github.com/sponsors/alejandrosanchezcabana"
 private const val OPEN_METEO_URL = "https://open-meteo.com/"
 private const val PRIVACY_URL = "$REPO_URL/blob/main/PRIVACY.md"
-
-/** Libraries in the app, all Apache License 2.0. */
-private val LIBRARIES = listOf(
-    "AndroidX and Jetpack Compose (The Android Open Source Project)",
-    "Kotlin, kotlinx.coroutines and JetBrains annotations (JetBrains)",
-    "Coil (Coil Contributors)",
-    "OkHttp and Okio (Square)",
-    "Guava ListenableFuture and Error Prone annotations (Google)",
-    "JSpecify (The JSpecify Authors)",
-)
 
 /**
  * Which build is installed, whether the launcher is the default home and when news and weather last
@@ -357,7 +348,7 @@ private fun Licenses(onBack: () -> Unit) {
     }
     SheetTitle(stringResource(R.string.about_licenses))
     Note(stringResource(R.string.about_licenses_intro))
-    LIBRARIES.forEach { Note("• $it") }
+    stringArrayResource(R.array.about_libraries).forEach { Note("• $it") }
     Note(stringResource(R.string.about_mpl_note))
     licenseTexts?.let { (apache, ofl) ->
         LicenseText(apache)

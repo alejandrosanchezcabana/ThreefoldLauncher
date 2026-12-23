@@ -80,4 +80,13 @@ class YobiDrawTest {
         assertEquals("NICHI · SUN", Day.of(turkish, LocalDate.of(2026, 12, 13)).reading)
         assertEquals("KA · FIRE", Day.of(turkish, LocalDate.of(2026, 12, 15)).reading)
     }
+
+    @Test
+    fun meaningIsTranslated() {
+        val config = android.content.res.Configuration(context.resources.configuration).apply {
+            setLocale(java.util.Locale.forLanguageTag("es"))
+        }
+        val spanish = context.createConfigurationContext(config)
+        assertEquals("NICHI · SOL", Day.of(spanish, LocalDate.of(2026, 12, 13)).reading)
+    }
 }
