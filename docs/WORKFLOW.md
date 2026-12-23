@@ -199,7 +199,7 @@ The workflow writes the keystore outside the checkout, passes the rest to Gradle
    ```bash
    P=<project-id>
    N=$(gcloud projects describe $P --format='value(projectNumber)')
-   gcloud services enable androidpublisher.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project $P
+   gcloud services enable androidpublisher.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project $P
    gcloud iam service-accounts create play-upload --project $P
    gcloud iam workload-identity-pools create github --location global --project $P
    gcloud iam workload-identity-pools providers create-oidc threefold --project $P \
