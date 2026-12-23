@@ -94,7 +94,7 @@ Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](C
 
 ## Support
 
-Threefold is free and has no ads. If you enjoy it, you can [sponsor its development](https://github.com/sponsors/alejandrosanchezcabana) or [buy me a coffee](https://buymeacoffee.com/alejandrosanchezcabana).
+Threefold is free and has no ads. If you enjoy it, you can [sponsor its development](https://github.com/sponsors/alejandrosanchezcabana) or [buy me a coffee](https://buymeacoffee.com/alejandrosanchezcabana). About has the sponsor link too.
 
 ## License
 

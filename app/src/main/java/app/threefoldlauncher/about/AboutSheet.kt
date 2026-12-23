@@ -78,6 +78,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val REPO_URL = "https://github.com/alejandrosanchezcabana/ThreefoldLauncher"
+private const val SPONSOR_URL = "https://github.com/sponsors/alejandrosanchezcabana"
 private const val OPEN_METEO_URL = "https://open-meteo.com/"
 private const val PRIVACY_URL = "$REPO_URL/blob/main/PRIVACY.md"
 
@@ -178,6 +179,7 @@ private fun Overview(
     Note(stringResource(R.string.about_news_credit))
     Link(stringResource(R.string.about_privacy)) { openUrl(PRIVACY_URL) }
     Link(stringResource(R.string.about_source)) { openUrl(REPO_URL) }
+    Link(stringResource(R.string.about_sponsor)) { openUrl(SPONSOR_URL) }
     Link(stringResource(R.string.about_licenses), onClick = onLicenses)
 }
 

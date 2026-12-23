@@ -31,7 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** About opens with the brand (#193) and links to the privacy policy, PRIVACY.md on GitHub (#228). */
+/** About opens with the brand (#193) and links to the privacy policy, PRIVACY.md on GitHub (#228), and to GitHub Sponsors (#289). */
 @RunWith(AndroidJUnit4::class)
 class AboutSheetTest {
     @get:Rule
@@ -39,21 +39,16 @@ class AboutSheetTest {
 
     @Test
     fun privacyPolicyLinkOpensThePolicy() {
-        val opened = mutableListOf<String>()
-        val uriHandler = object : UriHandler {
-            override fun openUri(uri: String) {
-                opened += uri
-            }
-        }
-        showAbout(uriHandler)
-        compose.onNodeWithText("Privacy policy", substring = true, ignoreCase = true)
-            .performScrollTo()
-            .performClick()
-        compose.waitForIdle()
-        assertEquals(
-            listOf("https://github.com/alejandrosanchezcabana/ThreefoldLauncher/blob/main/PRIVACY.md"),
-            opened,
+        assertLinkOpens(
+            "Privacy policy",
+            "https://github.com/alejandrosanchezcabana/ThreefoldLauncher/blob/main/PRIVACY.md",
         )
+    }
+
+    /** #289 */
+    @Test
+    fun sponsorLinkOpensGitHubSponsors() {
+        assertLinkOpens("Sponsor on GitHub", "https://github.com/sponsors/alejandrosanchezcabana")
     }
 
     /** #193: the mark and the name stand where a title would, with a version line that says what its numbers are. */
@@ -81,6 +76,21 @@ class AboutSheetTest {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNode(isHeading()).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertEquals(1, layouts.single().lineCount)
+    }
+
+    private fun assertLinkOpens(label: String, url: String) {
+        val opened = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        showAbout(uriHandler)
+        compose.onNodeWithText(label, substring = true, ignoreCase = true)
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(url), opened)
     }
 
     private fun showAbout(uriHandler: UriHandler? = null) {
