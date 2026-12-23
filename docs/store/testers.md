@@ -67,7 +67,7 @@ The source is on GitHub: https://github.com/alejandrosanchezcabana/ThreefoldLaun
 
 ## README
 
-Goes in the [README](../../README.md) under the introduction once both links work, and comes out when the test ends.
+The [README](../../README.md) has a note under the introduction that asks volunteers to open an issue. Reply to each one with the two links. Once anyone can use both links, this version can replace the note. Either one comes out when the test ends.
 
 ```markdown
 > **Testers wanted.** Threefold is in closed testing on Google Play and needs people with an Android 15 or newer device. [Join the group](<GROUP LINK>) with the Google account you use in Google Play, then [opt in and install it from Play](<TEST LINK>) with the same account. If you installed a build from source, export your settings from About and uninstall it first; widgets aren't in the export. Please stay opted in and use it now and then for at least 14 days, and [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues) with anything you notice.

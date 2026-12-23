@@ -10,6 +10,8 @@ Threefold Launcher is a home screen for Android 15 and newer. It puts your favor
 
 To try it, build it from source and install it with adb: see [Install](#install).
 
+> **Testers wanted.** Threefold is in closed testing on Google Play and needs people with an Android 15 or newer device. To volunteer, [open an issue](https://github.com/alejandrosanchezcabana/ThreefoldLauncher/issues/new?title=Closed%20test%20volunteer) with your device model and Android version, and you'll get a reply on how to join. Issues are public, so leave out your email address.
+
 <p align="center">
   <img src="docs/screenshots/1-monday.png" width="200" alt="Main page on Monday with the Yōbi wallpaper">
   <img src="docs/screenshots/2-tuesday.png" width="200" alt="Main page on Tuesday evening, dark, with the Evening scene">
