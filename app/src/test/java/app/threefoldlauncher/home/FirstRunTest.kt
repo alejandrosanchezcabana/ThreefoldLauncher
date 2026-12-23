@@ -20,6 +20,13 @@ class FirstRunTest {
     }
 
     @Test
+    fun `only the first sync without favorites starts a first run`() {
+        assertTrue(FirstRun.starts(null, FirstRun.sync(null, hasFavorites = false)))
+        assertFalse(FirstRun.starts(null, FirstRun.sync(null, hasFavorites = true)))
+        assertFalse(FirstRun.starts(emptySet(), FirstRun.sync(emptySet(), hasFavorites = false)))
+    }
+
+    @Test
     fun `the first favorite ticks its step, and removing it doesn't untick it`() {
         val added = FirstRun.sync(setOf(FirstRunStep.Style), hasFavorites = true)
         assertEquals(setOf(FirstRunStep.Style, FirstRunStep.Favorite), added)

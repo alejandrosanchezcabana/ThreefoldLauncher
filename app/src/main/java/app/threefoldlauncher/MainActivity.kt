@@ -28,8 +28,10 @@ import androidx.compose.runtime.setValue
 import app.threefoldlauncher.home.HomeScreen
 import app.threefoldlauncher.home.HomeViewModel
 import app.threefoldlauncher.home.LocalNotifiedApps
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.threefoldlauncher.wallpaper.StatusBarFade
 import app.threefoldlauncher.wallpaper.ThemeWallpaperService
 import app.threefoldlauncher.wallpaper.WallpaperBands
@@ -118,6 +120,12 @@ class MainActivity : ComponentActivity() {
             WallpaperBands.measuring.collect { count ->
                 if (count == 0 && bandsLoaded) stillBands = WallpaperStore(this@MainActivity).stillBands.first()
                 updateTextColour()
+            }
+        }
+        // Only in front, so the preview doesn't open over another app.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.wallpaperOfferDue.collect { if (it) viewModel.offerFirstWallpaper() }
             }
         }
         setContent {

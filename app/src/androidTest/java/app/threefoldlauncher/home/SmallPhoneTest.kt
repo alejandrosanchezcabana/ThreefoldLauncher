@@ -52,7 +52,7 @@ class SmallPhoneTest {
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(ScreenSizeRule(720, 1280, dpi = 320)).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(ScreenSizeRule(720, 1280, dpi = 320)).around(WallpaperOfferTakenRule()).around(compose)
 
     private val search = hasTestTag(TestTags.SEARCH_FIELD)
 

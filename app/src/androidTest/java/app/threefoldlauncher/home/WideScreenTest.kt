@@ -34,7 +34,7 @@ class WideScreenTest {
     private val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(screen).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(screen).around(WallpaperOfferTakenRule()).around(compose)
 
     private val pane = hasTestTag(TestTags.HOME_START_PANE)
     private val rail = hasTestTag(TestTags.ALPHABET_RAIL)

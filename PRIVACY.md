@@ -36,7 +36,7 @@ Android's own backup can copy Threefold's settings to your Google account, as it
 | Widget access | Adding a widget; Android asks when you add one. |
 | Hidden profiles | Showing your Private Space apps when Threefold is the default home. |
 | Request package deletion | Opening the system's uninstall dialog from an app's menu. |
-| Set wallpaper | Applying the wallpapers you pick. |
+| Set wallpaper | Applying the wallpapers you pick, Yōbi included if you accept it when Threefold first opens. |
 
 ## Children
 
