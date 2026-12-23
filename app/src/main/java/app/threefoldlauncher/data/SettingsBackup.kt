@@ -71,8 +71,11 @@ class SettingsBackup(context: Context) {
      * Android's preview. Returns false when only the wallpaper couldn't be set.
      */
     suspend fun restore(backup: BackupRead.Ok): Boolean = withContext(NonCancellable) {
+        // Made with a photo on the home screen: its Follow theme design wasn't showing, so it mustn't replace one that is.
+        val keepDesign = backup.saysWhatWasShown && backup.shownWallpaper.home == null && wallpapers.themeWallpaperOn()
         for ((name, values) in backup.stores) {
             val store = stores[name] ?: continue
+            if (keepDesign && name == "wallpaper") continue
             store.edit { prefs ->
                 prefs.asMap().keys.filter { Backup.carries(name, it.name) }.forEach { prefs.removeKey(it) }
                 values.forEach { (key, value) -> prefs.put(key, value) }

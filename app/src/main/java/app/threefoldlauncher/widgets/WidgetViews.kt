@@ -306,7 +306,7 @@ internal fun SetUpWidget(label: String, onSetUp: () -> Unit, onMenu: () -> Unit)
     WidgetPlaceholder(stringResource(R.string.widget_set_up_named, label), stringResource(R.string.widget_set_up_hint), onClick = onSetUp, onLongClick = onMenu)
 
 /**
- * A card with a [title] and a [hint]. The hint is only shown when it fits whole under the title, so a short,
+ * A card with a [title], on as many lines as fit, and a [hint]. The hint is only shown when it fits whole under the title, so a short,
  * narrow cell (or a large font) never slices it. The title is a status line or a label, so it's cased; the
  * hint is prose.
  */
@@ -320,7 +320,6 @@ private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, 
                 text = cased(title),
                 color = color,
                 letterSpacing = look.letterSpacing,
-                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -334,7 +333,7 @@ private fun WidgetPlaceholder(title: String, hint: String, onClick: () -> Unit, 
         },
         modifier = Modifier
             .fillMaxSize()
-            .border(1.dp, color.copy(alpha = 0.3f), WIDGET_SHAPE)
+            .border(1.dp, color.copy(alpha = 0.5f), WIDGET_SHAPE)
             .clip(WIDGET_SHAPE)
             .combinedClickable(onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

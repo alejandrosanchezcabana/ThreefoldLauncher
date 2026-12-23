@@ -305,11 +305,12 @@ private fun Backup() {
         AlertDialog(
             onDismissRequest = { pending = null },
             text = {
-                // An older file has no widgets, and one made with a photo no wallpaper: those stay as they are.
+                // One made with a photo has no wallpaper, and an older file no widgets and only the Follow theme design.
                 val parts = listOfNotNull(
                     R.string.backup_confirm,
                     R.string.backup_confirm_widgets.takeIf { read.widgets != null },
                     R.string.backup_confirm_wallpaper.takeIf { read.shownWallpaper != ShownWallpaper() },
+                    R.string.backup_confirm_design.takeIf { !read.saysWhatWasShown && "wallpaper" in read.stores },
                 )
                 Text(parts.map { stringResource(it) }.joinToString(" "), fontFamily = LocalLook.current.proseFamily)
             },

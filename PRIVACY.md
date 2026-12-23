@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 22 December 2026
+Last updated: 23 December 2026
 
 Threefold Launcher ("Threefold") is an open-source Android home screen, published at [github.com/alejandrosanchezcabana/ThreefoldLauncher](https://github.com/alejandrosanchezcabana/ThreefoldLauncher). This policy covers the app.
 

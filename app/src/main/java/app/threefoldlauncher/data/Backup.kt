@@ -18,6 +18,9 @@ sealed interface BackupRead {
             (stores[Backup.WIDGETS]?.get(Backup.WIDGETS_LAYOUT) as? String)?.let(SavedWidgets::decode)
         }
 
+        /** Whether the file says what was showing; one from an older build only has the Follow theme design. */
+        val saysWhatWasShown: Boolean get() = Backup.SHOWN_WALLPAPER in stores
+
         /** The launcher's designs in the file; neither screen has one when it was made with another wallpaper. */
         val shownWallpaper: ShownWallpaper by lazy { ShownWallpaper.decode(stores[Backup.SHOWN_WALLPAPER].orEmpty()) }
     }

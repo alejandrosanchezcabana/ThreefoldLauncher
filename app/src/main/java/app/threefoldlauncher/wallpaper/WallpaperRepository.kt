@@ -183,7 +183,7 @@ class WallpaperRepository(context: Context) {
 
     private val themeService get() = ComponentName(appContext, ThemeWallpaperService::class.java)
 
-    private fun themeWallpaperOn(): Boolean = manager.wallpaperInfo?.component == themeService
+    fun themeWallpaperOn(): Boolean = manager.wallpaperInfo?.component == themeService
 
     /** Opens Android's preview of [ThemeWallpaperService]. Returns whether it opened. */
     private fun openThemePreview(): Boolean =
