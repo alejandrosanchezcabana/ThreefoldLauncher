@@ -2,6 +2,7 @@ package app.threefoldlauncher.weather
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.LocaleManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -13,6 +14,7 @@ import android.util.Log
 import androidx.core.text.util.LocalePreferences
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -32,7 +34,7 @@ class WeatherRepository(private val context: Context) {
         if (!hasPermission()) return null
         val location = location() ?: return null
         val fahrenheit = TemperatureUnit.useFahrenheit(
-            explicit = LocalePreferences.getTemperatureUnit(false),
+            explicit = LocalePreferences.getTemperatureUnit(phoneLocale(), false),
             country = country(),
         )
         val url = OpenMeteo.currentUrl(location.latitude, location.longitude, fahrenheit)
@@ -52,8 +54,14 @@ class WeatherRepository(private val context: Context) {
         // Devices without a radio throw UnsupportedOperationException here (target SDK 35+).
         val network = runCatching { telephony?.networkCountryIso }.getOrNull().orEmpty()
         val sim = runCatching { telephony?.simCountryIso }.getOrNull().orEmpty()
-        return network.ifEmpty { sim }.ifEmpty { context.resources.configuration.locales[0].country }
+        return network.ifEmpty { sim }.ifEmpty { phoneLocale().country }
     }
+
+    /**
+     * The phone's own language, whatever language is picked for Threefold alone. It also carries the
+     * temperature unit set in Android's regional preferences, which a language picked for one app doesn't.
+     */
+    internal fun phoneLocale(): Locale = context.getSystemService(LocaleManager::class.java).systemLocales[0]
 
     @SuppressLint("MissingPermission") // Checked in fetch().
     private suspend fun location(): Location? {

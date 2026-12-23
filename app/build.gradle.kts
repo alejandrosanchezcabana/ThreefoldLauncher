@@ -129,6 +129,11 @@ android {
         }
     }
 
+    androidResources {
+        // Lists the languages that have a values-xx folder in Android's per-app language settings.
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

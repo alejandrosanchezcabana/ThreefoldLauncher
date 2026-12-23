@@ -408,8 +408,9 @@ class Day(
                 date = date,
                 // Standalone: the name as a label ("Sunnuntai" in Finnish), not as in a date ("sunnuntaina").
                 weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) },
-                // The romaji and the meanings (English only for now) are capitalised as English is, so a
-                // Turkish phone doesn't write NİCHİ or FİRE. A translated meaning will need its own locale.
+                // Capitalised as English is, which suits the romaji and every language the meanings are in
+                // (English and Spanish), so a Turkish phone, which gets the English meanings, doesn't write
+                // NİCHİ or FİRE. A translation with capitals of its own, such as Turkish, will need its locale.
                 reading = "${yobi.reading} · $meaning".uppercase(Locale.ROOT),
                 kanji = kanjiFont(context),
                 name = Typeface.create(Typeface.SANS_SERIF, 800, false),

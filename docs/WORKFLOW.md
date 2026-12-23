@@ -259,7 +259,7 @@ cd <scratch-dir>/wt-release
 - **Behaviour a user would notice gets an instrumented test.** A new store gets a case in `StoresTest`; a new home-screen flow gets one in `HomeScreenTest`. See [TESTING.md](TESTING.md).
 - **Storage:** DataStore Preferences with a `ReplaceFileCorruptionHandler`, reads through `resilient()` (`data/Resilient.kt`), and writes that catch `IOException`. Never crash the home screen on storage errors.
 - **Activity starts:** guard every one (`ActivityNotFoundException`, `SecurityException`). A launcher must not crash.
-- **UI text:** comes from `strings.xml` and goes through `cased()` with the look's `letterSpacing`, so the Industrial caps style applies everywhere. `LookTheme` provides the look to Material components too.
+- **UI text:** comes from `strings.xml`, with a translation in every `values-<code>/strings.xml` ([Translations](../CONTRIBUTING.md#translations)), and goes through `cased()` with the look's `letterSpacing`, so the Industrial caps style applies everywhere. `LookTheme` provides the look to Material components too.
 - **Default style:** Industrial, for both the clock and the look. Widgets keep 20dp rounded corners (`WIDGET_SHAPE`) in every look.
 - **Shell:** in zsh, never name a variable `path`. It's tied to `$PATH` and breaks every command after it.
 

@@ -522,9 +522,13 @@ internal fun AddPlaceDialog(
     )
 }
 
-/** "800 m" or "1.5 km". */
-private fun radiusText(meters: Int): String =
-    if (meters < 1000) "$meters m" else "%.1f km".format(java.util.Locale.ROOT, meters / 1000.0).replace(".0 km", " km")
+/** "800 m" or "1.5 km", with the decimal separator of the phone's language ("1,5 km" in Spanish). */
+@Composable
+private fun radiusText(meters: Int): String {
+    if (meters < 1000) return stringResource(R.string.scenes_meters, meters)
+    val locale = LocalConfiguration.current.locales[0]
+    return stringResource(R.string.scenes_kilometers, SceneText.kilometers(meters, locale))
+}
 
 private const val RADIUS_STEP = 100
 
