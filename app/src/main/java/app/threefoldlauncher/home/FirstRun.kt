@@ -31,6 +31,9 @@ object FirstRun {
         else -> done
     }
 
+    /** Whether a [sync] from [before] to [done] is the one that finds a new install. */
+    fun starts(before: Set<FirstRunStep>?, done: Set<FirstRunStep>): Boolean = before == null && done.isEmpty()
+
     /** Whether the checklist shows: not before [done] is known, nor once every step but the weather is. */
     fun shows(done: Set<FirstRunStep>?): Boolean = done != null && !done.containsAll(NEEDED)
 

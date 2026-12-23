@@ -116,25 +116,42 @@ class WallpaperRepository(context: Context) {
             toast(appContext.getString(R.string.wallpaper_failed))
             return
         }
-        val service = ComponentName(appContext, ThemeWallpaperService::class.java)
-        if (manager.wallpaperInfo?.component == service) {
+        if (themeWallpaperOn()) {
             toast(appContext.getString(R.string.wallpaper_set))
             return
         }
+        if (!openThemePreview()) toast(appContext.getString(R.string.wallpaper_failed))
+    }
+
+    /**
+     * Offers [design] to a new install, in the same preview as [followTheme]. Nobody asked for it, so nothing
+     * is said when it can't open, or when the live wallpaper is already on (the app's data was cleared) and just
+     * switches design.
+     */
+    suspend fun offer(design: DesignWallpaper) {
+        if (store.setThemeDesign(design) && !themeWallpaperOn()) openThemePreview()
+    }
+
+    private val themeService get() = ComponentName(appContext, ThemeWallpaperService::class.java)
+
+    private fun themeWallpaperOn(): Boolean = manager.wallpaperInfo?.component == themeService
+
+    /** Opens Android's preview of [ThemeWallpaperService]. Returns whether it opened. */
+    private fun openThemePreview(): Boolean =
         try {
             appContext.startActivity(
                 Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                    .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, service)
+                    .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, themeService)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
+            true
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "No live wallpaper preview", e)
-            toast(appContext.getString(R.string.wallpaper_failed))
+            false
         } catch (e: SecurityException) {
             Log.w(TAG, "Not allowed to open the live wallpaper preview", e)
-            toast(appContext.getString(R.string.wallpaper_failed))
+            false
         }
-    }
 
     /**
      * Keeps [design], a daily one, on the lock screen as a still picture of the day ([DailyLock]):

@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.threefoldlauncher.MainActivity
 import app.threefoldlauncher.ScreenSizeRule
+import app.threefoldlauncher.home.WallpaperOfferTakenRule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,9 @@ class RedrawStillTest {
     /** A folded phone; the test opens it. */
     @get:Rule
     val screen = ScreenSizeRule(822, 1594, dpi = 320)
+
+    @get:Rule
+    val offerTaken = WallpaperOfferTakenRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val manager = WallpaperManager.getInstance(context)

@@ -129,6 +129,7 @@ The launcher ships a set of wallpapers (`wallpaper/DesignWallpaper.kt`), and the
 - **Picker:** a row of near-square (2dp) thumbnails in the style sheet, 80dp wide and wider at large font sizes so names show in full: Photo first, the quiet designs, a hairline, the bold designs, then System.
   - Tapping a tile opens a small dialog with the design's picture (Photo has none yet, and a window under 480dp tall has no room for one) and one row per place it can go. A quiet design offers **Follow theme (home screen)**, then home screen, lock screen, or both as a still picture. A bold design offers Follow theme only, and a daily one (Yōbi) also **Lock screen, changes daily**. Tapping Photo offers the last three.
   - Follow theme opens Android's live wallpaper preview the first time, since only the user can turn a live wallpaper on. After that it just switches design.
+  - A new install opens that same preview once, with Yōbi, the first time the launcher is in front (`WallpaperRepository.offer`). Backing out keeps the wallpaper that was there, and it never opens by itself again. An update doesn't open it. If the preview can't open, nothing is said, since nobody asked for it.
   - System opens the system wallpaper screen, which asks for itself.
 
 ## Layout

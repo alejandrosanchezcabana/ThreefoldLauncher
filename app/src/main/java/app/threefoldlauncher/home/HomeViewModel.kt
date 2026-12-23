@@ -69,6 +69,7 @@ import java.time.ZonedDateTime
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -186,6 +187,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun followTheme(design: DesignWallpaper) {
         applyWallpaper { wallpapers.followTheme(design) }
+    }
+
+    /** Whether a new install still has its first wallpaper to offer. */
+    val wallpaperOfferDue: Flow<Boolean> = firstRunStore.wallpaperOfferDue
+
+    /** Opens Android's preview of the first wallpaper, Yōbi, once per install. */
+    fun offerFirstWallpaper() {
+        applyWallpaper { if (firstRunStore.takeWallpaperOffer()) wallpapers.offer(DesignWallpaper.Yobi) }
     }
 
     /** Keeps a daily [design] on the lock screen, drawn afresh each day. */

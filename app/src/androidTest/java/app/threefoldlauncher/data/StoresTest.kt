@@ -226,6 +226,18 @@ class StoresTest {
     }
 
     @Test
+    fun theFirstWallpaperIsOfferedOnceOnANewInstallOnly() = runTest {
+        val store = FirstRunStore(context)
+        assertEquals(false, store.wallpaperOfferDue.first())
+        store.sync(hasFavorites = false)
+        assertEquals(true, FirstRunStore(context).wallpaperOfferDue.first())
+        assertTrue(store.takeWallpaperOffer())
+        assertEquals(false, store.takeWallpaperOffer())
+        store.sync(hasFavorites = false)
+        assertEquals(false, FirstRunStore(context).wallpaperOfferDue.first())
+    }
+
+    @Test
     fun widgetLayoutKeepsEveryEdit() = runTest {
         // Made-up ids: the layout only stores numbers, nothing here binds a real widget.
         val repository = WidgetRepository(context)

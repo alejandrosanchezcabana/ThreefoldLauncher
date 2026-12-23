@@ -73,6 +73,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -89,8 +90,10 @@ import kotlin.concurrent.thread
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
 
+    private val compose = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(WallpaperOfferTakenRule()).around(compose)
 
     private fun string(@StringRes id: Int): String = compose.activity.getString(id)
 
